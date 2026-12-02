@@ -512,14 +512,15 @@ def build():
         return d["v"], d["f"]
     V0, F = load_base()
     Vb = smooth_body(V0, F)
-    ph = os.path.join(CACHE, "head_mc.npz")
-    if os.path.exists(ph):
-        d = np.load(ph)
-        X, hv, hf = d["x"], d["hv"], d["hf"]
+    X = np.load(os.path.join(CACHE, "head_mc.npz"))["x"]   # corpo + cabeça careca (topologia do original)
+    ps = os.path.join(CACHE, "head_sculpt.npz")
+    if os.path.exists(ps):
+        d = np.load(ps)
+        hv, hf = d["v"], d["f"]
     else:
-        X = build_head_mesh(V0, F, Vb)
-        hv, hf, L = sculpt_head(X, F)
-        np.savez(ph, x=X, hv=hv, hf=hf)
+        import face
+        hv, hf, _ = face.sculpt()
+        np.savez(ps, v=hv, f=hf)
     log("costura no pescoço")
     Va, Fa = _cut(X, F, False, NECK_CUT)
     Vh, Fh = _cut(hv, hf, True, NECK_CUT)

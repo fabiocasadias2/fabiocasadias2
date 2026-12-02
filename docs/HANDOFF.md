@@ -544,3 +544,134 @@ scikit-image, numba, PIL)
 - O 2º UV (UV2) agora são coordenadas do rosto em metros relativas à linha dos olhos (y − 1,456), não mais "rosto do
   adulto". CUSTOM1 = posição de repouso xyz (padrões do uniforme).
 
+
+## [5] Agente Gameplay & IA — 2026-12-02
+### Entregue
+- **Motor de partida completo** substituindo o placeholder (`scenes/match/match.tscn` + `scripts/match/match.gd`, nó raiz `Match`,
+  `class_name MatchEngine`). Simulação em **passo fixo de 60 Hz** totalmente separada do visual (testes rodam sem malhas e
+  acelerados); o visual só usa a API pública de PlayerAvatar/PlayerAnimator/CharacterFactory/builders.
+- **Montagem**: `StadiumBuilder` (tipo do MatchConfig, dia/noite, clima; "varzea" → "estadio_pequeno"), gols com rede
+  (`GoalBuilder.shake_net` em gols/chutes na rede), torcida (`set_excitement` em gols/chances/defesas/trave), placar do estádio,
+  bola (`BallBuilder` + sombra), 22 `Footballer` (kits do catálogo; goleiros com kit próprio sem conflito entre si; uniforme
+  reserva do visitante quando as cores colidem; `set_age`; LOD 0/1/2 por distância com histerese de 2 m + detalhe do animador),
+  árbitro + 2 assistentes (`scripts/match/officials.gd`), bancos com até 7 reservas sentados (estáticos fora das reações) e
+  técnicos de terno na área técnica (`scripts/match/bench_area.gd`: comemorar, lamentar, apontar, gesticular, aplaudir troca).
+- **Bola** (`scripts/match/ball.gd`): gravidade, arrasto quadrático, Magnus, quique com restituição/atrito/efeito, rolamento
+  (resistência constante + proporcional), subpassos anti-túnel, traves/travessão (cilindros), rede (caixa amortecida por dentro e
+  por fora), condução presa ao pé com toques (sincronizados com `dribble_touch` do animador), bola na mão do goleiro, previsão de
+  trajetória (`predict`, `predicted_at`, `cross_plane_x`, `landing_point`), `ground_speed_for/ground_range`, `goal_side` (gol só
+  com a bola INTEIRA além da linha). `scripts/match/kick_solver.gd`: passe rasteiro com velocidade de chegada, lançamento por
+  tempo de voo (compensa arrasto/efeito), chute.
+- **Footballer** (`scripts/match/footballer.gd`): contrato da seção 4 + movimento por atributos (velocidade/aceleração/agilidade/
+  equilíbrio × `Traits.modifier`), fôlego (sprint drena, recupera andando, teto cai com os minutos), virada limitada pela
+  velocidade, condução mais lenta, proteção, disputa física (separação pela força, ombro a ombro), pé preferido/pé fraco
+  (precisão), contato com a bola agendado pelos tempos do clip (`contact_time` passado ao animador = mesmo instante da física),
+  erros de passe/chute por atributo × pressão × pé fraco × dificuldade, 10 dribles com toques que movem a bola e enganam o marcador
+  (chance por drible × reação/marcação; falha acima das estrelas), cabeceio com salto, desarme, carrinho, goleiro (mergulho
+  baixo/alto/esquerda/direita/encaixe, soco, saída nos pés, reposição com mão/pé), comemorações (14).
+- **IA** (`scripts/ai/team_ai.gd` + `player_brain.gd`): time a 10 Hz + cérebros escalonados (1/6 por passo); bloco que sobe/desce
+  com a bola e com a posse, largura, linha defensiva, pressão (1–2 pressionadores, contenção/desarme/carrinho/ombro), marcação
+  (lado do gol, instrução `mark`), cobertura, perseguição da bola pelo menor tempo de interceptação (previsão), apoio criando
+  linha de passe (foge do bloqueador, não fica impedido), infiltração nas costas da defesa, tabela, decisão com bola por
+  pontuação (chute por xG/ângulo/bloqueadores, passe por segurança de linha × liberdade × progresso × estilo, profundidade,
+  lançamento, cruzamento, condução, drible, afastar, proteger, ritmo de posse), cruzamentos/cabeceios/1ª intenção na área,
+  contra-ataque, mentalidade pelo placar nos minutos finais, técnico IA (substituições por cansaço/lesão; coloca o usuário que
+  está no banco). Goleiro IA: ângulo, saída, cruzamentos (agarra/soca), defesas com tempo de reação por reflexo/dificuldade,
+  reposição curta (mão) ou longa (pé), pênalti (adivinha o canto). **Dificuldade** (`Settings.match.difficulty`/config):
+  amador 0,55 … lenda 1,06 → precisão, reação, desarme/interceptação do time adversário.
+- **Regras** (`scripts/match/match_rules.gd`): estados do contrato; relógio escalado (half_minutes reais = 45'), acréscimos,
+  intervalo com troca de lado, saída, lateral, escanteio, tiro de meta, faltas com lei da vantagem, gravidade → amarelo/vermelho,
+  2 amarelos = vermelho e **expulsão real** (time com 10), pênalti, barreira a 9,15 m (2–5 jogadores pela distância), impedimento
+  (foto no passe, apitado no toque do impedido, bandeira do assistente), recuo ao goleiro (não pega com a mão), lesões leves,
+  substituições (até 5, aplicadas em paradas), prorrogação e disputa de pênaltis (5 + alternadas, decidida antecipadamente),
+  agregado de mata-mata. Reinícios "com corte" (escanteio, pênalti, tiro de meta, falta perto da área) reposicionam direto; os
+  demais os jogadores caminham. Humano que não cobra em 12 s → IA cobra (nunca trava).
+- **Controle humano** (`scripts/match/human_controller.gd`, só InputHub): ver lista no cabeçalho do arquivo. Mapeamento:
+  passe/profundidade/cruzamento/chute disparam ao SOLTAR (força = `charge`); chute colocado = segurar `jockey`; cavadinha =
+  segurar `skill`; drible = `skill` + `InputHub.skill_gesture` (lado pelo analógico); sem bola: `pressure` (ou passe) pressiona,
+  `tackle` (ou chute) desarma, `slide_tackle` (ou cruzamento) carrinho, `jockey` marca; `switch_player` + auto_switch;
+  `call_pass` pede a bola (single_player); bola alta perto + passe/chute = cabeceio; comemoração: cada botão escolhe uma (ver
+  `CELEBRATION_BUTTONS`). Goleiro humano: analógico posiciona, `gk_dive` + direção mergulha (sem direção = encaixe), `gk_rush`
+  sai, passe = reposição com a mão, chute/cruzamento = com o pé; câmera lenta curta no chute adversário e indicador (anel
+  amarelo) da trajetória prevista conforme dificuldade. Cobranças: falta direta/pênalti com mira no gol (analógico), curva (RS
+  ou profundidade/cruzamento), força (barra do chute); goleiro no pênalti pode escolher o lado antes do chute.
+  Modos: `team` (troca automática para o condutor/receptor/mais perto), `single_player` (só o seu jogador; parado no controle por
+  1,2 s ele segue o posicionamento tático), `spectate` (1x/2x/4x e pular para o fim), `user_on_bench` (assiste; quando o técnico
+  coloca o jogador, controle e câmera passam para ele e a velocidade volta a 1x).
+- **Eventos/estatísticas/notas** (`scripts/match/match_stats.gd`): eventos com minuto (goal, own_goal, assist, yellow, red, foul,
+  penalty_awarded/scored/missed, corner, free_kick, offside, sub, injury, save, half_time, full_time), posse, finalizações, no alvo,
+  passes/completos, desarmes, interceptações, faltas, escanteios, impedimentos, defesas, laterais, tiros de meta, notas 0–10 por
+  desempenho real ponderadas pelos minutos; `user_player`; minutos de quem entrou/saiu. `GameState.finish_match(result)` no fim;
+  "Continuar" → `SceneRouter.goto(GameState.return_scene)`; "Abandonar" → `abandoned = true`.
+- **Apresentação**: entrada dos times pelo túnel e alinhamento (pula com Passe), comemoração (artilheiro corre para a bandeirinha
+  e comemora; companheiros vão abraçar; torcida e técnicos reagem), **replay** do gol (buffer circular 20 Hz × 10 s em arrays
+  empacotados, câmera de replay), fim de jogo com painel de resultado.
+- **Provisórios para os próximos agentes**: `scripts/camera/camera_rig.gd` (`CameraRig`: tv, terceira_pessoa, atras_do_jogador,
+  primeira_pessoa com olhar assistido, aerea, dinamica, goleiro, comemoracao, replay, cinematic; `set_target/set_mode/shake/
+  play_cinematic/camera_position/control_basis/cycle_mode`), `scripts/match/match_hud.gd` (placar, relógio, notificações, barra
+  de força, fôlego, mira/curva, espectador, pausa com câmera/substituições/abandonar, resultado, toque mínimo),
+  `scenes/menus/quick_match.tscn` + `scripts/ui/quick_match_menu.gd` (partida rápida: 2 times quaisquer país→liga→time,
+  duração, prorrogação, pênaltis, dificuldade, controle, estádio, horário, câmera).
+- Ferramentas: `scripts/match/match_bot.gd` (`MatchBot`, "humano" automático só por entradas virtuais do InputHub; `--bot`),
+  `tools/match_capture.sh` (capturas pelo TEMPO DE SIMULAÇÃO, independente do carregamento), cenários `--scenario=` /
+  `config.debug_scenario` (corner, penalty, free_kick, throw_in, goal_kick, offside, goal, cross, shot, save, shootout),
+  `--cam=<modo>`, `--cam-target=gk_home|gk_away`, `--perf`; `tests/dev/match_sim_runner.tscn` (partidas IA×IA aceleradas com
+  resumo: `-- --n=3 --half=1.5 [--bot --mode=team] [--verbose] [--scenario=x --trace-gk|--trace-restart]`),
+  `tests/dev/run_one_test.tscn` (roda só um `tests/test_*.gd`: `-- --test=res://tests/test_match.gd`).
+- Capturas: `docs/capturas/partida/*.jpg` (saída de bola, visão geral, disputa de bola, ataque em 3ª pessoa, 1ª pessoa, falta com
+  barreira, escanteio/cruzamento, pênalti com mergulho, defesa do goleiro, goleiro humano com indicador, comemoração).
+
+### APIs para os próximos agentes
+- **Câmera (Agente 6)**: substitua `scripts/camera/camera_rig.gd` mantendo `class_name CameraRig` e os métodos usados pelo motor:
+  `setup(engine)`, `set_target(f)`, `set_mode(m)`, `cycle_mode()`, `camera_position()` (LOD), `control_basis()` (o controle
+  humano é relativo a ela), `shake(i)`, `play_cinematic(points, dur)`. Consulte `engine.celebration_focus()` (comemoração),
+  `engine.replay.playing` (replay), `engine.human.active` (jogador controlado), `engine.ball.predict/cross_plane_x`,
+  sinais `user_player_changed`, `goal_scored`, `shot_taken`, `restart_prepared`, `replay_started/finished`. Em 1ª pessoa o
+  rig provisório esconde o avatar do alvo.
+- **UI (Agente 7)**: o HUD provisório (`MatchHUD`) pode ser substituído/escondido; dados: `engine.home_goals/away_goals`,
+  `engine.rules.minute_display()`, `engine.rules.state`, `engine.rules.period`, `engine.rules.shootout_score(side)`,
+  `engine.human.active` (`stamina`, `display_name`), `engine.human.aiming/curve`, `InputHub.charge(a)` (barra de força),
+  `engine.stats` (`team[side][chave]`, `possession_pct(side)`, `players`), `engine.team_name/team_short(side)`,
+  `engine.teams[side].bench/active_players()/subs_used/max_subs`, `engine.request_substitution(side, out_id, in_id) -> bool`,
+  `engine.set_sim_speed(1|2|4)`, `engine.skip_to_end()`, `engine.exit_match(abandoned)`, `engine.camera_rig.cycle_mode()`;
+  sinais do contrato + `event_added`, `notification`, `substitution_made`, `match_ended`. Pausa: `get_tree().paused` +
+  `InputHub.gameplay_enabled = false` (como `MatchHUD.set_paused`). O HUD de toque definitivo deve chamar `InputHub.*_virtual`.
+- **Carreira de Jogador (8)**: MatchConfig com `control_mode: "single_player"`, `user_player_id`, `user_on_bench` (+
+  `user_sub_minute` se a Carreira quiser decidir o minuto; padrão aleatório), `return_scene`; ler `last_match_result.user_player`,
+  `player_stats[pid]`, `ratings`. Goleiro do usuário: o motor detecta pelo `role` (GOL) e usa o controle de goleiro.
+- **Carreira de Técnico (9A/9C)**: `home_tactics/away_tactics` no MatchConfig e `engine.teams[side].apply_tactics(t)` durante a
+  partida (formação, posições por slot, pressão, linha, largura, ritmo, estilo, mentalidade, armadilha, instruções individuais,
+  cobradores, capitão); `control_mode: "team"` (técnico jogando) ou `"spectate"` (assistir, 1x/2x/4x/pular);
+  `engine.request_substitution`; `engine.benches.react(side, kind)` (goal_for, goal_against, chance, foul, card, sub,
+  half_time) para o técnico na beira do campo; minutos/entradas/saídas em `player_stats`/`lineups`/eventos `sub`.
+
+### Como testar
+- `tools/check.sh` (inclui `tests/test_match.gd`, ~196 asserções, ~55 s): física da bola (quique, rolamento = fórmula, passe
+  chega com a velocidade pedida, gol só com a bola inteira além da linha, traves, rede, Magnus, previsão, KickSolver), 3 partidas
+  IA×IA aceleradas (terminam, placar plausível, MatchResult completo, notas 0–10, eventos de gol = placar), regras forçadas
+  (lateral, escanteio, tiro de meta, impedimento, falta → amarelo, 2º amarelo → expulsão com 10 em campo, pênalti, substituição
+  na parada com minutos), prorrogação + pênaltis decidindo o empate, usuário entrando do banco (controle passa para ele) e
+  partida com o bot humano no modo time.
+- Jogar: menu → Partida Rápida (provisória) → Jogar. Teclado: WASD, Shift corre, Espaço passe, E profundidade, Q cruzamento,
+  F chute (segure para carregar), R drible (1–0 escolhem), Tab troca, X desarme, C carrinho, Z pressiona, Ctrl marca/protege,
+  T pede bola, G comemoração, V câmera, Esc pausa.
+- Capturas: `tools/match_capture.sh /tmp/c 6 4 0.4 --scenario=corner --cam=tv '--shot-payload={"pending_match":{...}}'`.
+
+### Desempenho (medido neste container — CPU compartilhada, números com ruído de ±30 %)
+- Simulação sem visual (22 IA + bola + regras): **0,42–0,57 ms por passo de 60 Hz** (`test_match`), sem alocação por passo no
+  caminho quente (arrays/estruturas reaproveitados; linha de impedimento em cache de 10 Hz; previsão da bola 1×/passo).
+- Partida completa headless (com animadores, bancos, árbitros, HUD): simulação 0,7–1,0 ms/quadro; scripts+física 4,5–7 ms/quadro
+  (a maior parte é animação/esqueletos de ~45 personagens; os 14 reservas sentados ficam parados fora das reações).
+- xvfb + lavapipe (render por software, só comparação relativa): ~100 ms/quadro, 95–109 draw calls, ~105–131 mil tri — no
+  mesmo patamar da cena de referência do 3B (`perf_players` 89–91 ms) com estádio + torcida + 22 jogadores + 3 árbitros +
+  técnicos + reservas. Em GPU de celular a meta continua: LOD0 só perto, preset "baixo" força sombra 0/torcida 0,3.
+
+### Pendências / avisos
+- Câmera e HUD são PROVISÓRIOS (Agentes 6/7). A câmera de goleiro fica atrás da rede (rede na frente) — o Agente 6 deve fazer a
+  1ª pessoa do goleiro de verdade. A captura `disputa_de_bola.jpg` mostra o HUD de toque provisório.
+- Balanço: ~3 gols por partida de 2×5 min; poucos escanteios/laterais (a IA erra pouco para fora) — ajuste fino possível em
+  `PlayerBrain` (scores) e nos sigmas de erro do `Footballer._do_kick`. Cartões calibrados por `MatchRules._card_for`.
+- Mão na bola não é marcada; sem VAR; impedimento sem "posição passiva" (o toque do impedido é que decide).
+- O replay reproduz posições/orientação/locomoção (não repete as ações/clips); bola reproduzida por posição.
+- `user_on_bench` em `single_player`: o técnico IA também pode tirar o usuário por cansaço; então o modo vira espectador.
+- `debug_scenario`, `--bot`, `--perf`, `--nohud`, `--nobench`, `--cam*` são ferramentas de desenvolvimento (inativas sem argumento).

@@ -239,8 +239,38 @@ Nó raiz `Match` (script `scripts/match/match.gd`) cria em `_ready()`:
 ### Footballer — API usada por IA, controle humano e câmera
 `var data: Dictionary` (PlayerData), `var side: String`, `var role: String` (sigla da posição), `var is_user: bool`,
 `func get_head_transform() -> Transform3D` (para câmera em 1ª pessoa), `func set_move_intent(dir: Vector3, sprint: bool)`,
-`func request_action(action: String, params := {})` ("pass","through_pass","lob","shoot","tackle","slide","header","skill:<nome>","gk_dive","celebrate:<nome>"),
-`var has_ball: bool`, `var stamina: float`, sinais `action_started(name)`.
+`func request_action(action: String, params := {}) -> bool` ("pass","through_pass","lob","cross","shoot","chip","tackle","slide",
+"shoulder","header","skill:<nome>","gk_dive","gk_catch","gk_punch","gk_throw","gk_kick","throw_in","protect","celebrate:<nome>"),
+`var has_ball: bool`, `var holding_ball: bool` (goleiro), `var stamina: float`, sinais `action_started(name)`, `ball_contact(kind)`.
+Extras: `pid`, `display_name`, `number`, `is_goalkeeper`, `on_pitch`, `sent_off`, `injured`, `yellow_cards`, `pos`, `vel_h`,
+`facing`, `avatar` (PlayerAvatar ou null), `anim` (PlayerAnimator ou null), `brain` (PlayerBrain), `team` (TeamAI).
+
+### Implementação (Agente 5 — detalhes em HANDOFF [5])
+- Raiz `Match` = `class_name MatchEngine` (scripts/match/match.gd). Simulação em passo fixo de 60 Hz (`sim_step`), independente
+  do visual: `visuals = false` (testes) roda sem malhas; `fast_steps = N` acelera. Ball = física própria (scripts/match/ball.gd);
+  KickSolver (scripts/match/kick_solver.gd) calcula lançamentos; MatchRules (scripts/match/match_rules.gd); TeamAI/PlayerBrain
+  (scripts/ai/); HumanController (scripts/match/human_controller.gd, só InputHub); MatchStats; MatchOfficials; BenchArea;
+  MatchReplay; MatchHUD (provisório); CameraRig (scripts/camera/camera_rig.gd, PROVISÓRIO — interface do contrato da seção 7).
+- MatchConfig — chaves EXTRAS aceitas: `home_tactics`/`away_tactics` (TacticsData, ver abaixo), `user_role` (posição do jogador
+  do usuário quando `user_player_id` vazio, ex. "GOL"), `user_sub_minute` (minuto em que o técnico IA coloca o usuário que está no
+  banco; padrão aleatório 55–78 com chance `user_sub_chance` 0.8), `max_subs` (5), `replays` (true), `skip_entrance` (false),
+  `gk_slowmo` ("auto"|"off"), `gk_indicator` (bool|"auto" — auto = amador/semi/profissional), `seed`, `year` (elenco gerado),
+  `agg_home_before`/`agg_away_before` (mata-mata: empate no agregado → prorrogação/pênaltis), `debug_scenario` (testes/capturas).
+  Elencos vazios/incompletos → `SquadGenerator.generate_squad` + `CompetitionRunner.pick_lineup`. Estádio "varzea" vira
+  "estadio_pequeno" (o motor usa o campo oficial 105×68).
+- MatchResult — chaves EXTRAS: `player_stats {pid: {...estatísticas, minutes, rating, side, name, position}}`, `minutes`,
+  `lineups {home:[pid], away:[pid]}` (todos que entraram), `decided_by` ("regular"|"extra_time"|"penalties"); `stats` traz
+  `<chave>_home/_away` para goals, shots, shots_on_target, passes, passes_completed, tackles, interceptions, fouls, corners,
+  offsides, saves, yellow, red, goal_kicks, throw_ins, subs + `possession_home/away`.
+- Sinais EXTRAS em `Match`: `event_added(event)`, `notification(text)`, `substitution_made(side, out_id, in_id)`,
+  `user_player_changed(fb)`, `match_ended(result)`, `restart_prepared(kind, side, taker)`, `shot_taken(info)`,
+  `replay_started`, `replay_finished`.
+- TacticsData lida por `TeamAI.apply_tactics(t)` (a qualquer momento): `formation`, `positions` (11 × Vector2/[x,z]/{x,z} no
+  frame de quem ataca +X), `pressure`, `defensive_line`, `width`, `tempo` ("baixa|media|alta", "estreita|normal|larga",
+  "lento|normal|rapido" ou 0..1), `style` ("posse"|"equilibrado"|"contra_ataque" ou −1..1), `mentality` ("defender_resultado"|
+  "defensiva"|"equilibrada"|"ofensiva"|"buscar_vitoria" ou −1..1), `offside_trap`, `instructions {pid: {stay_back, get_forward,
+  stay_wide, cut_inside, press_more, mark: pid, shoot_more, cross_more, dribble_more}}`, `captain`, `penalty_taker`,
+  `free_kick_taker`, `corner_taker`.
 
 ---------------------------------------------------------------------------------------------------
 ## 5. Modelos 3D (agente Modelador) — contrato

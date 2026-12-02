@@ -53,14 +53,15 @@ func _frame() -> void:
 	var h: float = avatar.get_height()
 	match focus:
 		"head":
-			camera.position = Vector3(0, h - 0.12, -0.95)
-			camera.look_at(Vector3(0, h - 0.13, 0), Vector3.UP)
+			_aim(Vector3(0, h - 0.12, -0.95), Vector3(0, h - 0.13, 0))
 		"boots":
-			camera.position = Vector3(0.35, 0.35, -0.75)
-			camera.look_at(Vector3(0, 0.06, 0), Vector3.UP)
+			_aim(Vector3(0.35, 0.35, -0.75), Vector3(0, 0.06, 0))
 		_:
-			camera.position = Vector3(0, h * 0.55, -4.2)
-			camera.look_at(Vector3(0, h * 0.5, 0), Vector3.UP)
+			_aim(Vector3(0, h * 0.55, -4.2), Vector3(0, h * 0.5, 0))
+
+
+func _aim(pos: Vector3, target: Vector3) -> void:
+	camera.transform = Transform3D(Basis.looking_at(target - pos, Vector3.UP), pos)
 
 
 func _process(delta: float) -> void:

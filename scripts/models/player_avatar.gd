@@ -105,6 +105,13 @@ static func joints(t: float) -> PackedVector3Array:
 	return out
 
 
+## Estatura padrão (topo do crânio, sem cabelo) quando a aparência não traz height_cm: 1,68 m aos 15 e
+## 1,80 m aos 18+ (as proporções vêm dos modelos do dono; a escala é uniforme).
+static func default_stature(t: float) -> float:
+	return lerpf(1.68, 1.80, t)
+
+
+## Altura (topo do crânio) da malha sem escala, na idade t (0 = 15 anos, 1 = 18).
 static func natural_height(t: float) -> float:
 	var r: Dictionary = rig_data()
 	return lerpf(float(r.get("height_young", 1.68)), float(r.get("height_adult", 1.8)), t)
@@ -298,7 +305,7 @@ func _apply_rest() -> void:
 	body.skin = _skin
 	var h_cm: float = float(appearance.get("height_cm", 0))
 	var nat: float = natural_height(_t)
-	var target: float = h_cm / 100.0 if h_cm > 50.0 else nat
+	var target: float = h_cm / 100.0 if h_cm > 50.0 else default_stature(_t)
 	_height_m = target
 	var s: float = target / nat
 	rig_root.scale = Vector3(s, s, s)

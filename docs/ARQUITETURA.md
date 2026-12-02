@@ -246,11 +246,15 @@ Nó raiz `Match` (script `scripts/match/match.gd`) cria em `_ready()`:
 ## 5. Modelos 3D (agente Modelador) — contrato
 
 `scripts/models/player_avatar.gd` → `class_name PlayerAvatar extends Node3D`
-- `func build(appearance: Dictionary, kit: Dictionary, lod: int = 0) -> void` — corpo vindo dos modelos do dono
-  (`referencias/modelos`, processados por `tools/model_pipeline` → `assets/models/player/body_lod{0,1,2}.res`).
-  `appearance.age` (anos, opcional) define a idade; depois use `set_age(anos)`.
-- `func set_age(years: float)` — 15 = modelo jovem, 18 = modelo de 18 anos (blend shape `age_adult`), 22–30 mais massa
-  e rosto anguloso, 33+ grisalho/rugas/entradas. `set_lod(l)`, `set_kit(kit)`.
+- `func build(appearance: Dictionary, kit: Dictionary, lod: int = 0) -> void` — corpo semi-realista feito a partir do
+  **meshy_a** (`referencias/modelos/meshy_a_37906a.glb`, decisão do dono; o meshy_b não é usado), processado por
+  `tools/model_pipeline` (Agente 3B: high-poly limpo → LOD0/1/2 + UV 2048 + bake de normal/AO/olhos/lábios) →
+  `assets/models/player/body_lod{0,1,2}.res` + texturas compartilhadas `body_nrm.png`/`body_mask.png` (2048²) e
+  cabelos em hair cards `assets/models/player/hair/<id>_lod<k>.res`. `appearance.age` (anos, opcional) define a idade.
+- `func set_age(years: float)` — tudo do MESMO modelo: 15 = base; 18 = blend shape `age_adult` (cabeça 7 % menor,
+  pescoço mais longo, ombros/peito mais largos, pernas mais longas; juntas/bind poses interpoladas); 18–27 `mature`
+  (rosto anguloso) + massa; 33+ `aged` (papada/pálpebras), rugas em normal (shader), grisalho e entradas
+  (cards da testa recolhidos no shader). `set_lod(l)`, `set_kit(kit)`.
 - **Rig = `Skeleton3D` (`avatar.skeleton`) com ossos de NOMES FIXOS** (mudança de contrato: não são mais Node3D):
   `Hips` → `Spine` → `Chest` → `Neck` → `Head`; `Chest` → `ShoulderL/R` → `UpperArmL/R` → `ForearmL/R` → `HandL/R`;
   `Hips` → `ThighL/R` → `ShinL/R` → `FootL/R`. Repouso em pose "A" (braços ~25° abaixo da horizontal), base de
@@ -276,9 +280,11 @@ Nó raiz `Match` (script `scripts/match/match.gd`) cria em `_ready()`:
   `StadiumBuilder.build(stadium_cfg, quality)` ("arena_moderna", "estadio_classico", "estadio_pequeno", "varzea",
   "ct_treino"; céu/sol por `time_of_day`), `CrowdBuilder` (MultiMesh, `crowd.set_excitement(0..1)`),
   `CharacterFactory` (árbitro, técnico de terno, olheiro, criança ~1,30 m, torcedor) — todos usam o mesmo rig.
-- Orçamentos medidos (ver HANDOFF [3]): jogador LOD0 ≈ 5,2 mil triângulos de corpo (+ cabelo, máx. ~7,5 mil),
-  LOD1 ≈ 1,8 mil (máx. ~2,6 mil), LOD2 ≈ 560 (máx. ~0,9 mil); estádio ≤ 150 mil triângulos sem a torcida
-  (medido < 10 mil), torcida 2 triângulos/pessoa. (O pedido do dono — LOD0 4–6 mil — substitui o antigo ≤ 1.500.)
+- Orçamentos medidos (ver HANDOFF [3B]; docs/ORCAMENTO.md prevalece): corpo LOD0 16 mil triângulos (+ cabelo em
+  hair cards até ~6,4 mil → avatar ≤ 23 mil), LOD1 5 mil (avatar ≤ 7,3 mil), LOD2 1,5 mil (avatar ≤ 2,3 mil);
+  2 draw calls por jogador (corpo + cabelo; + braçadeira/faixa/Label3D quando houver); texturas compartilhadas por
+  TODOS (variação só por instance uniforms). Use LOD0 só perto da câmera (< 12 m), LOD1 até ~35 m, LOD2 além.
+  Estádio ≤ 150 mil triângulos sem a torcida (medido < 10 mil), torcida 2 triângulos/pessoa.
 
 ---------------------------------------------------------------------------------------------------
 ## 6. Animação (agente Animador) — contrato
@@ -358,7 +364,8 @@ Nó raiz `Match` (script `scripts/match/match.gd`) cria em `_ready()`:
 - Jogar partida (controlando o time todo) ou simular; ver resultados da rodada; tabela; calendário.
 
 ## 11. Orçamentos de desempenho (mobile)
-- Renderer Mobile, texturas ETC2/ASTC, sem texturas grandes (≤ 1024), materiais com poucos shaders
+- Renderer Mobile, texturas ETC2/ASTC com mipmaps; 1024² no geral, 2048² nos personagens quando melhora a qualidade
+  (docs/ORCAMENTO.md — o jogador usa 2 texturas 2048² compartilhadas por todos), materiais com poucos shaders
   (reutilizar `StandardMaterial3D` via cache por cor), MultiMesh para torcida/grama/assentos.
 - Sombras: só DirectionalLight, distância curta, 1 split no preset baixo/médio; sem SSAO/SSR/SDFGI/volumetric no mobile.
 - Física: CharacterBody3D com colisão simples (cápsula); bola com física própria.

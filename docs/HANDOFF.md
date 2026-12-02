@@ -254,6 +254,8 @@ Ordem planejada dos agentes (um por vez):
 - O simulador lê `Traits.modifier` para artilheiros/assistências/goleiros; o motor 3D deve ler os mesmos efeitos.
 
 ## [3] Agente Modelador 3D — 2026-12-02
+> **Substituído em grande parte pelo [3B]** (modelo do jogador refeito a partir só do meshy_a, semi-realista). APIs do
+> PlayerAvatar/catálogo/CharacterFactory/cenário continuam válidas; o pipeline e os orçamentos atuais estão no [3B].
 ### Entregue
 - **Modelos do dono processados** (`tools/model_pipeline/`, Python: numpy, trimesh, fast-simplification, pymeshlab, scipy,
   rtree, networkx, PIL). Renderizando os .glb descobri: **`meshy_a_37906a.glb` = 15 anos** (menino estilizado, cabeça
@@ -429,3 +431,116 @@ anim.contact.connect(_aplicar_impulso_na_bola)          # emitido exatamente no 
   PlayerAvatar, sem a alocação de `joints()` por frame). Nenhuma mudança foi feita no PlayerAvatar.
 - Sem animação facial/dedos (o rig não tem). Passo lateral rápido cruza as pernas pela frente (passo cruzado).
 - Torcida: via shader do CrowdBuilder (não usa este animador).
+
+## [3B] Agente Artista 3D de Personagens — 2026-12-02
+### Entregue
+- **Jogador semi-realista feito SÓ a partir do `meshy_a_37906a.glb`** (decisão do dono; meshy_b fora). Corpo fiel ao
+  original (camisa com gola V, escudo, punhos, calção com frisos, meião com faixas, chuteira com cadarço e travas)
+  sem as facetas "low poly art"; cabeça careca semi-realista; texturas criadas por bake + procedurais; cabelos em
+  hair cards; idades e variações por blend shapes do MESMO modelo. Corrigidos: aspecto de boneco (cores lisas por
+  vértice), rosto pintado, cabelo-capacete, **mancha de pele nos ombros atrás do pescoço** (gola agora é por pixel e
+  o trapézio junto ao pescoço é sempre camisa) e uso do rosto do outro modelo.
+- Comparação original × jogo: `docs/capturas/modelos/referencias.jpg`. Melhores capturas: `frente.jpg`, `rosto.jpg`,
+  `menu.jpg` (pose de menu, luz de estúdio), `idades.jpg` (15/18/25/35), `cabelos.jpg` (16), `rostos.jpg` (12),
+  `uniformes.jpg` (padrões + goleiro), `chuteiras.jpg`, `rig.jpg` (debug_pose + corrida/chute/carrinho/ajoelhado do
+  PlayerAnimator), `lods.jpg`, `outros.jpg` (torcedores, criança descalça, técnico, árbitro), `jogo.jpg` e
+  `jogo_perto.jpg` (estádio, 22 + árbitro correndo).
+
+### Pipeline (tools/model_pipeline/, Python: numpy, scipy, trimesh+embree, pymeshlab, fast-simplification, xatlas,
+scikit-image, numba, PIL)
+1. `hipoly.py` — normaliza o meshy_a (frente −Z, pés em Y=0, 1,68 m) → **corpo**: gaiola decimada + Loop (sem facetas)
+   + detalhe fino reprojetado; **cabeça**: careca por preenchimento biarmônico, cabeça 10 % menor com pivô no pescoço
+   (`head_mc.npz`). `face.py` esculpe a cabeça em **SDF** (0,6 mm): crânio proporcional (topo −2 cm, laterais
+   comprimidas — o original tem crânio de 20 cm), arco das sobrancelhas, globos oculares lisos com pálpebras com
+   espessura e sulco, nariz (ponta, asas, narinas), lábios com tubérculo, filtro, queixo; marching cubes → costura no
+   pescoço → `_cache/hipoly.npz` (1,46 M tri).
+2. `lowpoly.py` — 200 k (fast-simplification; o quádrico do pymeshlab quebra no high-poly) → **LOD0 16 k** com
+   decimação ponderada (rosto/olhos/boca/orelhas/mãos mais densos); UV **xatlas 2048²** com a cabeça (e o rosto)
+   ampliados → mais texels no rosto. `build_player.py`: LOD1 5 k / LOD2 1,5 k por decimação **com textura** (mesmas
+   costuras/UV → mesmas texturas nos 3 LODs).
+3. `rig.py` — 19 ossos do contrato (mesmos nomes, base de repouso identidade, pose A), pesos por proximidade de
+   segmento + vizinhos na hierarquia + suavização (máx. 4 influências), por LOD.
+4. `bake.py` — rasterização em UV (numba) → raios ao longo da normal da low-poly até o high-poly (embree):
+   **normal map tangent-space** (verde = +Y, com o MESMO frame tangente exportado em ARRAY_TANGENT), **AO** (20 raios,
+   0,22 m), **cavidade** (1,2 cm), olhos (esclera/íris com fibras/pupila) e lábios (máscara) a partir da posição no
+   high-poly, linha dos cílios; dilatação das ilhas (mipmaps limpos). Saída `assets/models/player/body_nrm.png` e
+   `body_mask.png` (R = AO·cílios, G = cavidade, B = lábios, A = olho: 0 pele, 0,3 esclera, 0,47–0,77 íris, 1 pupila).
+5. `build_player.py` — campos por vértice (t do braço/perna, couro cabeludo, frente do rosto, posição de repouso em
+   CUSTOM1 xyz, coordenadas do rosto em UV2 = (x, y − linha dos olhos)), ajuste final de proporção do rosto
+   (`base_adjust`, depois do bake), **blend shapes** (18): `age_adult`, `mature`, `aged`, `bulk`, `slim`, `jaw_wide`,
+   `face_long`, `face_narrow`, `chin_point`, `cheeks_full`, `cheekbones`, `brow_ridge`, `nose_big`, `nose_wide`,
+   `nose_hook`, `nose_up`, `nose_flat`, `ears_big` (as 12 faces e 6 narizes do catálogo combinam esses pesos);
+   juntas jovem/adulta e elipsoide do crânio no metadado `rig`.
+6. `textures.py` — detalhes repetíveis 256² (`detail_skin_n.png` poros, `detail_cloth_n.png` malha de camisa) e o
+   atlas de mechas `hair_cards.png` (1024×512, 16 colunas: lisas, onduladas/cacheadas, crespas, dread, trança).
+7. `hair.py` — 16 cortes (ids de `AppearanceIds`) gerados **sobre o couro cabeludo real do LOD0**: casca base escura
+   e fina (borda irregular por alpha, sem "capacete"; volume só no black power/cacheado) + cards ao longo de fios guia
+   (campo de direção do penteado, gravidade, cachos, sem atravessar a cabeça; rabo de cavalo/coque com raiz num
+   ponto; tranças nagô em faixas). Atributos: UV (mecha, v raiz→ponta), UV2.x = limiar de entradas, TANGENT = direção
+   do fio. LOD0 até ~6,4 mil tri, LOD1 ~2 mil, LOD2 só a casca (≤ 615).
+8. `build_godot_meshes.gd` — grava `body_lod{0,1,2}.res` (com TANGENT, CUSTOM0 RGBA, CUSTOM1 RGB, blend shapes) e
+   `hair/<id>_lod<k>.res`.
+- **Regenerar** (≈ 3 min com o cache; do zero ≈ 15 min — o cache `_cache/` é ignorado pelo git):
+  `cd tools/model_pipeline && python3 build_player.py && python3 textures.py && python3 hair.py && cd ../.. &&
+  /opt/godot47 --headless --path . -s res://tools/model_pipeline/build_godot_meshes.gd && /opt/godot47 --headless --path . --import`
+  (`python3 face.py` sozinho regera só a cabeça esculpida; apague `_cache/head_sdf1.npy` se mudar `reshape_skull`,
+  e `_cache/hipoly.npz`/`hipoly_250k.npz`/`lod0_geom.npz`/`lod0_uv.npz` para refazer o high/low-poly.)
+- Conferência em alta (Python): `raster.py` (rasterizador numba) — usado para comparar com o original renderizado.
+
+### Shaders / runtime
+- `scripts/models/shaders/body.gdshader` — UM material para todos; 4 texturas compartilhadas (normal 2048, máscara
+  2048, poros 256, trama 256, ETC2/ASTC + mipmaps via `.import`), tudo o mais por **instance uniforms** (16, o
+  máximo): pele 0–9 (albedo × 0,84 — a paleta é "cor percebida"), variação de tom, rubor (bochechas/nariz/orelhas/
+  mãos/joelhos), lábios, olhos (cor da íris por instância), sobrancelhas (5 tipos, com fios), barbas (8 tipos),
+  cabelo raspado/base pintado, entradas, rugas do veterano como perturbação de normal (testa, pés de galinha,
+  nasolabial), camisa (liso, listras verticais/horizontais, faixa diagonal, meio a meio, aros; terno, casual,
+  árbitro, infância), gola/punhos por pixel, calção com frisos, meião (alto com `caneleira_alta`), chuteira (cor,
+  pintura, **cor do solado/travas** em `boot_params.yzw`), tênis/sapato/**descalço**, luvas e manga longa do goleiro,
+  munhequeira, tatuagem, sujeira. Iluminação: `light()` com **wrap lighting** + terminador avermelhado na pele (SSS
+  barato), GGX, RIM leve — sem SSS de verdade.
+- `scripts/models/shaders/hair.gdshader` — alpha scissor, dupla face com normal para fora, sombra de raiz (AO por
+  card), brilho anisotrópico ao longo do fio (TANGENT), backlight, grisalho por fio, pontas descoloridas, e
+  `recede` (instance uniform) que recolhe os cards/casca da testa acima do limiar de cada card (entradas do
+  veterano sem trocar de malha).
+- `HairBuilder.build(id, lod, recede)` agora CARREGA as malhas geradas (cache compartilhado); `scalp_paint`, `tips`,
+  `headband` (procedural) iguais. `PlayerAvatar`: cabelo no espaço do osso Head, escala com a idade
+  (`rig.head_scale_adult`); travas são parte da malha (o `BootStuds` não é mais usado pelo avatar); `SLEEVE_T = 0,36`,
+  `SHORTS_T = 0,29` (casam com as bainhas esculpidas). API inalterada: `build`, `set_age`, `set_kit`, `set_lod`, rig
+  (19 ossos, `avatar.skeleton`, `rebuilt`, `get_pivot`, `set_bone_rotation`...), `make_preview`, `CharacterFactory`
+  (árbitro, técnico, olheiro, criança descalça ~1,30 m, torcedor).
+- Idade (`set_age`): 15 base (corpo mais magro até ~18: `slim` 0,55 → 0); 15→18 `age_adult` (proporção cabeça/corpo,
+  pescoço, ombros, pernas; juntas e bind poses interpoladas; altura 1,68 → 1,80 m); 18–27 `mature` + massa; 32–45
+  `aged`, bochechas, rugas (shader), grisalho; 33–40 entradas por "gene" estável.
+
+### Orçamentos / desempenho medidos
+- Corpo: LOD0 16.042 tri (13.486 vértices com costuras de UV), LOD1 5.000, LOD2 1.500. Avatar completo, pior caso
+  (tests/test_models.gd): **22.349 / 6.973 / 2.167**. Draw calls: 2 por jogador (corpo + cabelo) + extras opcionais.
+- Memória: malhas do corpo (3 LODs × 18 blend shapes) ≈ 11,2 MB compartilhados; por instância ≈ 0,64 MB (buffers de
+  skin/blend na GPU); texturas compartilhadas 2 × 2048² + 3 pequenas (VRAM comprimida ≈ 6 MB com mipmaps).
+  Armazenamento dos assets do jogador ≈ 12 MB.
+- `scenes/dev/perf_players.tscn` (estádio arena, 22 jogadores + árbitro correndo com PlayerAnimator, LOD por
+  distância 12/35 m), xvfb + lavapipe (CPU, só serve para comparação relativa): **novo 89–91 ms/frame** (58 draw
+  calls, ~96 mil tri) × **versão antiga 72–76 ms/frame** (58 draw calls, ~51 mil tri) — ~25 % mais caro no
+  rasterizador por software, mesmo número de draw calls. Em GPU de celular o custo extra é sobretudo de fragmento
+  (2 texturas + detalhe); se faltar FPS no preset baixo: forçar LOD1 em todos fora do close, `detail_strength = 0`.
+- Animador (tests/test_anim.gd, inalterado e passando): 1,35 ms/frame completo, 0,84 ms com LOD misto.
+
+### Como testar
+- `tools/check.sh` (test_models 518 ok, test_anim 1110 ok, smoke inclui `player_lookdev.tscn`).
+- Lookdev: `tools/screenshot.sh res://scenes/dev/player_lookdev.tscn /tmp/x.png 4 1600x900 --view=<frente|rosto|
+  idades|cabelos --row=0/1|rostos --row=0/1|uniformes|chuteiras|menu|poses|lods> [--hair=id --skin=0..9 --age=N
+  --lod=0..2 --anim=nome --t=s]`. Jogo: `tools/screenshot.sh res://scenes/dev/perf_players.tscn /tmp/j.png 8
+  1600x900 [--close] [--lod=0]` (imprime `PERF:` no log).
+
+### Pendências / avisos
+- **Animador**: o contrato do rig não mudou e os testes de animação passam sem ajustes; as proporções mudaram pouco
+  (mesmo meshy_a). As poses de mãos à frente do corpo (coração, aplauso, segurar camisa/bola) não precisaram de
+  ajuste nos testes — vale conferir visualmente com o rosto/cabelo novos.
+- Rosto: semi-realista mas ainda "limpo" demais de perto (sem microdetalhe de pele pintado); próximos passos
+  possíveis: mapa de cor de pele pintado (sardas/manchas), mais densidade de malha nos lábios, orelhas menos planas,
+  cílios em cards.
+- Cabelos: cards gerados por regra (sem física); os longos (liso_longo/ondulado_medio) podem tocar a gola em poses
+  extremas; LOD2 mostra só a casca.
+- O 2º UV (UV2) agora são coordenadas do rosto em metros relativas à linha dos olhos (y − 1,456), não mais "rosto do
+  adulto". CUSTOM1 = posição de repouso xyz (padrões do uniforme).
+

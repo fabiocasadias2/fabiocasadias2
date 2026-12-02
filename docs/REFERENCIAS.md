@@ -9,7 +9,11 @@ Pasta `referencias/` (tem `.gdignore`: o Godot NÃO importa nada dali; copie par
   Seguindo a lógica de idade, **a fisionomia deve mudar conforme a idade passa** (15 → 18 → adulto → veterano):
   proporção cabeça/corpo, altura, massa muscular, traços do rosto, barba, entradas/cabelo grisalho no veterano.
   O Modelador deve descobrir (renderizando) qual arquivo é o mais jovem e documentar.
-  **Resultado (Modelador):** `meshy_a_37906a.glb` = jogador de **15 anos** (menino estilizado, cabeça grande, pose A,
+  **Decisão posterior do dono (Agente 3B):** o modelo OFICIAL do jogador é só o **meshy_a**; todas as idades saem
+  dele por blend shapes (15 → 18 → adulto → veterano). O meshy_b não é mais usado. Como o meshy_a não tem textura, as
+  texturas são procedurais/bake (normal, AO, olhos, lábios, pele, tecido, mechas de cabelo). Comparação original ×
+  jogo: `docs/capturas/modelos/referencias.jpg`. Referência de qualidade: `telas/tela_6.jpg` e `tela_7.jpg`.
+  **Resultado (Modelador, histórico):** `meshy_a_37906a.glb` = jogador de **15 anos** (menino estilizado, cabeça grande, pose A,
   braços abertos); `meshy_b_a36ac5.glb` = jogador de **18 anos** (rapaz realista, em pé com o pé direito sobre uma bola,
   braços ao lado do corpo). Ambos olham para +Z no arquivo. Detalhes do processamento: docs/HANDOFF.md, seção [3].
 - Uso esperado: usar como BASE ou REFERÊNCIA dos jogadores do jogo. Eles são pesados demais para celular:

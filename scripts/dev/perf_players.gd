@@ -27,6 +27,7 @@ func _ready() -> void:
 	cam.fov = 45
 	cam.current = true
 	var force: int = int(args.get("lod", -1))
+	set_meta("close", args.has("close"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var styles: Array = AvatarCatalog.ids("hair_styles")
@@ -74,6 +75,10 @@ func _process(delta: float) -> void:
 		if want != av.lod:
 			av.set_lod(want)
 		(anims[i] as PlayerAnimator).set_detail_for_distance(d)
+	if bool(get_meta("close", false)):
+		var tgt: Vector3 = (players[3] as Node3D).global_position
+		cam.global_position = tgt + Vector3(2.6, 1.7, 4.2)
+		cam.look_at(tgt + Vector3(0, 1.0, 0))
 	if _t > WARMUP:
 		_frames += 1
 		_acc += delta

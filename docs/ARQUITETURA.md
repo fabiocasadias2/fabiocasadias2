@@ -141,7 +141,7 @@ Propriedades lidas a cada frame:
 Arquivos em `data/` (JSON, UTF-8). Times são **genéricos inspirados** nos reais (nomes/cores
 parecidos, nunca marcas registradas). Ex.: "Rubro-Negro Carioca", "Alviverde Paulista".
 
-- `data/countries.json`: `[ {id, name, adjective, continent, flag_colors:[hex...], name_pool, national_team_rating} ]`
+- `data/countries.json`: `[ {id, name, adjective, confederation, continent, flag_colors:[hex...], name_pool, name_pools:[{pool,weight}], national_team_rating, has_league} ]`
   Mínimo: Brasil, Argentina, Uruguai, Colômbia, Chile, México, EUA, Inglaterra, Espanha, Itália,
   Alemanha, França, Portugal, Holanda, Bélgica, Japão, Coreia do Sul, Arábia Saudita, Marrocos, Nigéria
   (+ outros só como seleções para a Copa do Mundo).
@@ -180,11 +180,12 @@ parecidos, nunca marcas registradas). Ex.: "Rubro-Negro Carioca", "Alviverde Pau
   Muralha, Carrinho Preciso, Líder, Frio (compostura), Paredão (GOL), Goleiro Líbero (GOL), Reflexo Felino (GOL),
   Garçom, Incansável, Polivalente. Os efeitos são lidos pelo motor da partida (`scripts/data/traits.gd`:
   `static func modifier(player: Dictionary, key: String) -> float` retorna multiplicador, padrão 1.0).
-- `scripts/data/match_simulator.gd`: `static func simulate(home_team, away_team, rng) -> Dictionary` (placar,
+- `scripts/data/match_simulator.gd`: `static func simulate(home_ctx, away_ctx, rng, options := {}) -> Dictionary` (MatchResult; contexto via `CompetitionRunner.team_context`) (placar,
   artilheiros, notas) para partidas que o jogador não joga (resto da rodada, carreira técnico "simular").
 - `scripts/data/calendar.gd`: gera temporada (datas/semanas, rodadas de liga, copas, datas FIFA de seleção).
 - `scripts/data/competition_runner.gd`: tabela de classificação, chaveamento, sorteios, desempates,
-  acesso/rebaixamento, classificação continental.
+  acesso/rebaixamento, classificação continental. Estado do mundo (`world`) e APIs completas: ver HANDOFF, seção [2].
+- Copa do Mundo: 32 seleções (8 grupos de 4), anos múltiplos de 4 + 2 (2026, 2030...). Ids de aparência: `scripts/data/appearance_ids.gd`.
 
 ---------------------------------------------------------------------------------------------------
 ## 4. Partida — contratos

@@ -137,3 +137,118 @@ Ordem planejada dos agentes (um por vez):
   `apt-get install -y mesa-vulkan-drivers`.
 - `ProjectSettings.save()` (editor ou gen_input_map) remove valores iguais ao padrão; o gen_input_map reinsere os que
   queremos explícitos (rendering_method.mobile, física 60 Hz, emulate_mouse_from_touch, vsync).
+
+## [2] Agente Dados do Mundo do Futebol — 2026-12-02
+### Entregue
+- `data/countries.json` — 55 países: os 20 do contrato com liga (`has_league: true`) + 35 só seleções. Campos:
+  `id, name, adjective, confederation (CONMEBOL/CONCACAF/UEFA/AFC/CAF), continent, flag_colors[3], name_pool,
+  name_pools[{pool, weight}] (mistura étnica realista: ex. França fr/af_fr/ar_magreb), national_team_rating, skin (opcional, pesos 0–9)`.
+- `data/names/*.json` — 22 pools de nomes/sobrenomes (pt_br, pt_pt, es_es, es_rio, es_latam, en, it, de, fr, nl, ja, ko,
+  ar_golfo, ar_magreb, ng, af_fr, af_sul, balcas, nordico, eslavo, tr, fa) com apelidos brasileiros (display_name).
+- `data/leagues.json` (22 ligas) + `data/teams.json` (439 times, todos genéricos evocativos, estádios sem nomes de
+  pessoas/marcas). Formatos: BRA_1/BRA_2 20+20 (4 sobem/4 descem), ENG_1 20 + ENG_2 24 (3 descem; 2 diretos + playoff
+  3º–6º), ESP/ITA 20, GER/FRA/POR/NED 18, BEL 16 + playoff do título (pontos pela metade), ARG 28 em 2 zonas + mata-mata,
+  MEX 18 Apertura/Clausura + liguilla (8, ida/volta), USA 28 em 2 conferências + playoffs, JPN 18, KOR 12 (3 turnos),
+  KSA 18, MAR 16, NGA 18, URU 16, COL 20 (Apertura/Clausura + finais), CHI 16. Times sem liga: clubes só de estaduais.
+  Cada time: `id, name, short, country_id, league_id, city, state (BR), colors{primary,secondary,accent}, kit_pattern,
+  rating, prestige, stadium{name,capacity,type}, budget, youth_rating, rival_ids` (clássicos simétricos).
+- `data/competitions.json` (51): copas nacionais (Copa do Brasil, FA-like, Copa da Liga etc.), estaduais SP/RJ/MG/RS +
+  Copa do Nordeste, supercopas (final única ou final four), Copa Continental da América do Sul (grupos 8×4 + mata-mata
+  ida/volta + final única), Copa Sul-Americana de Clubes (grupos + playoffs com 3ºs da principal), Taça dos Campeões da
+  Europa (fase de liga suíça 36 times/8 rodadas, playoffs 9º–24º, mata-mata), Taça Europa de Clubes, Supercopa Europeia,
+  CONCACAF, Ásia, África, Mundial de Clubes, Eliminatórias (UEFA grupos, CONMEBOL turno/returno, CONCACAF/AFC/CAF) +
+  repescagem, **Copa do Mundo com 32 seleções** (8 grupos de 4 + mata-mata; escolhido 32 em vez de 48 porque o mundo tem
+  55 seleções — 48 esvaziaria as eliminatórias), Copa América e Eurocopa (anos múltiplos de 4), amistosos nas datas FIFA.
+  Cada uma com `stages` (format), `participants` (slots: league/champion/runner_up/qualifier/winners_of/positions...),
+  `calendar_window`, `years` (periodicidade).
+- `data/traits.json` — 33 características (as 25 do contrato + extras), PT-BR, `modifiers`, `positions`, `starter`,
+  `unlockable`, `requirements`.
+- Fonte dos JSON: `tools/data_gen/*.py` (`python3 tools/data_gen/gen_world_data.py` regera tudo, determinístico).
+- Scripts `scripts/data/` (todos `class_name`, estáticos, determinísticos via RngUtil):
+  `Ratings`, `Traits`, `AppearanceIds`, `SquadGenerator`, `SeasonCalendar`, `StageEngine` (Berger, tabela, desempates,
+  chaves, sorteio por potes), `CompetitionRunner`, `MatchSimulator`, `Progression`. `GameData` reescrito (API do Core mantida).
+- `tests/test_data.gd` (~2670 asserções): JSON/ids/referências, contagens por liga, determinismo, Berger, desempates,
+  calendário, simulador calibrado, temporada inteira do mundo (~9 mil jogos), campeões, mata-mata sem empate,
+  acesso/rebaixamento, Copa 2026, save/load.
+
+### APIs / arquivos principais
+- **GameData** (autoload): tudo do Core + `top_league(cid)`, `teams_in_state(uf)`, `confederations()`,
+  `countries_in_confederation(conf)`, `countries_with_leagues()`, `name_pool(id)`, `national_team(cid)` →
+  `{id,name,confederation,flag_colors,rating,squad[,coach]}`, `competitions_for_team(team_id)`, `world`,
+  `new_world(seed, ano, options)`, `set_world(w)`, `clear_world()`, `has_world()`, sinais `data_loaded`, `world_changed`.
+- **CompetitionRunner** (estado = `world`, Dictionary serializável):
+  - `create_world(seed, start_year, {start_week, leagues})` (~3,5 s; ~11 mil jogadores; pré-simula a temporada europeia
+    em andamento desde julho do ano anterior; começa na semana 0 = janeiro de start_year).
+  - Consultas: `current_year/current_week/date_label`, `team_squad(w,tid)`, `get_player`, `team_context(w,id)` (para o
+    simulador), `pick_lineup(players, formação)`, `youth_squad`, `team_scouts`, `manager_of`, `national_squad(w,cid)`,
+    `is_called_up(w,pid)`, `standings(w, comp, group, stage)`, `top_scorers(w, comp, n)`, `competition_info`,
+    `competitions_for_team`, `history(w, def_id)`, `edition_id(w, def_id)`, `player_season_stats(p, ano)`.
+  - Calendário do time: `team_fixtures(w, tid, n)`, `next_fixture(w, tid)` → `{ref, date_label, comp_name,
+    round_name, stage_name, home, away, home_name, away_name, played, home_goals, ...}`, `fixtures_in_week`, `fixture_info(w, ref)`, `team_results`.
+  - Jogo do usuário: `match_config(w, ref, overrides)` → MatchConfig completo (elencos escalados, estádio do mandante,
+    nome da competição/fase, prorrogação/pênaltis se decisivo); depois da partida 3D `record_result(w, ref,
+    GameState.last_match_result)` (false se já jogado). Jogo decisivo empatado sem pênaltis → disputa decidida aqui.
+  - Tempo: `advance_week(w, {track_teams})` simula tudo o que falta na semana e avança → `{played, results, news}`;
+    `simulate_weeks(w, n)`, `simulate_until(w, abs_week)`. A virada anual (`yearly_update`) roda sozinha no fim da semana
+    27: envelhecimento, evolução/declínio (Progression), aposentadorias, contratos, reposição com jovens da base,
+    força dos times; acesso/rebaixamento e vagas continentais são aplicados quando a edição seguinte é criada.
+  - Elenco: `add_player(w, p, tid)` (jogador do usuário), `transfer_player`, `remove_player`, `set_user(w, tid, pid)`
+    (jogador do usuário não evolui pela IA e é sempre considerado na convocação; `world.nations[cid].force/exclude`).
+  - Save: `save_world(w, path)` / `load_world(path)` — binário var_to_bytes + zstd (~2,3 MB, ~1 s). Recomendado guardar em
+    `user://saves/world_<slot>.bin` e no JSON do slot só `career`. Se preferir JSON, use `GameData.set_world(dict)` (normaliza números).
+- **Formato do world** (chaves principais): `version, seed, start_year, base_year, abs_week, teams{tid:{squad,lineup,bench,
+  formation,rating,manager_id,youth,trophies}}, players{pid: PlayerData + stats{ano:{apps,goals,assists,minutes,...}}},
+  managers, scouts, nations{cid:{rating,squad,coach_id,force,exclude}}, league_teams{lid:[tids]}, comps{"BRA_1@2027":
+  edição com stages/fixtures/scorers}, week_index{abs_week:[refs]}, history{def_id:[{year, season, champion, runner_up,
+  final_order, promoted, relegated, titles}]}, injured, user{team_id, player_id}, news[]`. Ref de jogo = `"<edição>|<índice>"`.
+- **SeasonCalendar**: semanas absolutas (52/ano, semana 0 = 1ª segunda de janeiro); calendário "anual" (América do Sul,
+  EUA, Japão, Coreia) e "europeu" (ago→mai). Datas FIFA semanas 11/23/36/41/46; Copa do Mundo anos %4==2 semanas 23–28;
+  Euro/Copa América anos %4==0. `date_label`, `is_world_cup_year`, `season_label`, `runs_in_year`.
+- **MatchSimulator.simulate(home_ctx, away_ctx, rng, options)** → MatchResult do contrato + `minutes, lineups,
+  injuries, decided_by, shootout`. options: `neutral, knockout, agg_home_before/agg_away_before, user_player_id,
+  events ("all"|"key")`. Calibragem medida (5 grandes ligas): 2,68 gols/jogo, mandante 45%, empate 26%.
+- **Progression** (carreira de jogador): `training_xp(nota, player, tipo)`, `match_xp(player, min, nota, gols, assist,
+  comp_kind, clean_sheet)`, `add_xp`, `attribute_cost` (cresce com o valor), `attribute_cap` (potencial/idade),
+  `can_upgrade` → `{ok, cost, reason}`, `upgrade(player, attr)`, `recommended_upgrades`, `auto_spend`, `refresh_derived`
+  (overall/valor/salário), `new_trait_unlocks`, `unlock_trait`, `age_decline`, `retirement_chance`, `yearly_update`.
+  `TRAINING_FOCUS` mapeia minijogo → atributos. Ritmo: ~10–14 mil XP/temporada ⇒ +2 a +4 de overall/ano jovem.
+- **Traits**: `modifier(player, efeito) -> float` (1.0 neutro), `effects_for(player)`, `can_unlock`, `unlock_progress`,
+  `unlockable_now`, `add_trait`, `for_position(pos, starters_only)`, `max_traits`. Efeitos em `Traits.EFFECTS`
+  (shot_accuracy, dribble_speed, pass_accuracy, stamina_drain (<1 melhor), balance_contact, gk_reach, header_power,
+  free_kick_curve, penalty_composure, sprint_speed, agility_turn, ...). O motor da partida deve multiplicar por eles.
+- **Ratings**: `overall(attrs, pos)`, `overall_at(player, pos)`, `best_positions`, `market_value`, `wage`,
+  `potential_for`, `format_money` ("€ 12,5 mi"), `position_group`, `team_strength`.
+- **SquadGenerator**: `generate_squad(team, ano, seed)` (23–28, números únicos, aparência coerente com o país),
+  `generate_player(rng, spec)`, `generate_youth(team, ano, n)` (15–19 anos), `generate_national_fillers`, `call_up`,
+  `generate_manager`, `generate_scout`, `make_name`, `make_appearance`.
+
+### Ids de aparência para o Modelador (`scripts/data/appearance_ids.gd`, `AppearanceIds`) — implementar EXATAMENTE
+- Cortes (16): careca, raspado, militar, moicano, topete, black_power, dreads, trancas_nago, rabo_cavalo, coque_samurai,
+  cacheado_curto, liso_longo, franja, undercut, descolorido, ondulado_medio.
+- Rostos (12): oval, redondo, quadrado, fino, anguloso, largo, triangular, longo, coracao, maxilar_forte, jovial, marcante.
+- Barbas (9): nenhuma, rala, cavanhaque, bigode, barba_curta, barba_cheia, barba_lenhador, costeletas, contorno.
+- Sobrancelhas: fina, media, grossa, arqueada, reta. Narizes: pequeno, medio, largo, aquilino, arrebitado, achatado.
+- Chuteiras (12, com cor sugerida): classica_preta, velocidade_neon, controle_branca, precisao_azul, forca_vermelha,
+  dourada, laranja_fogo, verde_limao, rosa_choque, prata, roxa_galaxia, bicolor_retro.
+- `skin_tone` 0–9 (`SKIN_TONES` hex), `HAIR_COLORS`/`EYE_COLORS` (id + hex; `appearance.hair_color` vem em hex e
+  `hair_color_id` com o id), `body_build` magro/atletico/forte, acessórios faixa, munhequeira, caneleira_alta,
+  luvas_goleiro, tatuagem_braco. `AppearanceIds.default_appearance()` e `is_valid(app)`.
+  O `AvatarCatalog` do Modelador pode reexportar essas listas (ex.: `AvatarCatalog.HAIR_STYLES = AppearanceIds.HAIR_STYLES`).
+
+### Como a Carreira usa
+1. Novo jogo: `GameData.new_world(seed, 2027)`; criar o jogador com `SquadGenerator.generate_player` (ou da UI) e
+   `CompetitionRunner.add_player(world, p, tid)` + `set_user(world, tid, p.id)`.
+2. Semana: `next_fixture(world, tid)`; se o usuário joga → `GameState.pending_match = match_config(world, ref)`; ao voltar,
+   `record_result(world, ref, GameState.last_match_result)`; aplicar XP com `Progression.match_xp/training_xp/add_xp`;
+   depois `advance_week(world, {track_teams:[tid]})` (simula o resto). Base: `youth_squad(world, tid)`.
+3. Seleção: `is_called_up(world, pid)` / `national_squad`; jogos da seleção aparecem em `team_fixtures(world, "BRA")`.
+4. Salvar: `save_world(world, "user://saves/world_%d.bin" % slot)`.
+
+### Como testar
+- `tools/check.sh` (≈25 s; o teste de dados cria o mundo e simula 1 temporada: ~3,5 s + ~8 s headless).
+
+### Pendências / avisos
+- Ligas sem segunda divisão (fora BRA/ENG) não têm rebaixamento (tamanho fixo).
+- `create_world` leva ~3,5 s no desktop: na UI, mostre a tela de carregamento (pode rodar em Thread — só usa dados
+  estáticos e Dictionaries; não toque no world até terminar).
+- O simulador lê `Traits.modifier` para artilheiros/assistências/goleiros; o motor 3D deve ler os mesmos efeitos.

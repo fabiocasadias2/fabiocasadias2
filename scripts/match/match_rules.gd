@@ -432,6 +432,9 @@ func _step_restart(_dt: float) -> void:
 			restart_ready.emit(restart_kind, t)
 		return
 	restart_ready_t += _dt
+	# o humano não cobrou em 12 s: a IA cobra (evita travar a partida)
+	if human_restart and restart_ready_t > 12.0:
+		human_restart = false
 	if not human_restart and restart_ready_t > engine.restart_ai_delay(restart_kind):
 		engine.ai_execute_restart(restart_kind, t)
 		restart_ready_t = -99999.0

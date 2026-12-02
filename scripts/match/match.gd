@@ -76,7 +76,6 @@ var _entrance_t: float = 0.0
 var _entrance_skip: bool = false
 var _celebration: Dictionary = {}
 var _pending_pass: Dictionary = {}
-var _last_toucher: Dictionary = {"home": null, "away": null}
 var _prev_pass_from: Footballer = null
 var _user_call_t: float = -10.0
 var _icache: Dictionary = {}               # Footballer -> Vector4(x, z, t, sim_time)
@@ -86,6 +85,8 @@ var _lod_acc: float = 0.0
 var _encounter: Dictionary = {}            # Footballer -> last_kick_time já avaliado
 var _shot_slowmo_t: float = -1.0
 var _tunnel_spawn: bool = true
+var _debug_scenario: String = ""
+var _input_step: bool = true
 
 
 func _ready() -> void:
@@ -113,6 +114,13 @@ func _ready() -> void:
 		InputHub.set_mouse_look(true)
 		AudioManager.set_crowd_intensity(0.45)
 	rules.start_match()
+	if visuals and DevTools and DevTools.args.has("cam") and camera_rig:
+		camera_rig.set_mode(str(DevTools.args["cam"]))
+	if DevTools and DevTools.args.has("bot"):
+		var bot := MatchBot.new()
+		bot.name = "Bot"
+		add_child(bot)
+	_debug_scenario = str(config.get("debug_scenario", DevTools.args.get("scenario", "") if DevTools else ""))
 
 
 func _exit_tree() -> void:
@@ -176,6 +184,13 @@ func kit_for(side: String, d: Dictionary, gk: bool) -> Dictionary:
 		else:
 			t2["colors"] = {"primary": "#f5f5f5", "secondary": "#222222", "accent": "#222222"}
 	var k: Dictionary = AvatarCatalog.kit_from_team(t2, int(d.get("number", 0)), str(d.get("last_name", d.get("display_name", ""))), gk)
+	if gk and side == "away":
+		var home_gk: Dictionary = kit_for("home", {}, true)
+		if str(home_gk.get("primary", "")) == str(k.get("primary", "")):
+			for o: String in ["#ff6a13", "#2bb7e8", "#1b1b1b", "#6b2fbf", "#f2c200", "#1f9e4a"]:
+				if o != str(home_gk["primary"]) and Color(o).to_html() != Color(str(t2["colors"].get("primary", "#fff"))).to_html():
+					k["primary"] = o
+					break
 	return k
 
 
@@ -328,6 +343,7 @@ func _physics_process(_delta: float) -> void:
 	if skipping:
 		n = 240
 	for i: int in n:
+		_input_step = i == 0
 		sim_step(DT)
 		if skipping and (rules.state == "FINISHED" or not skipping):
 			break
@@ -341,7 +357,9 @@ func sim_step(dt: float) -> void:
 	rules.step(dt)
 	if rules.state == "FINISHED":
 		return
-	human.sim_step(dt)
+	if _input_step:
+		human.sim_step(dt)
+		_input_step = false
 	_entrance_or_celebration(dt)
 	for side: String in ["home", "away"]:
 		var t: TeamAI = teams[side]
@@ -369,6 +387,9 @@ func sim_step(dt: float) -> void:
 			clock_updated.emit(md, rules.period)
 		for side2: String in ["home", "away"]:
 			(teams[side2] as TeamAI).coach_think(rules.game_minute())
+	if _debug_scenario != "" and rules.state == "PLAYING" and sim_time > 2.0:
+		_run_debug_scenario(_debug_scenario)
+		_debug_scenario = ""
 	if _shot_slowmo_t >= 0.0:
 		_shot_slowmo_t -= dt
 		if _shot_slowmo_t < 0.0:
@@ -420,6 +441,7 @@ func _ball_interactions() -> void:
 	if ball.holder != null:
 		return
 	if ball.carrier != null:
+		_gk_smother(ball.carrier as Footballer)
 		return
 	# goleiros (mãos)
 	for side: String in ["home", "away"]:
@@ -451,6 +473,34 @@ func _ball_interactions() -> void:
 			best = p
 	if best != null:
 		_try_control(best)
+
+
+## Goleiro que mergulha/sai nos pés do atacante pode ficar com a bola.
+func _gk_smother(c: Footballer) -> void:
+	if c == null:
+		return
+	var gk: Footballer = opponent_keeper(c.side)
+	if gk == null or not (gk.act == Footballer.Act.DIVE or gk.act == Footballer.Act.GK_CATCH):
+		return
+	if bool(gk.act_params.get("smother", false)) or gk.pos.distance_to(ball.pos) > 2.2:
+		return
+	gk.update_save_volume()
+	if _point_segment_dist(ball.pos, gk.save_a, gk.save_b) > gk.save_r + 0.4:
+		return
+	gk.act_params["smother"] = true
+	var p: float = clampf(0.5 + 0.35 * gk.gk_reflex * gk.trait_mod("gk_rush") - 0.3 * c.a_dribble * c.trait_mod("dribble_control"), 0.15, 0.85)
+	if rng.randf() < p:
+		c.stun_t = 0.5
+		if Consts.in_penalty_area(gk.pos, -attack_dir(gk.side)):
+			ball.carrier = null
+			ball.holder = gk
+			gk.hold_t = 0.0
+		else:
+			ball.kick(Vector3(-attack_dir(c.side) * 6.0, 1.0, rng.randf_range(-4, 4)), Vector3.ZERO, gk, "tackle")
+		ball.last_touch = gk
+		_touch(gk)
+		_set_possession(gk.side)
+		stats.add_player(gk, "saves", 1)
 
 
 func _try_control(p: Footballer) -> void:
@@ -587,7 +637,12 @@ func _touch(p: Footballer) -> void:
 	stats.add_player(p, "touches", 1)
 	# passe completado?
 	if not _pending_pass.is_empty():
-		var from: Footballer = _pending_pass["from"]
+		var fo: Object = _pending_pass["from"]
+		if not is_instance_valid(fo):
+			_pending_pass.clear()
+			rules.on_touch(p)
+			return
+		var from: Footballer = fo as Footballer
 		if from != p:
 			if from.side == p.side:
 				stats.add_player(from, "passes_completed", 1)
@@ -595,8 +650,6 @@ func _touch(p: Footballer) -> void:
 			else:
 				_prev_pass_from = null
 			_pending_pass.clear()
-	if _last_toucher.get(p.side) != p:
-		_last_toucher[p.side] = p
 	rules.on_touch(p)
 
 
@@ -635,7 +688,7 @@ func _slide_checks() -> void:
 		elif victim != null:
 			p.act_params["resolved"] = true
 			var behind: bool = victim.facing.dot((victim.pos - p.pos).normalized()) > 0.4
-			var sev: float = 0.35 + p.speed_now * 0.03 + (0.3 if behind else 0.0) + p.a_aggression * 0.15 - p.a_slide * 0.2 + rng.randf() * 0.2
+			var sev: float = 0.22 + p.speed_now * 0.025 + (0.32 if behind else 0.0) + p.a_aggression * 0.12 - p.a_slide * 0.2 + rng.randf() * 0.25
 			sev *= p.trait_mod("foul_risk")
 			_foul(p, victim, clampf(sev, 0.2, 1.2), behind)
 
@@ -722,7 +775,7 @@ func resolve_tackle(t: Footballer, _slide: bool) -> void:
 	stats.add_player(t, "tackles_failed", 1)
 	var p_foul: float = (0.08 + 0.22 * t.a_aggression + (0.35 if behind else 0.0)) * t.trait_mod("foul_risk")
 	if rng.randf() < p_foul and dbody < 1.6:
-		_foul(t, c, clampf(0.25 + (0.35 if behind else 0.0) + t.a_aggression * 0.3 + rng.randf() * 0.3, 0.1, 1.1), behind)
+		_foul(t, c, clampf(0.12 + (0.3 if behind else 0.0) + t.a_aggression * 0.2 + rng.randf() * 0.32, 0.1, 1.1), behind)
 	else:
 		t.lock_t = 0.5
 		t.lock_scale = 0.25
@@ -1944,3 +1997,35 @@ func _on_state_changed(s: String) -> void:
 		notify("Prorrogação")
 	if human:
 		human.on_state(s)
+
+
+## Cenários de captura/teste (config.debug_scenario ou --scenario=): corner, penalty, free_kick, throw_in,
+## goal_kick, offside, goal, cross, shootout.
+func _run_debug_scenario(sc: String) -> void:
+	var att: String = "home"
+	var d: int = attack_dir(att)
+	match sc:
+		"corner":
+			rules.begin_restart("CORNER", att, Vector3(d * (Consts.HALF_LENGTH - 0.4), Ball.R, Consts.HALF_WIDTH - 0.4))
+		"penalty":
+			rules.begin_restart("PENALTY", att, Consts.penalty_spot(d) + Vector3(0, Ball.R, 0))
+		"free_kick":
+			rules.begin_restart("FREE_KICK", att, Vector3(d * (Consts.HALF_LENGTH - 24.0), Ball.R, 6.0))
+		"throw_in":
+			rules.begin_restart("THROW_IN", att, Vector3(d * 20.0, Ball.R, Consts.HALF_WIDTH))
+		"goal_kick":
+			rules.begin_restart("GOAL_KICK", att, Vector3(-d * (Consts.HALF_LENGTH - 5.5), Ball.R, 4.5))
+		"offside":
+			rules.begin_restart("OFFSIDE", att, Vector3(d * 25.0, Ball.R, -10.0))
+		"goal":
+			ball.reset_to(Vector3(d * (Consts.HALF_LENGTH - 8.0), Ball.R, 1.0))
+			ball.kick(Vector3(d * 25.0, 1.5, 0.5), Vector3.ZERO, most_advanced(att), "shoot")
+		"cross":
+			var w: Footballer = most_advanced(att)
+			if w != null:
+				w.place(Vector3(d * 40.0, 0, 26.0), Vector3(d, 0, 0))
+				ball.reset_to(w.pos + Vector3(d * 0.5, 0, 0))
+				ball.carrier = w
+				w.request_action("cross", {"target": Vector3(d * 46.0, 0, 0), "power": 0.75, "loft": 0.5})
+		"shootout":
+			rules._begin_shootout()

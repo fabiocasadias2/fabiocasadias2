@@ -129,10 +129,10 @@ func _process(delta: float) -> void:
 	var k: float = clampf(delta * 4.0, 0.0, 1.0)
 	match m:
 		"tv":
-			var want := Vector3(clampf(bp.x * 0.85, -40.0, 40.0), 24.0, bp.z * 0.25 + 52.0)
+			var want := Vector3(clampf(bp.x * 0.85, -40.0, 40.0), 16.5, 42.5)
 			_pos = _pos.lerp(want, clampf(delta * 2.0, 0.0, 1.0))
 			_look = _look.lerp(Vector3(bp.x, 0.0, bp.z * 0.7), k)
-			_place_cam(_pos, _look, minf(fov, 48.0))
+			_place_cam(_pos, _look, minf(fov, 46.0))
 		"dinamica":
 			var want2 := Vector3(bp.x * 0.95, 13.0, bp.z * 0.4 + 30.0)
 			_pos = _pos.lerp(want2, clampf(delta * 2.5, 0.0, 1.0))

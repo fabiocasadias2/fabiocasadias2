@@ -18,19 +18,27 @@ func _run() -> void:
 	for i: int in n:
 		var h: String = str(teams[(i * 7) % teams.size()]["id"])
 		var a: String = str(teams[(i * 7 + 3) % teams.size()]["id"])
-		GameState.pending_match = GameState.build_match_config(h, a, {"half_minutes": half, "control_mode": "spectate",
-			"user_side": "none", "extra_time": bool(args.get("et", false)), "penalties": true, "seed": i})
+		var cm: String = str(args.get("mode", "spectate"))
+		GameState.pending_match = GameState.build_match_config(h, a, {"half_minutes": half, "control_mode": cm,
+			"user_side": "none" if cm == "spectate" else "home", "extra_time": bool(args.get("et", false)), "penalties": true, "seed": i})
 		var m: MatchEngine = load("res://scenes/match/match.tscn").instantiate()
 		m.set_meta("headless_test", true)
 		m.fast_steps = steps
 		var t0: int = Time.get_ticks_msec()
-		print("adding"); add_child(m); print("added")
+		add_child(m)
+		var bot: MatchBot = null
+		if args.has("bot"):
+			bot = MatchBot.new()
+			m.add_child(bot)
+		if args.has("verbose"):
+			m.restart_prepared.connect(func(k: String, sd: String, tk: Footballer) -> void:
+				print("   %s %s %s por %s | last_touch=%s kind=%s" % [m.rules.minute_display(), k, sd, tk.display_name if tk else "-", (m.ball.last_touch as Footballer).display_name if m.ball.last_touch else "-", m.ball.last_kick_kind]))
 		var frames: int = 0
 		while not m.finished and frames < 20000:
 			await get_tree().physics_frame
 			frames += 1
-			if frames % 50 == 0:
-				print("  f=%d sim=%.1f state=%s min=%s" % [frames, m.sim_time, m.rules.state, m.rules.minute_display()])
+			if args.has("trace") and frames % 30 == 0:
+				print("  f=%d sim=%.1f %s %s human=%s taker=%s ready=%.2f exec=%s" % [frames, m.sim_time, m.rules.state, m.rules.minute_display(), m.human.active.display_name if m.human.active else "-", m.rules.restart_taker.display_name if m.rules.restart_taker else "-", m.rules.restart_ready_t, m.rules.restart_executed])
 		var r: Dictionary = GameState.last_match_result
 		var st: Dictionary = r.get("stats", {})
 		var types: Dictionary = {}
@@ -41,6 +49,13 @@ func _run() -> void:
 			Time.get_ticks_msec() - t0, frames, m.sim_time, float(st.get("possession_home", 0)),
 			st.get("shots_home", 0), st.get("shots_away", 0), st.get("shots_on_target_home", 0), st.get("shots_on_target_away", 0),
 			st.get("passes_home", 0), st.get("passes_away", 0), st.get("passes_completed_home", 0), st.get("passes_completed_away", 0), str(types)])
+		var keys: Array[String] = ["corners", "throw_ins", "goal_kicks", "offsides", "fouls", "yellow", "red", "saves", "tackles", "interceptions", "subs"]
+		var line: String = "   "
+		for k2: String in keys:
+			line += " %s %d/%d" % [k2, int(st.get(k2 + "_home", 0)), int(st.get(k2 + "_away", 0))]
+		print(line)
+		if bot != null:
+			print("    bot: ", bot.actions_done, " user=", m.human.active.display_name if m.human.active else "-")
 		for k: Variant in types:
 			tot[k] = int(tot.get(k, 0)) + int(types[k])
 		m.queue_free()

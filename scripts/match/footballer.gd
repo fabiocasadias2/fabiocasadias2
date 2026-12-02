@@ -742,6 +742,8 @@ func _do_kick() -> void:
 		from = pos + facing * 0.5 + Vector3(0, 1.6 if kind != "gk_kick" else 0.5, 0)
 		if kind == "throw_in":
 			from = pos + Vector3(0, 2.0, 0) + facing * 0.2
+			from.z = clampf(from.z, -Consts.HALF_WIDTH + 0.2, Consts.HALF_WIDTH - 0.2)
+			from.x = clampf(from.x, -Consts.HALF_LENGTH + 0.3, Consts.HALF_LENGTH - 0.3)
 	var target: Vector3 = p.get("target", pos + facing * 15.0)
 	var power: float = clampf(float(p.get("power", 0.5)), 0.0, 1.0)
 	var acc: float = engine.accuracy_mult(self) if engine else 1.0
@@ -801,7 +803,7 @@ func _do_kick() -> void:
 			var spd: float = lerpf(14.0, 22.0 + 12.0 * a_power, power) * trait_mod("shot_power")
 			if kind == "chip":
 				spd = lerpf(9.0, 15.0, power)
-			var sig2: float = (0.008 + 0.05 * (1.08 - fin)) * (0.65 + power * 0.8) * press * wf * acc
+			var sig2: float = (0.018 + 0.07 * (1.08 - fin)) * (0.65 + power * 0.8) * press * wf * acc
 			if kind == "volley":
 				sig2 *= 1.5
 			var aim: Vector3 = target

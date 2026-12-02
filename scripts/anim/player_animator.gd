@@ -655,7 +655,6 @@ func _compute_locomotion() -> void:
 		if fph < duty:
 			var st: float = fph / duty
 			flat = base + dir * ((0.5 - st) * stride)
-			flat.z += 0.05 * lat * sin(PI * st) / _scale
 			pitch = -toe * smoothstep(0.55, 1.0, st) * move_w
 		else:
 			var u: float = (fph - duty) / (1.0 - duty)
@@ -810,7 +809,7 @@ func _apply_clip() -> void:
 	act_hips.y += hp.y / _scale
 	_out_hips = _loco_hips.lerp(act_hips, w)
 	# IK de contato: aproxima o pé (ou o corpo) da bola informada pelo motor
-	if _ball_sk != Vector3.INF and clip.ball != Vector3.INF and clip.contacts.size() > 0 and detail == 0:
+	if _ball_sk != Vector3.INF and _clip_ball != Vector3.INF and clip.contacts.size() > 0 and detail == 0:
 		var c0: float = clip.contacts[0]
 		var wi: float = smoothstep(c0 - 0.3, c0, t) * (1.0 - smoothstep(c0, c0 + 0.18, t)) * w
 		if wi > 0.001:

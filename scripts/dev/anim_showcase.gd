@@ -186,6 +186,7 @@ func _build_grid(category: String) -> void:
 		content.add_child(av)
 		av.position = Vector3((c - (cols - 1) * 0.5) * sp.x, 0.0, r * sp.y)
 		var an: PlayerAnimator = _attach_animator(av)
+		an.extract_root_motion = true
 		_start(an, list[i])
 		var lb := Label3D.new()
 		lb.text = list[i]
@@ -199,10 +200,10 @@ func _build_grid(category: String) -> void:
 	var rows: int = ceili(float(list.size()) / cols)
 	var w: float = cols * sp.x
 	var depth: float = rows * sp.y
-	var dist: float = maxf(w * 0.75, depth * 1.1) + 4.0
+	var dist: float = maxf(w * 0.62, depth * 0.9) + 2.0
 	cam.fov = 50.0
-	cam.position = Vector3(0, dist * 0.55, -dist * 0.9 - 1.0)
-	cam.look_at(Vector3(0, 0.8, depth * 0.4), Vector3.UP)
+	cam.position = Vector3(0, dist * 0.42, -dist * 0.62 - 1.0)
+	cam.look_at(Vector3(0, 0.9, depth * 0.35), Vector3.UP)
 	label.text = "Animações — %s (%d)   ←/→ categoria" % [category, list.size()]
 
 

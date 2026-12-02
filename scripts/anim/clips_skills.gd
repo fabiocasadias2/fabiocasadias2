@@ -12,8 +12,8 @@ static func aliases() -> Dictionary:
 
 
 const D := {"Hips": [-8, 0, 0], "Spine": [-6, 0, 0], "Chest": [-3, 0, 0], "Neck": [-4, 0, 0], "Head": [-12, 0, 0],
-	"UpperArmL": [5, 0, 4], "ForearmL": [40, 0, 0], "HandL": [0, 0, 0],
-	"UpperArmR": [5, 0, -4], "ForearmR": [40, 0, 0], "HandR": [0, 0, 0],
+	"UpperArmL": [5, 0, 10], "ForearmL": [35, 0, 0], "HandL": [0, 0, 0],
+	"UpperArmR": [5, 0, -10], "ForearmR": [35, 0, 0], "HandR": [0, 0, 0],
 	"ThighL": [16, 4, 5], "ShinL": [-28, 0, 0], "FootL": [10, -4, -4],
 	"ThighR": [16, -4, -5], "ShinR": [-28, 0, 0], "FootR": [10, 4, 4]}
 

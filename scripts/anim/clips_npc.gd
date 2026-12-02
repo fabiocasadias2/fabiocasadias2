@@ -149,11 +149,12 @@ static func defs() -> Dictionary:
 			[1.8, {"Spine": [0, 0, 0], "Chest": [2, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "HandR": [0, 0, 0]}],
 		]},
 		"hold_shirt": {"cat": "tecnico", "dur": 3.0, "hold": true, "layer": "upper", "loco": 0.0, "look": 0.0,
-				"prop": {"bone": "HandR", "kind": "shirt"}, "keys": [
+				"prop": {"bone": "Chest", "kind": "shirt"}, "keys": [
 			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0]}],
-			[0.6, {"Chest": [0, -8, 0], "Head": [2, 6, 0], "UpperArmR": [55, 0, 30], "ForearmR": [40, 0, 0], "HandR": [-50, 0, 0],
-				"UpperArmL": [10, 0, 10], "ForearmL": [20, 0, 0]}],
-			[3.0, {"Chest": [0, -8, 0], "Head": [3, 8, 0], "UpperArmR": [56, 0, 30], "ForearmR": [40, 0, 0], "HandR": [-50, 0, 0]}],
+			[0.5, {"Chest": [2, 0, 0], "Head": [4, 0, 0], "UpperArmL": [40, -14, 40], "ForearmL": [104, 0, 0],
+				"HandL": [-30, 0, 0], "UpperArmR": [40, 14, -40], "ForearmR": [104, 0, 0], "HandR": [-30, 0, 0]}],
+			[1.8, {"Chest": [2, 6, 0], "Head": [6, 10, 0]}],
+			[3.0, {"Chest": [2, 0, 0], "Head": [5, 0, 0], "UpperArmL": [41, -14, 40], "UpperArmR": [41, 14, -40]}],
 		]},
 		# ---------------------------------------------------------------------------------------- olheiro
 		"scout_contract": {"cat": "outros", "dur": 2.2, "layer": "upper", "loco": 0.0, "look": 1.0,

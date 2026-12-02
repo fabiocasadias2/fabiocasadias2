@@ -66,7 +66,7 @@ static func make(kind: String) -> MeshInstance3D:
 ## Posiciona o objeto em relação ao pivô do osso (mão: o pivô é o punho; a mão aponta para −Y em repouso).
 static func configure(node: Node3D, kind: String, bone: String, params: Dictionary) -> void:
 	var mi: MeshInstance3D = node as MeshInstance3D
-	var side: float = 1.0 if bone.ends_with("R") else -1.0
+	var side: float = -1.0 if bone.ends_with("L") else 1.0
 	match kind:
 		"card":
 			var c: String = str(params.get("color", "amarelo")).to_lower()
@@ -80,9 +80,11 @@ static func configure(node: Node3D, kind: String, bone: String, params: Dictiona
 			node.position = Vector3(0.0, -0.1, -0.12)
 			node.rotation = Vector3(0.35, 0.0, 0.0)
 		"shirt":
-			var col := Color(str(params.get("color", "#c8102e")))
+			var col: Color = Color.from_string(str(params.get("shirt_color", params.get("color", "#c8102e"))),
+				Color("#c8102e"))
 			mi.material_override = MaterialCache.color(col, 0.85)
-			node.position = Vector3(0.3 * side, -0.06, -0.06)
+			# preso ao peito, à frente do corpo, a gola na altura das mãos
+			node.position = Vector3(0.0, 0.12, -0.24)
 			node.rotation = Vector3.ZERO
 		"ball":
 			node.position = Vector3(-0.02 * side, -0.12, -0.08)

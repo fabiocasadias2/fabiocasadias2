@@ -138,8 +138,11 @@ void fragment() {
 		float back = smoothstep(-0.02, 0.04, v_p.z);
 		float vd = 0.068 * pow(clamp(1.0 - abs(v_p.x) / 0.058, 0.0, 1.0), 1.15) * (1.0 - back);
 		float cy = 1.330 + 0.018 * back - vd;
-		float neck_r = length(vec2(v_p.x, (v_p.z - 0.03) * 1.1));
-		bool far = neck_r > 0.082 && p.y < 1.36 && v_p.z > -0.035;
+		float neck_r = length(vec2(v_p.x, v_p.z - 0.01));
+		bool far = neck_r > 0.074 && p.y < 1.368 && v_p.z > -0.03;
+		if (far) {
+			is_head = 0.0;   // ombro/trapézio junto ao pescoço é camisa (sem "mancha" de pele)
+		}
 		collar = (p.y < cy || far) ? 1.0 : 0.0;
 		// faixa da gola (1,1 cm) para a cor de detalhe
 		collar = (collar > 0.5 && p.y > cy - 0.011 && !far) ? 0.75 : collar;

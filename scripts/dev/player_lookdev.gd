@@ -172,16 +172,16 @@ func _view_uniformes() -> void:
 func _view_chuteiras() -> void:
 	var boots: Array = AvatarCatalog.ids("boots")
 	for i: int in boots.size():
-		var av: PlayerAvatar = _add(_app({"boots": boots[i]}), _kit(), Vector3(-1.5 + float(i % 6) * 0.6, 0, -float(i / 6) * 0.9), -0.9, 24.0)
+		var av: PlayerAvatar = _add(_app({"boots": boots[i]}), _kit(), Vector3(-1.9 + float(i % 6) * 0.76, 0, -float(i / 6) * 1.1), -0.9, 24.0)
 		av.set_bone_rotation("ThighR", Quaternion(Vector3.RIGHT, 0.2))
-	_look(Vector3(0, 0.75, 3.6), Vector3(0, 0.05, -0.4), 30.0)
+	_look(Vector3(0, 0.9, 4.6), Vector3(0, 0.12, -0.5), 30.0)
 
 
 func _view_menu() -> void:
 	var a: PlayerAvatar = _add(_app(), _kit(), Vector3.ZERO, -0.15, 19.0)
 	# pose de menu: braços relaxados atrás/ao lado do corpo
-	a.set_bone_rotation("UpperArmL", Quaternion(Vector3.BACK, -0.32) * Quaternion(Vector3.RIGHT, -0.18))
-	a.set_bone_rotation("UpperArmR", Quaternion(Vector3.BACK, 0.32) * Quaternion(Vector3.RIGHT, -0.18))
+	a.set_bone_rotation("UpperArmL", Quaternion(Vector3.BACK, 0.45) * Quaternion(Vector3.RIGHT, -0.12))
+	a.set_bone_rotation("UpperArmR", Quaternion(Vector3.BACK, -0.45) * Quaternion(Vector3.RIGHT, -0.18))
 	a.set_bone_rotation("ForearmL", Quaternion(Vector3.RIGHT, 0.25))
 	a.set_bone_rotation("ForearmR", Quaternion(Vector3.RIGHT, 0.25))
 	a.set_bone_rotation("ThighL", Quaternion(Vector3.BACK, 0.05))

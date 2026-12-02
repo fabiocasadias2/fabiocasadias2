@@ -66,6 +66,7 @@ var opp: TeamAI = null
 var _frame: int = 0
 var _think_acc: float = 0.0
 var _slot_depth: Array[float] = []
+var _offside_cache: float = 52.5
 
 
 func setup(p_side: String, p_engine: Node, p_ball: Ball, p_formation: String) -> void:
@@ -231,6 +232,7 @@ func update(dt: float) -> void:
 
 
 func _team_think() -> void:
+	_offside_cache = offside_line_frame_now()
 	var bf: Vector2 = to_frame(ball.pos)
 	var ment: float = mentality + engine.score_mentality_shift(side)
 	ment = clampf(ment, -1.0, 1.0)
@@ -365,17 +367,29 @@ func _gk_should_chase(gk: Footballer) -> bool:
 	return bf.x < -36.0 and absf(bf.y) < 20.0
 
 
-## Linha de impedimento (frame) do time adversário: x do penúltimo defensor deles (do ponto de vista deste time).
+## Linha de impedimento (frame) do time adversário (cache de 10 Hz para a IA; o MatchRules usa a versão exata).
 func offside_line_frame() -> float:
+	return _offside_cache
+
+
+## x (frame) do penúltimo adversário mais avançado em direção ao gol dele — sem alocação.
+func offside_line_frame_now() -> float:
 	if opp == null:
 		return 52.5
-	var xs: Array[float] = []
-	for o: Footballer in opp.active_players():
-		xs.append(to_frame(o.pos).x)
-	xs.sort()
-	if xs.size() < 2:
+	var first: float = -INF
+	var second: float = -INF
+	for o: Footballer in opp.players:
+		if o == null or not o.on_pitch:
+			continue
+		var x: float = to_frame(o.pos).x
+		if x > first:
+			second = first
+			first = x
+		elif x > second:
+			second = x
+	if second == -INF:
 		return 52.5
-	return maxf(xs[xs.size() - 2], 0.0)
+	return maxf(second, 0.0)
 
 
 # ============================================================================================ substituições (técnico IA)

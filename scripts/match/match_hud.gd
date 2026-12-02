@@ -446,6 +446,8 @@ func _process(delta: float) -> void:
 	elif st in MatchRules.RESTARTS:
 		extra = {"KICKOFF": "Saída de bola", "THROW_IN": "Lateral", "CORNER": "Escanteio", "GOAL_KICK": "Tiro de meta",
 			"FREE_KICK": "Falta", "PENALTY": "Pênalti", "OFFSIDE": "Impedimento"}.get(st, "")
+	if st in MatchRules.RESTARTS and engine.rules.human_restart and not engine.rules.restart_executed and engine.rules.restart_ready_t >= 0.0:
+		extra += " — sua cobrança: Passe / Chute / Cruzamento"
 	elif st == "PRE_MATCH":
 		extra = "Entrada dos times — aperte Passe para pular"
 	if do_text:

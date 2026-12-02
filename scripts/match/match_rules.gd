@@ -286,7 +286,7 @@ func on_pass_made(fb: Footballer, kind: String) -> void:
 	offside_team = fb.side
 	var team: TeamAI = engine.teams[fb.side]
 	var bx: float = team.to_frame(ball.pos).x
-	var line_x: float = team.offside_line_frame()
+	var line_x: float = team.offside_line_frame_now()
 	for m: Footballer in team.active_players():
 		if m == fb:
 			continue

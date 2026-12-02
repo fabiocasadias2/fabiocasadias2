@@ -682,8 +682,8 @@ func _touch(p: Footballer) -> void:
 	stats.add_player(p, "touches", 1)
 	# passe completado?
 	if not _pending_pass.is_empty():
-		var fo: Object = _pending_pass["from"]
-		if not is_instance_valid(fo):
+		var fo: Object = instance_from_id(int(_pending_pass["from_id"]))
+		if fo == null or not is_instance_valid(fo):
 			_pending_pass.clear()
 			rules.on_touch(p)
 			return
@@ -749,7 +749,7 @@ func on_kick(fb: Footballer, kind: String, params: Dictionary) -> void:
 	if kind in ["pass", "through", "lob", "cross", "long", "gk_throw", "gk_kick", "throw_in", "header", "corner", "goal_kick", "kickoff"]:
 		if not shootout:
 			stats.add_player(fb, "passes", 1)
-			_pending_pass = {"from": fb, "t": sim_time}
+			_pending_pass = {"from_id": fb.get_instance_id(), "t": sim_time}
 	if _is_shot_kind(kind) and not shootout:
 		shot_id += 1
 		var on_t: bool = _predict_on_target(fb.side)
@@ -1142,14 +1142,8 @@ func most_advanced(side: String) -> Footballer:
 
 ## x do penúltimo defensor do time que defende o gol do lado `gsign` (para o assistente).
 func second_last_defender_x(gsign: int) -> float:
-	var def_side: String = other(side_attacking_goal(gsign))
-	var xs: Array[float] = []
-	for p: Footballer in (teams[def_side] as TeamAI).active_players():
-		xs.append(p.pos.x * gsign)
-	xs.sort()
-	if xs.size() < 2:
-		return 30.0 * gsign
-	return xs[xs.size() - 2] * gsign
+	var att: TeamAI = teams[side_attacking_goal(gsign)]
+	return att.offside_line_frame() * float(att.attack_dir)
 
 
 func is_user_coached(side: String) -> bool:
@@ -1825,6 +1819,18 @@ func _do_sub(t: TeamAI, out_id: String, in_id: String) -> void:
 	out_fb.on_pitch = false
 	out_fb.visible = false
 	out_fb.minutes_off = m
+	if _prev_pass_from == out_fb:
+		_prev_pass_from = null
+	if ball.last_touch == out_fb:
+		ball.last_touch = null
+	if ball.intended == out_fb:
+		ball.intended = null
+	if t.runner == out_fb:
+		t.runner = null
+	_icache.erase(out_fb)
+	_encounter.erase(out_fb)
+	if last_shot.get("player") == out_fb:
+		last_shot.clear()
 	stats.set_off(out_fb.pid, m)
 	if ball.carrier == out_fb or ball.holder == out_fb:
 		ball.carrier = null
@@ -1846,6 +1852,9 @@ func _do_sub(t: TeamAI, out_id: String, in_id: String) -> void:
 	notify("Substituição (%s): sai %s, entra %s" % [team_short(t.side), out_fb.display_name, fb.display_name])
 	if benches:
 		benches.on_substitution(t.side, in_id)
+	# papéis recalculados já (nenhuma referência ao jogador que saiu)
+	for s2: String in ["home", "away"]:
+		(teams[s2] as TeamAI)._team_think()
 	out_fb.queue_free()
 	if human:
 		human.on_substitution(t.side, out_fb, fb)

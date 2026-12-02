@@ -411,7 +411,7 @@ func _process(delta: float) -> void:
 ## Empurra jogadores sobrepostos (o mais forte empurra menos).
 func _separate(_dt: float) -> void:
 	var n: int = all_players.size()
-	var min_d: float = 0.62
+	var min_d: float = 0.78
 	for i: int in n:
 		var a: Footballer = all_players[i]
 		if a.down_t > 0.0:
@@ -1190,7 +1190,7 @@ func setup_restart(kind: String, side: String, spot: Vector3, taker: Footballer,
 	var wall_left: int = 0
 	var direct_dist: float = spot.distance_to(Consts.goal_center(attack_dir(side)))
 	if kind == "FREE_KICK" and direct_dist < 32.0:
-		wall_left = clampi(int(6.0 - direct_dist / 6.0), 2, 5)
+		wall_left = clampi(int(round(8.0 - direct_dist / 5.0)), 2, 5)
 	var wall_dir: Vector3 = (Consts.goal_center(attack_dir(side)) - spot)
 	wall_dir.y = 0.0
 	wall_dir = wall_dir.normalized()
@@ -1239,8 +1239,13 @@ func setup_restart(kind: String, side: String, spot: Vector3, taker: Footballer,
 					if p.is_goalkeeper and not attacking:
 						tf = Vector2(-52.2, 0.0)
 					else:
-						var pf2: Vector2 = Vector2(35.0, (si - 5) * 3.0) if attacking else Vector2(-35.0, (si - 5) * 3.0)
-						tf = pf2
+						# em volta da meia-lua e da linha da grande área, misturados
+						var k2: int = si * 2 + (0 if attacking else 1)
+						var ang: float = (float(k2) / 21.0 - 0.5) * 2.3
+						var rr: float = Consts.PENALTY_ARC_RADIUS + 1.0 + float(k2 % 3) * 1.2
+						var ps2 := Vector2(41.5 - cos(ang) * rr, sin(ang) * rr * 1.3)
+						ps2.x = minf(ps2.x, 34.5 - float(k2 % 2))
+						tf = ps2 if attacking else Vector2(-ps2.x, -ps2.y)
 				"GOAL_KICK":
 					if not attacking:
 						tf.x = minf(tf.x, 33.0)
@@ -1651,6 +1656,16 @@ func _start_celebration(side: String, scorer: Footballer) -> void:
 
 
 ## Escolha da comemoração pelo usuário (HumanController) ou automática.
+## Jogador em foco na comemoração (para a câmera); null fora dela.
+func celebration_focus() -> Footballer:
+	if rules.state != "GOAL_CELEBRATION" or _celebration.is_empty():
+		return null
+	var s: Variant = _celebration.get("scorer")
+	if s is Footballer and is_instance_valid(s):
+		return s
+	return null
+
+
 func choose_celebration(n: String) -> void:
 	if _celebration.is_empty() or bool(_celebration["celebrated"]):
 		return

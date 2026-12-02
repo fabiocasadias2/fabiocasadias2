@@ -395,6 +395,11 @@ func show_card(fb: Footballer, color: String) -> void:
 # ============================================================================================ reinícios
 
 func begin_restart(kind: String, side: String, spot: Vector3, teleport: bool = false) -> void:
+	# reinícios "com corte de câmera" posicionam todos direto (como nas transmissões)
+	if kind in ["CORNER", "PENALTY", "GOAL_KICK"]:
+		teleport = true
+	elif kind == "FREE_KICK" and spot.distance_to(Consts.goal_center(engine.attack_dir(side))) < 36.0:
+		teleport = true
 	restart_kind = kind
 	restart_side = side
 	restart_spot = spot

@@ -119,8 +119,11 @@ func _process(delta: float) -> void:
 	var fov: float = float(Settings.camera.get("fov", 75.0))
 	var m: String = mode
 	var replay_on: bool = engine.get("replay") != null and engine.replay.playing
+	var celeb: Footballer = engine.celebration_focus() if engine.has_method("celebration_focus") else null
 	if replay_on:
 		m = "replay"
+	elif celeb != null:
+		m = "comemoracao"
 	elif target != null and target.is_goalkeeper and target.on_pitch and mode != "tv" and mode != "aerea":
 		m = "goleiro"
 	elif target == null or not is_instance_valid(target) or not target.on_pitch:
@@ -134,7 +137,7 @@ func _process(delta: float) -> void:
 			_look = _look.lerp(Vector3(bp.x, 0.0, bp.z * 0.7), k)
 			_place_cam(_pos, _look, minf(fov, 46.0))
 		"dinamica":
-			var want2 := Vector3(bp.x * 0.95, 13.0, bp.z * 0.4 + 30.0)
+			var want2 := Vector3(clampf(bp.x * 0.8, -40.0, 40.0), 12.0, clampf(bp.z * 0.5 + 26.0, 14.0, 38.0))
 			_pos = _pos.lerp(want2, clampf(delta * 2.5, 0.0, 1.0))
 			_look = _look.lerp(bp, k)
 			_place_cam(_pos, _look, minf(fov, 55.0))
@@ -175,6 +178,12 @@ func _process(delta: float) -> void:
 			_pos = _pos.lerp(want5, clampf(delta * 3.0, 0.0, 1.0))
 			_look = _look.lerp(bp.lerp(gk.pos, 0.25) + Vector3(0, 0.6, 0), clampf(delta * 5.0, 0.0, 1.0))
 			_place_cam(_pos, _look, fov)
+		"comemoracao":
+			var fwd3: Vector3 = celeb.facing
+			var want7: Vector3 = celeb.pos + fwd3 * 4.2 + fwd3.cross(Vector3.UP) * 1.2 + Vector3(0, 1.9, 0)
+			_pos = _pos.lerp(want7, clampf(delta * 2.5, 0.0, 1.0))
+			_look = _look.lerp(celeb.pos + Vector3(0, 1.2, 0), clampf(delta * 5.0, 0.0, 1.0))
+			_place_cam(_pos, _look, 50.0)
 		"replay":
 			var gx: float = signf(bp.x + 0.001) * (Consts.HALF_LENGTH + 4.0)
 			var want6 := Vector3(gx * 0.85 + bp.x * 0.15, 3.5, bp.z * 0.5 + 14.0)

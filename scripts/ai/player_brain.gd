@@ -253,7 +253,7 @@ func _think_with_ball() -> void:
 		decide_t = 0.6
 		return
 	if best == clear_score:
-		var ct: Vector3 = team.to_world(Vector2(f.x + 40.0, clampf(f.y * 1.4, -30.0, 30.0)))
+		var ct: Vector3 = team.to_world(Vector2(f.x + 40.0, clampf(f.y * 1.6 + rng.randf_range(-10.0, 10.0), -40.0, 40.0)))
 		fb.request_action("clear", {"target": ct, "power": 0.9, "loft": 0.7})
 		decide_t = 0.6
 		return

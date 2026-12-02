@@ -604,9 +604,11 @@ func _gk_save_check(gk: Footballer) -> bool:
 		if on_target_shot and spd > 6.0:
 			_register_save(gk)
 		return true
-	# espalma / soco
+	# espalma / soco: para o lado (às vezes para escanteio)
 	var gsign: float = float(own_goal_sign)
 	var out := Vector3(-gsign * rng.randf_range(2.0, 6.0), rng.randf_range(1.0, 4.5), signf(ball.pos.z - gk.pos.z + 0.01) * rng.randf_range(3.0, 7.0))
+	if rng.randf() < 0.35:
+		out = Vector3(gsign * rng.randf_range(1.0, 3.0), rng.randf_range(2.0, 5.0), signf(ball.pos.z + 0.01) * rng.randf_range(5.0, 9.0))
 	out += Vector3(0, 0, ball.vel.z * 0.3)
 	ball.kick(out * clampf(spd / 18.0, 0.5, 1.4), Vector3.ZERO, gk, "parry")
 	gk.no_touch_t = 0.4

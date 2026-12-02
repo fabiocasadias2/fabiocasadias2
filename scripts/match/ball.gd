@@ -422,6 +422,8 @@ func _process(delta: float) -> void:
 
 
 func _sync_node(delta: float) -> void:
+	if not is_inside_tree():
+		return
 	global_position = pos
 	if mesh == null:
 		return

@@ -28,10 +28,14 @@ const BONES: PackedStringArray = ["Hips", "Spine", "Chest", "Neck", "Head",
 	"ThighL", "ShinL", "FootL", "ThighR", "ShinR", "FootR"]
 const PARENTS: PackedInt32Array = [-1, 0, 1, 2, 3, 2, 5, 6, 7, 2, 9, 10, 11, 0, 13, 14, 0, 16, 17]
 const BODY_PATH := "res://assets/models/player/body_lod%d.res"
+const TEX_DIR := "res://assets/models/player/"
 const BODY_SHADER: Shader = preload("res://scripts/models/shaders/body.gdshader")
 const HAIR_SHADER: Shader = preload("res://scripts/models/shaders/hair.gdshader")
 ## Orçamentos (triângulos do corpo por LOD; cabelo à parte).
 const LOD_COUNT := 3
+## Limites padrão das regiões do uniforme (t ao longo do braço/perna) — casam com as bainhas esculpidas do modelo.
+const SLEEVE_T := 0.36
+const SHORTS_T := 0.29
 
 static var _bodies: Dictionary = {}
 static var _body_mat: ShaderMaterial
@@ -80,6 +84,11 @@ static func body_material() -> ShaderMaterial:
 		_body_mat = ShaderMaterial.new()
 		_body_mat.shader = BODY_SHADER
 		_body_mat.resource_name = "player_body"
+		# texturas compartilhadas (bake do high-poly do meshy_a, 2048²; detalhes repetíveis 256²)
+		_body_mat.set_shader_parameter("nrm_tex", load(TEX_DIR + "body_nrm.png"))
+		_body_mat.set_shader_parameter("mask_tex", load(TEX_DIR + "body_mask.png"))
+		_body_mat.set_shader_parameter("detail_skin", load(TEX_DIR + "detail_skin_n.png"))
+		_body_mat.set_shader_parameter("detail_cloth", load(TEX_DIR + "detail_cloth_n.png"))
 	return _body_mat
 
 
@@ -258,20 +267,7 @@ func _build_kit_extras() -> void:
 		armband.mesh = _band_mesh
 		armband.material_override = MaterialCache.color(Color(str(kit.get("captain_color", "#f5c400"))), 0.7)
 		arm.add_child(armband)
-	# travas da chuteira (forma depende do modelo)
-	if lod == 0 and outfit == "football":
-		var st: Dictionary = AvatarCatalog.boot_style(str(appearance.get("boots", "classica_preta")))
-		var sm: Mesh = BootStuds.mesh(str(st.get("studs", "redondas")))
-		var smat: Material = MaterialCache.color(Color(str(st.get("stud_color", "#cccccc"))), 0.5, 0.2)
-		for side: String in ["L", "R"]:
-			var foot: BoneAttachment3D = get_pivot("Foot" + side)
-			var mi := MeshInstance3D.new()
-			mi.name = "Studs" + side
-			mi.mesh = sm
-			mi.material_override = smat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			foot.add_child(mi)
-			studs.append(mi)
+	# travas: fazem parte da malha (bake do modelo); a cor do solado/travas vem do estilo (shader)
 
 
 ## Idade em anos: 15 = modelo jovem (meshy_a), 18 = modelo de 18 anos (meshy_b, via blend shape);
@@ -327,11 +323,10 @@ func _shape_weights() -> Dictionary:
 		w[k] = float(w.get(k, 0.0)) + float(AvatarCatalog.FACE_SHAPES[appearance["face"]][k])
 	for k: Variant in AvatarCatalog.NOSE_SHAPES.get(str(appearance.get("nose", "medio")), {}):
 		w[k] = float(w.get(k, 0.0)) + float(AvatarCatalog.NOSE_SHAPES[appearance["nose"]][k])
-	# maturidade: rosto mais anguloso no adulto; bochechas mais cheias no veterano
-	var mature: float = smoothstep(19.0, 27.0, y)
-	w["cheekbones"] = float(w.get("cheekbones", 0.0)) + 0.45 * mature
-	w["jaw_wide"] = float(w.get("jaw_wide", 0.0)) + 0.3 * mature
-	w["cheeks_full"] = float(w.get("cheeks_full", 0.0)) - 0.3 * mature + 0.45 * smoothstep(33.0, 42.0, y)
+	# maturidade (rosto mais anguloso, 19–27) e envelhecimento (papada/pálpebras, 33+): blend shapes do modelo
+	w["mature"] = smoothstep(18.0, 27.0, y)
+	w["aged"] = smoothstep(32.0, 45.0, y)
+	w["cheeks_full"] = float(w.get("cheeks_full", 0.0)) + 0.35 * smoothstep(34.0, 44.0, y)
 	return w
 
 
@@ -374,11 +369,6 @@ func _place_attachments() -> void:
 		var r: float = lerpf(0.062, 0.05, _t) + bulk * 0.006
 		var b := Basis(Quaternion(Vector3.UP, dirv))
 		armband.transform = Transform3D(b * Basis.from_scale(Vector3(r, 1.0, r)), (el - sh) * 0.32)
-	for i: int in studs.size():
-		var foot: int = 15 if i == 0 else 18
-		studs[i].position = Vector3(0, -j[foot].y + 0.002, 0)
-		var s: float = lerpf(1.08, 0.95, _t)
-		studs[i].scale = Vector3(s, 1.0, s)
 
 
 func _apply_colors() -> void:
@@ -393,8 +383,8 @@ func _apply_colors() -> void:
 	var shorts := Color(str(kit.get("shorts", s.to_html() if not gk else "#1a1a1a")))
 	var socks := Color(str(kit.get("socks", p.to_html())))
 	var pattern: int = int(AvatarCatalog.KIT_PATTERNS.get(str(kit.get("pattern", "liso")), 0))
-	var sleeve: float = 1.0 if gk or str(kit.get("sleeve", "")) == "long" else 0.30
-	var shorts_len: float = 0.24
+	var sleeve: float = 1.0 if gk or str(kit.get("sleeve", "")) == "long" else SLEEVE_T
+	var shorts_len: float = SHORTS_T
 	var sock_top: float = 0.30 if "caneleira_alta" in app.get("accessories", []) else 0.48
 	var shoes: float = 0.0
 	match outfit:
@@ -434,7 +424,8 @@ func _apply_colors() -> void:
 	mi.set_instance_shader_parameter("socks_color", socks)
 	mi.set_instance_shader_parameter("boots_color", boots)
 	mi.set_instance_shader_parameter("boots2", Color(str(bst.get("accent", "#ffffff"))))
-	mi.set_instance_shader_parameter("boot_params", Vector4(float(bst.get("pattern", 0)), 0, 0, 0))
+	var sole: Color = Color(str(bst.get("stud_color", "#cccccc"))).srgb_to_linear()
+	mi.set_instance_shader_parameter("boot_params", Vector4(float(bst.get("pattern", 0)), sole.r, sole.g, sole.b))
 	mi.set_instance_shader_parameter("gloves_color", Color(str(kit.get("gloves", "#f4f4f4"))))
 	mi.set_instance_shader_parameter("kit_params", Vector4(pattern, sleeve, shorts_len, sock_top))
 	var style: String = str(app.get("hair_style", "militar"))

@@ -1,4 +1,5 @@
 extends SceneTree
+## (3B) Também grava TANGENT (mesmo frame usado no bake do normal map) e CUSTOM1 (posição de repouso x,y,z).
 ## Converte a saída do pipeline Python (tools/model_pipeline/_cache/player_lod*.bin/.json) em recursos do Godot:
 ##   assets/models/player/body_lod{0,1,2}.res  (ArrayMesh com skin weights, blend shapes, UV, UV2, COLOR, CUSTOM0)
 ## Uso: /opt/godot47 --headless --path . -s res://tools/model_pipeline/build_godot_meshes.gd
@@ -37,10 +38,14 @@ func _convert(lod: int) -> bool:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _v3(chunks["vertex"])
 	arrays[Mesh.ARRAY_NORMAL] = _v3(chunks["normal"])
+	if chunks.has("tangent"):
+		arrays[Mesh.ARRAY_TANGENT] = chunks["tangent"] as PackedFloat32Array
 	arrays[Mesh.ARRAY_TEX_UV] = _v2(chunks["uv"])
 	arrays[Mesh.ARRAY_TEX_UV2] = _v2(chunks["uv2"])
 	arrays[Mesh.ARRAY_COLOR] = _col(chunks["color"])
 	arrays[Mesh.ARRAY_CUSTOM0] = chunks["custom0"] as PackedFloat32Array
+	if chunks.has("custom1"):
+		arrays[Mesh.ARRAY_CUSTOM1] = chunks["custom1"] as PackedFloat32Array
 	var bf: PackedFloat32Array = chunks["bones"]
 	var bones := PackedInt32Array()
 	bones.resize(bf.size())
@@ -65,14 +70,20 @@ func _convert(lod: int) -> bool:
 			pv[i] -= bv[i]
 		sa[Mesh.ARRAY_VERTEX] = pv
 		sa[Mesh.ARRAY_NORMAL] = pn
+		if chunks.has("tangent"):
+			sa[Mesh.ARRAY_TANGENT] = arrays[Mesh.ARRAY_TANGENT]
 		shapes.append(sa)
 	var flags: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if chunks.has("custom1"):
+		flags |= Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, {}, flags)
 	mesh.resource_name = "player_body_lod%d" % lod
 	var rig: Dictionary = {}
 	for k: String in ["bones", "parents", "joints_young", "joints_adult", "head_top_young", "head_top_adult",
-			"skull_young", "skull_adult", "height_young", "height_adult", "ear_adult", "triangles", "vertex_count", "shapes"]:
-		rig[k] = meta[k]
+			"skull_young", "skull_adult", "height_young", "height_adult", "eye_y", "texture_size", "triangles",
+			"vertex_count", "shapes"]:
+		if meta.has(k):
+			rig[k] = meta[k]
 	mesh.set_meta("rig", rig)
 	var err: int = ResourceSaver.save(mesh, DST % lod, ResourceSaver.FLAG_COMPRESS)
 	print("body_lod%d: %d vértices, %d triângulos, %d blend shapes -> %s (%s)" % [lod, int(meta["vertex_count"]),

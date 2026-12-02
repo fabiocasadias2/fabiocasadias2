@@ -106,8 +106,10 @@ def build_lod0():
         v1, f1 = d["v"], d["f"]
     else:
         V, F = hipoly.build()
-        log("decimando high-poly -> 250k")
-        v1, f1 = decimate_weighted(V, F, 250000, weight_fn=lambda v: np.ones(len(v)))
+        log("decimando high-poly -> 200k (fast_simplification; o quádrico do pymeshlab quebra no high-poly)")
+        from common import decimate
+        v1, f1 = decimate(V, F, 200000)
+        v1, f1 = clean(v1, f1)
         np.savez(p250, v=v1, f=f1)
     log("LOD0: decimação ponderada")
     v0, f0 = decimate_weighted(v1, f1, LOD_TRIS[0])
@@ -141,7 +143,7 @@ def uv_atlas(V, F, res=1024):
     co.max_cost = 2.0
     po = xatlas.PackOptions()
     po.resolution = res
-    po.padding = 6
+    po.padding = 10 if res >= 2048 else 6
     po.bilinear = True
     po.bruteForce = False
     atlas.generate(co, po)

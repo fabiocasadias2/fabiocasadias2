@@ -57,7 +57,7 @@ static func make(kind: String) -> MeshInstance3D:
 		"shirt":
 			mi.material_override = MaterialCache.vertex_color()
 		"ball", "ball2":
-			pass
+			mi.material_override = MaterialCache.vertex_color(0.45)
 		_:
 			mi.material_override = MaterialCache.color(Color("#f2d000"), 0.6)
 	return mi

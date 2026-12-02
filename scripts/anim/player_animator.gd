@@ -276,6 +276,8 @@ func play(action: String, params: Dictionary = {}) -> float:
 	_clip_ball = Vector3.INF
 	if _ball_sk != Vector3.INF and c0 >= 0.0 and _ready_ok:
 		_clip_ball = clip.ball / _scale if clip.ball != Vector3.INF else expected_ball_position(clip) / _scale
+	if n == "ref_card" and not params.has("color") and (action.contains("vermelho") or action.contains("red")):
+		params["color"] = "vermelho"
 	_set_prop(clip, params)
 	var dur: float = clip.duration / _rate2
 	var cts := PackedFloat32Array()

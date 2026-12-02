@@ -1,11 +1,191 @@
 class_name ClipsNpc
 extends RefCounted
-## Clips (dados) — ver formato em AnimLibrary.
+## Clips (dados) de árbitro, banco de reservas, técnico, olheiro e criança (filme da infância / várzea).
+## Os de camada "upper" podem ser feitos andando (o motor continua chamando set_locomotion).
+## Objetos: cartão (params.color "amarelo"/"vermelho"), apito, contrato, camisa (params.color = cor do time).
 
 
 static func aliases() -> Dictionary:
-	return {}
+	return {"apito": "ref_whistle", "whistle": "ref_whistle", "cartao": "ref_card", "card": "ref_card",
+		"cartao_amarelo": "ref_card", "cartao_vermelho": "ref_card", "vantagem": "ref_advantage",
+		"escanteio": "ref_corner", "penalti": "ref_penalty", "falta": "ref_free_kick",
+		"comemorar_banco": "bench_celebrate", "lamentar": "bench_lament", "aplaudir": "applaud",
+		"sentado": "bench_sit", "banco_sentado": "bench_sit", "bench_applaud": "applaud",
+		"tecnico_apontar": "coach_point", "apontar": "coach_point", "gesticular": "coach_gesture",
+		"coach_applaud": "applaud", "aperto_de_mao": "handshake", "apertar_mao": "handshake",
+		"scout_handshake": "handshake", "scout_clap": "applaud", "bater_palma": "applaud",
+		"segurar_camisa": "hold_shirt", "foto_camisa": "hold_shirt", "coach_hold_shirt": "hold_shirt",
+		"entregar_contrato": "scout_contract", "crianca_chutando": "kid_kick", "crianca_comemorando": "kid_celebrate"}
 
 
 static func defs() -> Dictionary:
-	return {}
+	return {
+		# ---------------------------------------------------------------------------------------- árbitro
+		"ref_whistle": {"cat": "arbitro", "dur": 1.1, "layer": "upper", "loco": 0.0, "look": 0.5,
+				"prop": {"bone": "HandR", "kind": "whistle"}, "keys": [
+			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0]}],
+			[0.3, {"Chest": [4, 0, 0], "Neck": [4, 0, 0], "Head": [6, 0, 0], "UpperArmR": [55, 0, -22], "ForearmR": [140, 0, 0],
+				"HandR": [-25, 0, 0]}],
+			[0.75, {"Head": [8, 0, 0], "UpperArmR": [56, 0, -22], "ForearmR": [141, 0, 0]}],
+			[1.1, {"Chest": [2, 0, 0], "Neck": [0, 0, 0], "Head": [-3, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0],
+				"HandR": [0, 0, 0]}],
+		]},
+		"ref_card": {"cat": "arbitro", "dur": 2.4, "layer": "upper", "loco": 0.0, "look": 0.6,
+				"prop": {"bone": "HandR", "kind": "card"}, "keys": [
+			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0]}],
+			[0.35, {"UpperArmR": [40, 0, -10], "ForearmR": [90, 0, 0], "HandR": [0, 0, 0]}],
+			[0.7, {"_e": "out", "Spine": [4, 0, 0], "Chest": [4, 0, 0], "Head": [6, 0, 0],
+				"UpperArmR": [170, 0, 8], "ForearmR": [6, 0, 0], "HandR": [-10, 0, 0],
+				"UpperArmL": [5, 0, 10], "ForearmL": [20, 0, 0]}],
+			[1.9, {"UpperArmR": [172, 0, 8], "Head": [8, 0, 0]}],
+			[2.4, {"Spine": [0, 0, 0], "Chest": [2, 0, 0], "Head": [-3, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0],
+				"HandR": [0, 0, 0], "UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0]}],
+		]},
+		"ref_advantage": {"cat": "arbitro", "dur": 1.6, "layer": "upper", "loco": 3.0, "look": 0.3, "keys": [
+			[0.0, {"UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0]}],
+			[0.35, {"UpperArmL": [70, 0, 10], "ForearmL": [20, 0, 0], "HandL": [-30, 0, 0],
+				"UpperArmR": [70, 0, -10], "ForearmR": [20, 0, 0], "HandR": [-30, 0, 0]}],
+			[0.7, {"_e": "out", "UpperArmL": [95, 0, -10], "ForearmL": [5, 0, 0], "UpperArmR": [95, 0, 10], "ForearmR": [5, 0, 0]}],
+			[1.2, {"UpperArmL": [92, 0, -10], "UpperArmR": [92, 0, 10]}],
+			[1.6, {"UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0], "HandL": [0, 0, 0], "UpperArmR": [3, 0, -16],
+				"ForearmR": [12, 0, 0], "HandR": [0, 0, 0]}],
+		]},
+		"ref_corner": {"cat": "arbitro", "dur": 1.8, "layer": "upper", "loco": 0.0, "look": 0.0, "keys": [
+			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "Head": [-3, 0, 0]}],
+			[0.45, {"_e": "out", "Chest": [0, -20, 0], "Head": [0, -25, 0], "UpperArmR": [55, -40, 40], "ForearmR": [5, 0, 0],
+				"HandR": [-10, 0, 0]}],
+			[1.4, {"Chest": [0, -20, 0], "Head": [-4, -28, 0], "UpperArmR": [56, -40, 42]}],
+			[1.8, {"Chest": [2, 0, 0], "Head": [-3, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "HandR": [0, 0, 0]}],
+		]},
+		"ref_penalty": {"cat": "arbitro", "dur": 1.8, "layer": "upper", "loco": 0.0, "look": 0.0,
+				"prop": {"bone": "HandL", "kind": "whistle"}, "keys": [
+			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0]}],
+			[0.2, {"UpperArmL": [55, 0, 22], "ForearmL": [140, 0, 0], "HandL": [-25, 0, 0], "Head": [6, 0, 0]}],
+			[0.55, {"_e": "out", "Spine": [-6, 0, 0], "Chest": [-6, 0, 0], "Head": [-10, 0, 0],
+				"UpperArmR": [70, 0, -4], "ForearmR": [2, 0, 0], "HandR": [-10, 0, 0]}],
+			[1.4, {"UpperArmR": [72, 0, -4], "Head": [-12, 0, 0]}],
+			[1.8, {"Spine": [0, 0, 0], "Chest": [2, 0, 0], "Head": [-3, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0],
+				"HandR": [0, 0, 0], "UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0], "HandL": [0, 0, 0]}],
+		]},
+		"ref_free_kick": {"cat": "arbitro", "dur": 1.6, "layer": "upper", "loco": 0.0, "look": 0.0, "keys": [
+			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0]}],
+			[0.45, {"_e": "out", "Chest": [0, -10, 0], "Head": [0, -15, 0], "UpperArmR": [10, 0, 105], "ForearmR": [4, 0, 0]}],
+			[1.2, {"UpperArmR": [10, 0, 108]}],
+			[1.6, {"Chest": [2, 0, 0], "Head": [-3, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0]}],
+		]},
+		# ---------------------------------------------------------------------------------------- banco
+		"bench_sit": {"cat": "banco", "dur": 4.0, "loop": true, "base": "sit", "look": 1.0, "keys": [
+			[0.0, {"_base": "sit"}],
+			[1.0, {"Spine": [-8, 2, 0], "Head": [0, 6, 0], "ForearmL": [58, 0, 0]}],
+			[2.0, {"Spine": [-6, 0, 0], "Head": [3, 0, 0], "ForearmR": [58, 0, 0]}],
+			[3.0, {"Spine": [-7, -2, 0], "Head": [1, -6, 0], "ForearmL": [55, 0, 0], "ForearmR": [55, 0, 0]}],
+		]},
+		"bench_celebrate": {"cat": "banco", "dur": 1.8, "keys": [
+			[0.0, {"_base": "sit"}],
+			[0.35, {"_base": "stand", "Hips": [-6, 0, 0], "ThighL": [20, 0, 5], "ShinL": [-30, 0, 0], "ThighR": [20, 0, -5],
+				"ShinR": [-30, 0, 0], "UpperArmL": [60, 0, -30], "ForearmL": [60, 0, 0], "UpperArmR": [60, 0, 30],
+				"ForearmR": [60, 0, 0]}],
+			[0.7, {"_e": "out", "Hips": [2, 0, 0], "Spine": [6, 0, 0], "Head": [18, 0, 0],
+				"ThighL": [-4, 0, 5], "ShinL": [-20, 0, 0], "FootL": [-30, 0, 0], "ThighR": [-4, 0, -5], "ShinR": [-20, 0, 0],
+				"FootR": [-30, 0, 0], "UpperArmL": [10, 0, -140], "ForearmL": [20, 0, 0], "UpperArmR": [10, 0, 140],
+				"ForearmR": [20, 0, 0], "hips": [0, 0.35, 0]}],
+			[1.0, {"_e": "in", "Hips": [-6, 0, 0], "Spine": [0, 0, 0], "ThighL": [25, 0, 5], "ShinL": [-40, 0, 0],
+				"FootL": [15, 0, 0], "ThighR": [25, 0, -5], "ShinR": [-40, 0, 0], "FootR": [15, 0, 0],
+				"UpperArmL": [10, 0, -120], "ForearmL": [60, 0, 0], "UpperArmR": [10, 0, 120], "ForearmR": [60, 0, 0],
+				"hips": [0, 0, 0]}],
+			[1.3, {"_e": "out", "Hips": [2, 0, 0], "ThighL": [-4, 0, 5], "ShinL": [-20, 0, 0], "FootL": [-30, 0, 0],
+				"ThighR": [-4, 0, -5], "ShinR": [-20, 0, 0], "FootR": [-30, 0, 0], "UpperArmL": [10, 0, -140],
+				"ForearmL": [20, 0, 0], "UpperArmR": [10, 0, 140], "ForearmR": [20, 0, 0], "hips": [0, 0.25, 0]}],
+			[1.8, {"_base": "stand", "UpperArmL": [20, 0, -40], "ForearmL": [110, 0, 0], "UpperArmR": [20, 0, 40],
+				"ForearmR": [110, 0, 0], "Head": [10, 0, 0]}],
+		]},
+		"bench_lament": {"cat": "banco", "dur": 2.6, "keys": [
+			[0.0, {"_base": "stand"}],
+			[0.45, {"Spine": [4, 0, 0], "Chest": [4, 0, 0], "Head": [15, 0, 0],
+				"UpperArmL": [90, 0, -35], "ForearmL": [140, 0, 0], "HandL": [0, 0, 0],
+				"UpperArmR": [90, 0, 35], "ForearmR": [140, 0, 0], "HandR": [0, 0, 0]}],
+			[1.2, {"Spine": [6, 0, 0], "Chest": [6, 0, 0], "Neck": [6, 0, 0], "Head": [20, 8, 0],
+				"UpperArmL": [100, 0, -38], "ForearmL": [145, 0, 0], "UpperArmR": [100, 0, 38], "ForearmR": [145, 0, 0]}],
+			[1.8, {"Hips": [-30, 0, 0], "Spine": [-15, 0, 0], "Chest": [-8, 0, 0], "Neck": [-10, 0, 0], "Head": [-15, 0, 0],
+				"ThighL": [36, 0, 5], "ShinL": [-12, 0, 0], "ThighR": [36, 0, -5], "ShinR": [-12, 0, 0],
+				"UpperArmL": [50, 0, 18], "ForearmL": [40, 0, 0], "UpperArmR": [50, 0, -18], "ForearmR": [40, 0, 0]}],
+			[2.6, "stand"],
+		]},
+		"applaud": {"cat": "banco", "dur": 0.5, "loop": true, "layer": "upper", "loco": 0.0, "look": 0.6, "keys": [
+			[0.0, {"Chest": [2, 0, 0], "UpperArmL": [42, 0, 22], "ForearmL": [85, 25, 0], "HandL": [0, 0, 20],
+				"UpperArmR": [42, 0, -22], "ForearmR": [85, -25, 0], "HandR": [0, 0, -20]}],
+			[0.25, {"_e": "in", "UpperArmL": [44, 0, 32], "ForearmL": [92, 25, 0], "UpperArmR": [44, 0, -32],
+				"ForearmR": [92, -25, 0]}],
+		]},
+		# ---------------------------------------------------------------------------------------- técnico
+		"coach_point": {"cat": "tecnico", "dur": 1.8, "layer": "upper", "loco": 0.0, "look": 0.0, "keys": [
+			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "Head": [-3, 0, 0]}],
+			[0.4, {"_e": "out", "Spine": [-2, -10, 0], "Chest": [-2, -12, 0], "Head": [0, -15, 0],
+				"UpperArmR": [80, -30, 10], "ForearmR": [4, 0, 0], "HandR": [-8, 0, 0], "UpperArmL": [10, 0, 20],
+				"ForearmL": [40, 0, 0]}],
+			[0.8, {"UpperArmR": [86, -30, 10], "ForearmR": [10, 0, 0]}],
+			[1.1, {"UpperArmR": [78, -30, 10], "ForearmR": [2, 0, 0]}],
+			[1.8, {"Spine": [0, 0, 0], "Chest": [2, 0, 0], "Head": [-3, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0],
+				"HandR": [0, 0, 0], "UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0]}],
+		]},
+		"coach_gesture": {"cat": "tecnico", "dur": 1.6, "loop": true, "layer": "upper", "loco": 0.0, "look": 0.3, "keys": [
+			[0.0, {"Chest": [0, 8, 0], "Head": [2, 10, 0], "UpperArmL": [50, 0, -20], "ForearmL": [70, 0, 0], "HandL": [-30, 0, 0],
+				"UpperArmR": [30, 0, 10], "ForearmR": [90, 0, 0], "HandR": [-20, 0, 0]}],
+			[0.4, {"Chest": [-4, 0, 0], "Head": [-2, 0, 0], "UpperArmL": [60, 0, -40], "ForearmL": [30, 0, 0],
+				"UpperArmR": [60, 0, 40], "ForearmR": [30, 0, 0]}],
+			[0.8, {"Chest": [0, -8, 0], "Head": [2, -10, 0], "UpperArmL": [30, 0, -10], "ForearmL": [90, 0, 0],
+				"UpperArmR": [50, 0, 20], "ForearmR": [70, 0, 0]}],
+			[1.2, {"Chest": [2, 0, 0], "Head": [4, 0, 0], "UpperArmL": [70, 0, -10], "ForearmL": [60, 0, 0],
+				"UpperArmR": [70, 0, 10], "ForearmR": [60, 0, 0]}],
+		]},
+		"handshake": {"cat": "tecnico", "dur": 1.8, "layer": "upper", "loco": 0.0, "look": 1.0, "keys": [
+			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "HandR": [0, 0, 0]}],
+			[0.45, {"Spine": [-4, 4, 0], "Chest": [-2, 4, 0], "UpperArmR": [40, 0, -14], "ForearmR": [45, 0, 0],
+				"HandR": [0, -70, 0]}],
+			[0.7, {"UpperArmR": [44, 0, -14], "ForearmR": [55, 0, 0]}],
+			[0.9, {"UpperArmR": [38, 0, -14], "ForearmR": [40, 0, 0]}],
+			[1.1, {"UpperArmR": [44, 0, -14], "ForearmR": [55, 0, 0]}],
+			[1.3, {"UpperArmR": [40, 0, -14], "ForearmR": [45, 0, 0]}],
+			[1.8, {"Spine": [0, 0, 0], "Chest": [2, 0, 0], "UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "HandR": [0, 0, 0]}],
+		]},
+		"hold_shirt": {"cat": "tecnico", "dur": 3.0, "hold": true, "layer": "upper", "loco": 0.0, "look": 0.0,
+				"prop": {"bone": "HandR", "kind": "shirt"}, "keys": [
+			[0.0, {"UpperArmR": [3, 0, -16], "ForearmR": [12, 0, 0], "UpperArmL": [3, 0, 16], "ForearmL": [12, 0, 0]}],
+			[0.6, {"Chest": [0, -8, 0], "Head": [2, 6, 0], "UpperArmR": [55, 0, 30], "ForearmR": [40, 0, 0], "HandR": [-50, 0, 0],
+				"UpperArmL": [10, 0, 10], "ForearmL": [20, 0, 0]}],
+			[3.0, {"Chest": [0, -8, 0], "Head": [3, 8, 0], "UpperArmR": [56, 0, 30], "ForearmR": [40, 0, 0], "HandR": [-50, 0, 0]}],
+		]},
+		# ---------------------------------------------------------------------------------------- olheiro
+		"scout_contract": {"cat": "outros", "dur": 2.2, "layer": "upper", "loco": 0.0, "look": 1.0,
+				"prop": {"bone": "HandR", "kind": "contract"}, "keys": [
+			[0.0, {"UpperArmR": [30, 0, -14], "ForearmR": [80, 0, 0], "HandR": [0, 0, 0]}],
+			[0.6, {"Spine": [-4, 0, 0], "Chest": [-4, 0, 0], "Head": [-6, 0, 0], "UpperArmR": [62, 0, -12],
+				"ForearmR": [20, 0, 0], "HandR": [-20, 0, 0]}],
+			[1.6, {"UpperArmR": [64, 0, -12], "ForearmR": [22, 0, 0]}],
+			[2.2, {"Spine": [0, 0, 0], "Chest": [2, 0, 0], "Head": [-3, 0, 0], "UpperArmR": [30, 0, -14], "ForearmR": [80, 0, 0],
+				"HandR": [0, 0, 0]}],
+		]},
+		# ---------------------------------------------------------------------------------------- criança
+		"kid_kick": {"cat": "outros", "dur": 0.9, "contact": [0.36], "cbones": ["FootR"], "keys": [
+			[0.0, {"_base": "stand", "Hips": [-6, 0, 0], "ThighL": [15, 0, 4], "ShinL": [-25, 0, 0]}],
+			[0.2, {"Hips": [0, -10, 0], "Spine": [4, 0, 0], "Head": [-22, 0, 0], "ThighL": [25, 0, 6], "ShinL": [-28, 0, 0],
+				"ThighR": [-30, 0, 4], "ShinR": [-90, 0, 0], "FootR": [-20, 0, 0],
+				"UpperArmL": [40, 0, -60], "ForearmL": [40, 0, 0], "UpperArmR": [-30, 0, 50], "ForearmR": [40, 0, 0]}],
+			[0.36, {"_e": "in", "Hips": [-4, 6, 0], "Spine": [-4, 0, 0], "ThighR": [30, 0, -2], "ShinR": [-20, 0, 0],
+				"FootR": [-15, 0, 0], "UpperArmL": [10, 0, -70], "UpperArmR": [10, 0, 60]}],
+			[0.55, {"Hips": [-4, 12, 0], "Head": [0, 0, 0], "ThighR": [75, 0, -6], "ShinR": [-10, 0, 0], "FootR": [-20, 0, 0],
+				"UpperArmL": [-20, 0, -60], "UpperArmR": [50, 0, 40], "hips": [0, 0.04, 0]}],
+			[0.9, {"_base": "stand", "Head": [8, 0, 0]}],
+		]},
+		"kid_celebrate": {"cat": "outros", "dur": 0.8, "loop": true, "keys": [
+			[0.0, {"_base": "stand", "Hips": [-8, 0, 0], "ThighL": [35, 0, 5], "ShinL": [-55, 0, 0], "FootL": [20, 0, 0],
+				"ThighR": [35, 0, -5], "ShinR": [-55, 0, 0], "FootR": [20, 0, 0], "UpperArmL": [10, 0, -120],
+				"ForearmL": [40, 0, 0], "UpperArmR": [10, 0, 120], "ForearmR": [40, 0, 0], "Head": [10, 0, 0]}],
+			[0.35, {"_e": "out", "Hips": [0, 0, 0], "ThighL": [-2, 0, 5], "ShinL": [-25, 0, 0], "FootL": [-35, 0, 0],
+				"ThighR": [-2, 0, -5], "ShinR": [-25, 0, 0], "FootR": [-35, 0, 0], "UpperArmL": [10, 0, -150],
+				"ForearmL": [10, 0, 0], "UpperArmR": [10, 0, 150], "ForearmR": [10, 0, 0], "Head": [20, 0, 0],
+				"hips": [0, 0.28, 0]}],
+			[0.6, {"_e": "in", "Hips": [-8, 0, 0], "ThighL": [25, 0, 5], "ShinL": [-40, 0, 0], "FootL": [10, 0, 0],
+				"ThighR": [25, 0, -5], "ShinR": [-40, 0, 0], "FootR": [10, 0, 0], "hips": [0, 0, 0]}],
+		]},
+	}

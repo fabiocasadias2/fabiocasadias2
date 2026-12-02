@@ -22,8 +22,8 @@ extends RefCounted
 ##   user_player_id: String — preenche user_player com as estatísticas desse jogador
 ##   events: "all" | "key"  — "key" omite faltas/escanteios/impedimentos/defesas (simulação em massa)
 
-const BASE_HOME := 1.36
-const BASE_AWAY := 1.03
+const BASE_HOME := 1.45
+const BASE_AWAY := 0.97
 const BASE_NEUTRAL := 1.19
 const COMMON_GOALS := 0.11
 const K_STRENGTH := 0.046

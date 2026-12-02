@@ -1050,7 +1050,7 @@
   "rating": 60,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Germano",
+   "name": "Estádio dos Campos Gerais",
    "capacity": 10000,
    "type": "estadio_pequeno"
   },
@@ -1262,7 +1262,7 @@
   "rating": 60,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Moisés Lucarelli",
+   "name": "Estádio da Macaca",
    "capacity": 19000,
    "type": "estadio_classico"
   },
@@ -1516,7 +1516,7 @@
   "rating": 81,
   "prestige": 4,
   "stadium": {
-   "name": "Estádio do Parque Villa",
+   "name": "Estádio do Parque dos Leões",
    "capacity": 42000,
    "type": "estadio_classico"
   },
@@ -1609,7 +1609,7 @@
   "rating": 78,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio do Parque Selhurst",
+   "name": "Estádio do Palácio Sul",
    "capacity": 25000,
    "type": "estadio_classico"
   },
@@ -1822,7 +1822,7 @@
   "rating": 74,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio de Elland",
+   "name": "Estádio da Estrada de Leeds",
    "capacity": 37000,
    "type": "estadio_classico"
   },
@@ -2445,7 +2445,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio de Deepdale",
+   "name": "Estádio do Vale Fundo",
    "capacity": 23000,
    "type": "estadio_classico"
   },
@@ -2532,7 +2532,7 @@
   "rating": 63,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio de Kassam",
+   "name": "Estádio de Oxford",
    "capacity": 12000,
    "type": "estadio_pequeno"
   },
@@ -3713,7 +3713,7 @@
   "rating": 72,
   "prestige": 3,
   "stadium": {
-   "name": "Arena de Mapei",
+   "name": "Arena Neroverde",
    "capacity": 21000,
    "type": "arena_moderna"
   },
@@ -4560,7 +4560,7 @@
   "rating": 76,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio Bollaert",
+   "name": "Estádio das Minas",
    "capacity": 38000,
    "type": "estadio_classico"
   },
@@ -4711,7 +4711,7 @@
   "rating": 73,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio Francis-Le-Blé",
+   "name": "Estádio do Porto de Brest",
    "capacity": 15000,
    "type": "estadio_pequeno"
   },
@@ -4769,7 +4769,7 @@
   "rating": 70,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Raymond-Kopa",
+   "name": "Estádio do Loire",
    "capacity": 18000,
    "type": "estadio_pequeno"
   },
@@ -4856,7 +4856,7 @@
   "rating": 69,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Saint-Symphorien",
+   "name": "Estádio do Mosela",
    "capacity": 28000,
    "type": "estadio_classico"
   },
@@ -4885,7 +4885,7 @@
   "rating": 71,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Jean-Bouin",
+   "name": "Estádio do Oeste de Paris",
    "capacity": 20000,
    "type": "estadio_classico"
   },
@@ -5275,7 +5275,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Pina Manique",
+   "name": "Estádio do Bairro Alto",
    "capacity": 8000,
    "type": "estadio_pequeno"
   },
@@ -5575,7 +5575,7 @@
   "rating": 74,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio de Grolsch",
+   "name": "Arena de Twente",
    "capacity": 30000,
    "type": "arena_moderna"
   },
@@ -5691,7 +5691,7 @@
   "rating": 70,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Abe Lenstra",
+   "name": "Arena da Frísia",
    "capacity": 27000,
    "type": "arena_moderna"
   },
@@ -5780,7 +5780,7 @@
   "rating": 69,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Euroborg",
+   "name": "Arena de Groningen",
    "capacity": 22000,
    "type": "arena_moderna"
   },
@@ -5896,7 +5896,7 @@
   "rating": 67,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Rat Verlegh",
+   "name": "Estádio de Breda",
    "capacity": 19000,
    "type": "estadio_classico"
   },
@@ -5925,7 +5925,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Kras",
+   "name": "Estádio do Dique",
    "capacity": 7000,
    "type": "estadio_pequeno"
   },
@@ -5983,7 +5983,7 @@
   "rating": 77,
   "prestige": 4,
   "stadium": {
-   "name": "Estádio Jan Breydel",
+   "name": "Estádio de Bruges",
    "capacity": 29000,
    "type": "estadio_classico"
   },
@@ -6198,7 +6198,7 @@
   "rating": 70,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio AFAS",
+   "name": "Estádio de Mechelen",
    "capacity": 16000,
    "type": "estadio_pequeno"
   },
@@ -6314,7 +6314,7 @@
   "rating": 67,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Jan Breydel",
+   "name": "Estádio de Bruges",
    "capacity": 29000,
    "type": "estadio_classico"
   },
@@ -6345,7 +6345,7 @@
   "rating": 67,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Stayen",
+   "name": "Estádio de Sint-Truiden",
    "capacity": 14000,
    "type": "estadio_pequeno"
   },
@@ -6374,7 +6374,7 @@
   "rating": 65,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Van Roy",
+   "name": "Estádio de Dender",
    "capacity": 6000,
    "type": "estadio_pequeno"
   },
@@ -6403,7 +6403,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Arena Elindus",
+   "name": "Arena de Waregem",
    "capacity": 12000,
    "type": "estadio_pequeno"
   },
@@ -6781,7 +6781,7 @@
   "rating": 74,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio Mario Kempes",
+   "name": "Estádio Olímpico de Córdoba",
    "capacity": 57000,
    "type": "estadio_classico"
   },
@@ -6907,7 +6907,7 @@
   "rating": 72,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio Diego Armando",
+   "name": "Estádio de La Paternal",
    "capacity": 26000,
    "type": "estadio_pequeno"
   },
@@ -6937,7 +6937,7 @@
   "rating": 69,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Florencio Sola",
+   "name": "Estádio do Taladro",
    "capacity": 34000,
    "type": "estadio_classico"
   },
@@ -7057,7 +7057,7 @@
   "rating": 69,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Feliciano Gambarte",
+   "name": "Estádio de Godoy Cruz",
    "capacity": 15000,
    "type": "estadio_pequeno"
   },
@@ -7147,7 +7147,7 @@
   "rating": 67,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Claudio Chiqui Tapia",
+   "name": "Estádio de Barracas",
    "capacity": 5000,
    "type": "estadio_pequeno"
   },
@@ -7177,7 +7177,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Bautista Gargantini",
+   "name": "Estádio do Parque Mendocino",
    "capacity": 24000,
    "type": "estadio_classico"
   },
@@ -7207,7 +7207,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Eva Perón",
+   "name": "Estádio de Junín",
    "capacity": 22000,
    "type": "estadio_classico"
   },
@@ -7267,7 +7267,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Monumental José Fierro",
+   "name": "Monumental de Tucumán",
    "capacity": 35000,
    "type": "estadio_classico"
   },
@@ -7297,7 +7297,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio José María Minella",
+   "name": "Estádio do Mar",
    "capacity": 35000,
    "type": "estadio_classico"
   },
@@ -7516,7 +7516,7 @@
   "rating": 76,
   "prestige": 4,
   "stadium": {
-   "name": "Estádio Nemesio Diez",
+   "name": "Infernito Vermelho",
    "capacity": 30000,
    "type": "estadio_classico"
   },
@@ -7574,7 +7574,7 @@
   "rating": 72,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio Nou Camp do Bajío",
+   "name": "Estádio do Bajío",
    "capacity": 31000,
    "type": "estadio_classico"
   },
@@ -7692,7 +7692,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Cuauhtémoc",
+   "name": "Estádio de Puebla",
    "capacity": 51000,
    "type": "estadio_classico"
   },
@@ -7779,7 +7779,7 @@
   "rating": 67,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Olímpico Benito Juárez",
+   "name": "Estádio Olímpico da Fronteira",
    "capacity": 20000,
    "type": "estadio_classico"
   },
@@ -7808,7 +7808,7 @@
   "rating": 67,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Alfonso Lastras",
+   "name": "Estádio de San Luis",
    "capacity": 25000,
    "type": "estadio_classico"
   },
@@ -7837,7 +7837,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Caliente",
+   "name": "Arena da Fronteira",
    "capacity": 27000,
    "type": "arena_moderna"
   },
@@ -8756,7 +8756,7 @@
   "rating": 69,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio de Hitachi",
+   "name": "Estádio de Kashiwa",
    "capacity": 15000,
    "type": "estadio_pequeno"
   },
@@ -9025,7 +9025,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio de Ajinomoto",
+   "name": "Estádio de Chofu",
    "capacity": 49000,
    "type": "arena_moderna"
   },
@@ -9086,7 +9086,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio de Toyota",
+   "name": "Estádio do Vale de Nagoya",
    "capacity": 44000,
    "type": "arena_moderna"
   },
@@ -9173,7 +9173,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Ajinomoto Oeste",
+   "name": "Estádio de Chofu Oeste",
    "capacity": 49000,
    "type": "arena_moderna"
   },
@@ -9748,7 +9748,7 @@
   "rating": 77,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio Príncipe Saud",
+   "name": "Estádio de Khobar",
    "capacity": 15000,
    "type": "estadio_pequeno"
   },
@@ -9837,7 +9837,7 @@
   "rating": 73,
   "prestige": 3,
   "stadium": {
-   "name": "Estádio do Rei Abdullah",
+   "name": "Estádio de Buraidah",
    "capacity": 25000,
    "type": "arena_moderna"
   },
@@ -9953,7 +9953,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Príncipe Faisal",
+   "name": "Estádio do Centro de Riade",
    "capacity": 22000,
    "type": "estadio_classico"
   },
@@ -10098,7 +10098,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Príncipe Sultan",
+   "name": "Estádio das Montanhas de Asir",
    "capacity": 25000,
    "type": "estadio_classico"
   },
@@ -10156,7 +10156,7 @@
   "rating": 72,
   "prestige": 4,
   "stadium": {
-   "name": "Complexo Mohammed V",
+   "name": "Complexo Esportivo de Casablanca",
    "capacity": 45000,
    "type": "estadio_classico"
   },
@@ -10187,7 +10187,7 @@
   "rating": 72,
   "prestige": 4,
   "stadium": {
-   "name": "Complexo Mohammed V",
+   "name": "Complexo Esportivo de Casablanca",
    "capacity": 45000,
    "type": "estadio_classico"
   },
@@ -10218,7 +10218,7 @@
   "rating": 71,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Príncipe Moulay",
+   "name": "Estádio da Capital Marroquina",
    "capacity": 52000,
    "type": "arena_moderna"
   },
@@ -10259,7 +10259,7 @@
  },
  {
   "id": "MAR_FUS",
-  "name": "Fath de Rabat",
+  "name": "Conquistadores de Rabat",
   "short": "FUS",
   "country_id": "MAR",
   "league_id": "MAR_1",
@@ -10278,7 +10278,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Moulay Hassan",
+   "name": "Estádio de Rabat",
    "capacity": 12000,
    "type": "estadio_pequeno"
   },
@@ -10348,7 +10348,7 @@
  },
  {
   "id": "MAR_TAN",
-  "name": "Ittihad de Tânger",
+  "name": "Unidos de Tânger",
   "short": "TAN",
   "country_id": "MAR",
   "league_id": "MAR_1",
@@ -10396,7 +10396,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Ben Ahmed",
+   "name": "Estádio de El Jadida",
    "capacity": 15000,
    "type": "estadio_pequeno"
   },
@@ -10551,7 +10551,7 @@
  },
  {
   "id": "MAR_OUJ",
-  "name": "Mouloudia de Oujda",
+  "name": "Orientais de Oujda",
   "short": "OUJ",
   "country_id": "MAR",
   "league_id": "MAR_1",
@@ -10580,7 +10580,7 @@
  },
  {
   "id": "MAR_YAC",
-  "name": "Youssoufia de Berrechid",
+  "name": "Planície de Berrechid",
   "short": "YAC",
   "country_id": "MAR",
   "league_id": "MAR_1",
@@ -10659,7 +10659,7 @@
   "rating": 61,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Sani Abacha",
+   "name": "Estádio de Kano",
    "capacity": 16000,
    "type": "estadio_pequeno"
   },
@@ -10688,7 +10688,7 @@
   "rating": 62,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Nnamdi Azikiwe",
+   "name": "Estádio de Enugu",
    "capacity": 22000,
    "type": "estadio_classico"
   },
@@ -10719,7 +10719,7 @@
   "rating": 60,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Lekan Salami",
+   "name": "Estádio de Ibadan",
    "capacity": 18000,
    "type": "estadio_classico"
   },
@@ -10781,7 +10781,7 @@
   "rating": 63,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Adokiye Amiesimaka",
+   "name": "Estádio do Delta",
    "capacity": 38000,
    "type": "arena_moderna"
   },
@@ -10839,7 +10839,7 @@
   "rating": 60,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Aper Aku",
+   "name": "Estádio de Makurdi",
    "capacity": 15000,
    "type": "estadio_pequeno"
   },
@@ -10897,7 +10897,7 @@
   "rating": 60,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Samuel Ogbemudia",
+   "name": "Estádio de Benin City",
    "capacity": 20000,
    "type": "estadio_classico"
   },
@@ -10984,7 +10984,7 @@
   "rating": 59,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Dan Anyiam",
+   "name": "Estádio de Owerri",
    "capacity": 10000,
    "type": "estadio_pequeno"
   },
@@ -11249,7 +11249,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Luis Franzini",
+   "name": "Estádio do Parque Rodó",
    "capacity": 16000,
    "type": "estadio_pequeno"
   },
@@ -11340,7 +11340,7 @@
   "rating": 64,
   "prestige": 1,
   "stadium": {
-   "name": "Parque Viera",
+   "name": "Parque do Prado",
    "capacity": 11000,
    "type": "estadio_pequeno"
   },
@@ -11398,7 +11398,7 @@
   "rating": 62,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Ubilla",
+   "name": "Estádio de Melo",
    "capacity": 9000,
    "type": "estadio_pequeno"
   },
@@ -11427,7 +11427,7 @@
   "rating": 61,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Supicci",
+   "name": "Estádio de Colonia",
    "capacity": 6000,
    "type": "estadio_pequeno"
   },
@@ -11456,7 +11456,7 @@
   "rating": 61,
   "prestige": 1,
   "stadium": {
-   "name": "Parque Paladino",
+   "name": "Parque de La Teja",
    "capacity": 8000,
    "type": "estadio_pequeno"
   },
@@ -11485,7 +11485,7 @@
   "rating": 62,
   "prestige": 1,
   "stadium": {
-   "name": "Parque Saroldi",
+   "name": "Parque do Porto",
    "capacity": 6000,
    "type": "estadio_pequeno"
   },
@@ -11514,7 +11514,7 @@
   "rating": 61,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Tróccoli",
+   "name": "Estádio do Cerro",
    "capacity": 25000,
    "type": "estadio_classico"
   },
@@ -11543,7 +11543,7 @@
   "rating": 61,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Martínez Monegal",
+   "name": "Estádio de Las Piedras",
    "capacity": 6000,
    "type": "estadio_pequeno"
   },
@@ -11572,7 +11572,7 @@
   "rating": 60,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Martínez",
+   "name": "Estádio de Miramar",
    "capacity": 4000,
    "type": "estadio_pequeno"
   },
@@ -11630,7 +11630,7 @@
   "rating": 72,
   "prestige": 4,
   "stadium": {
-   "name": "Estádio Atanasio Girardot",
+   "name": "Estádio Metropolitano de Medellín",
    "capacity": 45000,
    "type": "estadio_classico"
   },
@@ -11692,7 +11692,7 @@
   "rating": 70,
   "prestige": 4,
   "stadium": {
-   "name": "Estádio Pascual Guerrero",
+   "name": "Estádio Olímpico de Cali",
    "capacity": 38000,
    "type": "estadio_classico"
   },
@@ -11814,7 +11814,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Atanasio Girardot",
+   "name": "Estádio Metropolitano de Medellín",
    "capacity": 45000,
    "type": "estadio_classico"
   },
@@ -11874,7 +11874,7 @@
   "rating": 68,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Manuel Murillo",
+   "name": "Estádio de Ibagué",
    "capacity": 28000,
    "type": "estadio_classico"
   },
@@ -11903,7 +11903,7 @@
   "rating": 67,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Alfonso López",
+   "name": "Estádio de Bucaramanga",
    "capacity": 25000,
    "type": "estadio_classico"
   },
@@ -11932,7 +11932,7 @@
   "rating": 66,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Hernán Ramírez",
+   "name": "Estádio do Café",
    "capacity": 30000,
    "type": "estadio_classico"
   },
@@ -12019,7 +12019,7 @@
   "rating": 65,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Alberto Grisales",
+   "name": "Estádio de Rionegro",
    "capacity": 14000,
    "type": "estadio_pequeno"
   },
@@ -12048,7 +12048,7 @@
   "rating": 62,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Armando Maestre",
+   "name": "Estádio de Valledupar",
    "capacity": 11000,
    "type": "estadio_pequeno"
   },
@@ -12174,7 +12174,7 @@
  },
  {
   "id": "COL_INB",
-  "name": "Internacional de Bogotá",
+  "name": "Seguradores de Bogotá",
   "short": "INB",
   "country_id": "COL",
   "league_id": "COL_1",
@@ -12318,7 +12318,7 @@
   "rating": 67,
   "prestige": 2,
   "stadium": {
-   "name": "Estádio Francisco Sánchez",
+   "name": "Estádio do Porto de Coquimbo",
    "capacity": 18000,
    "type": "estadio_pequeno"
   },
@@ -12521,7 +12521,7 @@
   "rating": 64,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Nicolás Chahuán",
+   "name": "Estádio de La Calera",
    "capacity": 10000,
    "type": "estadio_pequeno"
   },
@@ -12637,7 +12637,7 @@
   "rating": 62,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Ángel Navarrete",
+   "name": "Estádio de Limache",
    "capacity": 5000,
    "type": "estadio_pequeno"
   },
@@ -12787,7 +12787,7 @@
   "rating": 54,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Aniceto Moscoso",
+   "name": "Estádio do Subúrbio",
    "capacity": 5000,
    "type": "estadio_pequeno"
   },
@@ -12877,7 +12877,7 @@
   "rating": 52,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Elcyr Resende",
+   "name": "Estádio de Saquarema",
    "capacity": 4000,
    "type": "estadio_pequeno"
   },
@@ -12907,7 +12907,7 @@
   "rating": 56,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Antônio Guimarães",
+   "name": "Estádio de Tombos",
    "capacity": 4000,
    "type": "estadio_pequeno"
   },
@@ -12937,7 +12937,7 @@
   "rating": 52,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Castor Cifuentes",
+   "name": "Estádio do Bonfim",
    "capacity": 15000,
    "type": "estadio_pequeno"
   },
@@ -12997,7 +12997,7 @@
   "rating": 57,
   "prestige": 1,
   "stadium": {
-   "name": "Arena Sicredi",
+   "name": "Arena das Vertentes",
    "capacity": 5000,
    "type": "estadio_pequeno"
   },
@@ -13089,7 +13089,7 @@
   "rating": 54,
   "prestige": 1,
   "stadium": {
-   "name": "Estádio Bento Freitas",
+   "name": "Estádio da Baixada Pelotense",
    "capacity": 18000,
    "type": "estadio_classico"
   },

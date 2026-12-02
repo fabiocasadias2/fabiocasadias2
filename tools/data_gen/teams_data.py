@@ -52,14 +52,14 @@ TIV|Tigre do Vale|Novo Horizonte|yellow,black,black|L|64|Estádio do Vale|16000|
 GLA|Galo de Alagoas|Maceió|red,white,white|H|61|Estádio Rei de Alagoas|20000|C|state=AL
 AVA|Leão da Ilha Catarinense|Florianópolis|royal,white,white|V|62|Estádio da Ressacada|17000|P|state=SC
 DOU|Dourado do Pantanal|Cuiabá|yellow,dgreen,white|L|63|Arena do Pantanal|44000|A|state=MT
-FAN|Fantasma de Ponta Grossa|Ponta Grossa|black,white,white|V|60|Estádio Germano|10000|P|state=PR
+FAN|Fantasma de Ponta Grossa|Ponta Grossa|black,white,white|V|60|Estádio dos Campos Gerais|10000|P|state=PR
 TIC|Tigrão Colorado|Goiânia|red,white,white|L|61|Estádio do Tigrão|11000|P|state=GO
 COE|Coelho Mineiro|Belo Horizonte|dgreen,black,white|V|64|Arena Independência|23000|C|state=MG
 PAN|Pantera de Ribeirão|Ribeirão Preto|red,white,black|L|60|Estádio da Pantera|29000|C|state=SP
 FER|Locomotiva Grená|Araraquara|garnet,white,white|L|59|Arena da Fonte Luminosa|20000|P|state=SP
 ONC|Onça Amazonense|Manaus|yellow,black,white|L|59|Arena da Floresta|44000|A|state=AM
 VOL|Voltaço do Aço|Volta Redonda|yellow,white,black|L|58|Estádio da Cidade do Aço|20000|P|state=RJ
-MAC|Macaca Campineira|Campinas|white,black,black|L|60|Estádio Moisés Lucarelli|19000|C|state=SP
+MAC|Macaca Campineira|Campinas|white,black,black|L|60|Estádio da Macaca|19000|C|state=SP
 """,
 "ENG_1": """
 ART|Artilheiros do Norte de Londres|Londres|red,white,navy|L|85|Arena do Canhão|60000|A|p=5
@@ -69,17 +69,17 @@ LEO|Leões de Londres Oeste|Londres|royal,white,white|L|83|Ponte Azul|40000|C|p=
 DVM|Diabos Vermelhos de Manchester|Manchester|red,white,black|L|81|Teatro Vermelho|74000|C|p=5
 GAN|Galos de Londres Norte|Londres|white,navy,navy|L|80|Arena do Galo Londrino|62000|A|p=4
 PEG|Pegas do Tyne|Newcastle|black,white,white|V|82|Estádio do Parque Tyne|52000|C|p=4
-VIL|Leões de Birmingham|Birmingham|claret,sky,white|L|81|Estádio do Parque Villa|42000|C|p=4
+VIL|Leões de Birmingham|Birmingham|claret,sky,white|L|81|Estádio do Parque dos Leões|42000|C|p=4
 GAI|Gaivotas da Costa Sul|Brighton|blue,white,white|V|78|Arena da Costa Sul|31000|A
 MAR|Martelos do Leste|Londres|claret,sky,white|L|77|Arena Olímpica do Leste|62000|A
-AGU|Águias do Palácio|Londres|red,blue,white|V|78|Estádio do Parque Selhurst|25000|C
+AGU|Águias do Palácio|Londres|red,blue,white|V|78|Estádio do Palácio Sul|25000|C
 ABE|Abelhas de Londres|Londres|red,white,black|V|77|Estádio da Colmeia|17000|P
 CHA|Chalé do Tâmisa|Londres|white,black,black|L|77|Estádio do Chalé|29000|C
 CER|Cerejas da Costa|Bournemouth|red,black,white|V|77|Estádio da Costa|11000|P
 LOB|Lobos das Midlands|Wolverhampton|amber,black,black|L|75|Estádio do Lobo|32000|C
 TOF|Toffees de Liverpool|Liverpool|royal,white,white|L|76|Arena da Doca|52000|A
 FLO|Floresta Vermelha|Nottingham|red,white,white|L|78|Estádio da Margem do Rio|30000|C
-PAV|Brancos de Yorkshire|Leeds|white,royal,yellow|L|74|Estádio de Elland|37000|C
+PAV|Brancos de Yorkshire|Leeds|white,royal,yellow|L|74|Estádio da Estrada de Leeds|37000|C
 CLA|Clarets de Lancashire|Burnley|claret,sky,white|L|72|Estádio do Pântano|22000|C
 GAT|Gatos Pretos do Nordeste|Sunderland|red,white,black|V|73|Estádio da Luz do Norte|49000|C
 """,
@@ -102,10 +102,10 @@ ROB|Robins de Bristol|Bristol|red,white,white|L|68|Portão de Ashton|27000|C
 ROS|Rosas de Lancashire|Blackburn|royal,white,red|M|66|Parque de Ewood|31000|C
 LEA|Leões do Sul de Londres|Londres|navy,white,white|L|66|Estádio da Toca|20000|C
 ARQ|Arqueiros do Oeste de Londres|Londres|royal,white,white|A|65|Estrada do Loft|18000|P
-LIR|Lírios de Preston|Preston|white,navy,navy|L|66|Estádio de Deepdale|23000|C
+LIR|Lírios de Preston|Preston|white,navy,navy|L|66|Estádio do Vale Fundo|23000|C
 POM|Pompeys do Porto|Portsmouth|royal,white,red|L|65|Parque Fratton|20000|C
 ADD|Addicks do Vale|Londres|red,white,white|L|64|Estádio do Vale|27000|C
-AMA|Amarelos de Oxford|Oxford|yellow,navy,navy|L|63|Estádio de Kassam|12000|P
+AMA|Amarelos de Oxford|Oxford|yellow,navy,navy|L|63|Estádio de Oxford|12000|P
 DRG|Dragões Vermelhos de Gales|Wrexham|red,white,white|L|67|Hipódromo de Wrexham|13000|P
 AZB|Azuis de Birmingham|Birmingham|royal,white,white|L|68|Parque de Santo André|30000|C
 """,
@@ -148,7 +148,7 @@ GRI|Grifo de Gênova|Gênova|red,navy,white|M|73|Estádio de Marassi|36000|C
 ISO|Isolani da Sardenha|Cagliari|red,navy,white|M|72|Arena da Sardenha|16000|P
 GIA|Giallorossi do Salento|Lecce|yellow,red,white|V|71|Estádio do Salento|31000|C
 CRO|Crociati de Parma|Parma|white,black,gold|L|72|Estádio de Tardini|22000|C
-NEV|Neroverdi de Sassuolo|Sassuolo|green,black,white|V|72|Arena de Mapei|21000|A
+NEV|Neroverdi de Sassuolo|Sassuolo|green,black,white|V|72|Arena Neroverde|21000|A
 GIB|Gialloblù de Verona|Verona|navy,yellow,yellow|L|71|Estádio de Bentegodi|39000|C
 GRG|Grigiorossi de Cremona|Cremona|grey,red,white|V|70|Estádio de Zini|16000|P
 PIS|Pisanos da Torre|Pisa|black,blue,white|V|70|Arena da Torre|9000|P
@@ -180,18 +180,18 @@ MON|Monegascos do Principado|Mônaco|red,white,white|D|79|Estádio do Principado
 DOG|Dogues do Norte|Lille|red,navy,white|L|79|Arena do Norte|50000|A|p=4
 GON|Gones de Lyon|Lyon|white,blue,red|L|78|Arena de Lyon|59000|A|p=4
 AIG|Aiglons de Nice|Nice|red,black,white|V|76|Arena da Riviera|36000|A
-SAN|Sangue e Ouro de Lens|Lens|red,yellow,yellow|V|76|Estádio Bollaert|38000|C
+SAN|Sangue e Ouro de Lens|Lens|red,yellow,yellow|V|76|Estádio das Minas|38000|C
 BRE|Rubro-negros da Bretanha|Rennes|red,black,white|L|76|Estádio da Bretanha|30000|C
 ALS|Alsacianos de Estrasburgo|Estrasburgo|blue,white,white|L|75|Estádio do Meinau|26000|C
 CAN|Canários de Nantes|Nantes|yellow,green,green|L|72|Estádio da Beaujoire|35000|C
 VIO|Violetas de Toulouse|Toulouse|purple,white,white|L|73|Estádio do Garona|33000|C
-PIR|Piratas de Brest|Brest|red,white,white|L|73|Estádio Francis-Le-Blé|15000|P
+PIR|Piratas de Brest|Brest|red,white,white|L|73|Estádio do Porto de Brest|15000|P
 AJA|Borgonheses de Auxerre|Auxerre|white,blue,blue|L|71|Estádio da Abadia|18000|P
-SCO|Scoïstes de Angers|Angers|black,white,white|V|70|Estádio Raymond-Kopa|18000|P
+SCO|Scoïstes de Angers|Angers|black,white,white|V|70|Estádio do Loire|18000|P
 HAV|Celestes do Havre|Le Havre|sky,navy,white|M|70|Arena do Porto|25000|A
 MER|Merlus de Lorient|Lorient|orange,black,white|L|70|Estádio do Moustoir|18000|P
-GRE|Grenás de Metz|Metz|maroon,white,white|L|69|Estádio Saint-Symphorien|28000|C
-PFC|Azuis de Paris|Paris|navy,white,white|L|71|Estádio Jean-Bouin|20000|C
+GRE|Grenás de Metz|Metz|maroon,white,white|L|69|Estádio do Mosela|28000|C
+PFC|Azuis de Paris|Paris|navy,white,white|L|71|Estádio do Oeste de Paris|20000|C
 """,
 "POR_1": """
 AGL|Águias da Luz|Lisboa|red,white,white|L|81|Catedral das Águias|64000|A|p=5
@@ -206,7 +206,7 @@ EST|Canarinhos da Linha|Estoril|yellow,blue,white|L|70|Estádio da Linha|8000|P
 RIO|Vilacondenses do Ave|Vila do Conde|green,white,white|V|69|Estádio do Ave|9000|P
 ARO|Arouquenses|Arouca|yellow,black,black|L|69|Estádio de Arouca|5000|P
 ACO|Açorianos de Santa Clara|Ponta Delgada|red,white,white|L|69|Estádio de São Miguel|13000|P
-GAN|Gansos de Lisboa|Lisboa|black,white,white|L|68|Estádio Pina Manique|8000|P
+GAN|Gansos de Lisboa|Lisboa|black,white,white|L|68|Estádio do Bairro Alto|8000|P
 NAC|Alvinegros da Madeira|Funchal|black,white,white|V|67|Estádio da Madeira|5000|P
 ALV|Ribatejanos de Alverca|Alverca|red,blue,white|L|67|Estádio do Ribatejo|7000|P
 TRI|Tricolores da Amadora|Amadora|red,green,white|V|67|Estádio da Reboleira|9000|P
@@ -218,19 +218,19 @@ EIN|Camponeses de Eindhoven|Eindhoven|red,white,white|V|79|Estádio da Luz Elét
 ROT|Banheira de Roterdã|Roterdã|red,white,black|M|79|Banheira de Roterdã|47000|C|p=4
 AMS|Filhos dos Deuses de Amsterdã|Amsterdã|white,red,red|V|78|Arena de Amsterdã|55000|A|p=4
 ALK|Queijeiros de Alkmaar|Alkmaar|red,white,white|L|76|Estádio do Queijo|19000|A
-TUK|Tukkers de Enschede|Enschede|red,white,white|L|74|Estádio de Grolsch|30000|A
+TUK|Tukkers de Enschede|Enschede|red,white,white|L|74|Arena de Twente|30000|A
 DOM|Domstedelingen de Utrecht|Utrecht|red,white,white|L|73|Estádio Galgenwaard|23000|C
 NIJ|Nijmegenses|Nijmegen|red,green,black|V|72|Estádio de Goffert|12500|P
 WAG|Águias de Deventer|Deventer|red,yellow,yellow|V|71|Estádio Adelaarshorst|10000|P
-FRI|Frísios de Heerenveen|Heerenveen|blue,white,red|V|70|Estádio Abe Lenstra|27000|A
+FRI|Frísios de Heerenveen|Heerenveen|blue,white,red|V|70|Arena da Frísia|27000|A
 KAS|Senhores do Castelo|Roterdã|red,white,white|V|69|Estádio do Castelo|11000|P
 SIT|Fortunezen de Sittard|Sittard|yellow,green,green|L|68|Estádio de Sittard|12500|P
-TRE|Orgulho do Norte|Groningen|green,white,white|L|69|Estádio Euroborg|22000|A
+TRE|Orgulho do Norte|Groningen|green,white,white|L|69|Arena de Groningen|22000|A
 ALM|Heraclieden de Almelo|Almelo|black,white,white|V|68|Estádio de Erve Asito|12000|P
 ZWO|Azuis de Zwolle|Zwolle|blue,white,white|V|68|Estádio de Zwolle|14000|P
 KRA|Kralingers de Roterdã|Roterdã|red,black,white|L|67|Estádio Woudestein|4500|P
-BRD|Bredaneses|Breda|yellow,black,black|L|67|Estádio Rat Verlegh|19000|C
-PEI|Pescadores de Volendam|Volendam|orange,black,white|L|66|Estádio Kras|7000|P
+BRD|Bredaneses|Breda|yellow,black,black|L|67|Estádio de Breda|19000|C
+PEI|Pescadores de Volendam|Volendam|orange,black,white|L|66|Estádio do Dique|7000|P
 WIT|Leões Brancos de Velsen|Velsen|white,red,red|L|65|Estádio de Buitenhof|3000|P
 """,
 "ARG_1": """
@@ -244,24 +244,24 @@ PIN|Pincharratas de La Plata|La Plata|red,white,black|V|75|Estádio Uno|30000|A|
 LOB|Lobo Platense|La Plata|white,navy,navy|A|71|Bosque Platense|28000|C|zone=B
 CAN|Canallas de Rosario|Rosário|navy,yellow,yellow|V|73|Gigante de Arroyito|41000|C|zone=B;p=4
 LEP|Leprosos de Rosario|Rosário|red,black,white|M|71|Coloso do Parque|42000|C|zone=A
-TAL|Albiazules de Córdoba|Córdoba|blue,white,white|V|74|Estádio Mario Kempes|57000|C|zone=B
+TAL|Albiazules de Córdoba|Córdoba|blue,white,white|V|74|Estádio Olímpico de Córdoba|57000|C|zone=B
 PIR|Piratas de Córdoba|Córdoba|celeste,white,navy|L|72|Gigante de Alberdi|30000|C|zone=A
 GLO|Globo de Parque Patricios|Buenos Aires|white,red,red|L|71|Palácio do Globo|48000|C|zone=B
 GRA|Granate do Sul|Lanús|maroon,white,white|L|73|Fortaleza Granate|47000|C|zone=A
-BIC|Bichos Colorados de La Paternal|Buenos Aires|red,white,white|L|72|Estádio Diego Armando|26000|P|zone=B
-TAD|Taladro do Sul|Banfield|green,white,white|V|69|Estádio Florencio Sola|34000|C|zone=A
+BIC|Bichos Colorados de La Paternal|Buenos Aires|red,white,white|L|72|Estádio de La Paternal|26000|P|zone=B
+TAD|Taladro do Sul|Banfield|green,white,white|V|69|Estádio do Taladro|34000|C|zone=A
 HAL|Halcón de Varela|Florencio Varela|yellow,green,green|L|71|Estádio do Falcão|20000|P|zone=B
 CAL|Calamar de Vicente López|Vicente López|white,brown,brown|L|70|Estádio Ciudad de Vicente López|28000|C|zone=A
 MAT|Matador de Victoria|Victoria|blue,red,white|A|69|Estádio de Victoria|26000|C|zone=B
-TOM|Tomba Mendocino|Mendoza|blue,white,white|V|69|Estádio Feliciano Gambarte|15000|P|zone=A
+TOM|Tomba Mendocino|Mendoza|blue,white,white|V|69|Estádio de Godoy Cruz|15000|P|zone=A
 TAT|Tatengue de Santa Fe|Santa Fe|red,white,white|V|69|Estádio 15 de Abril|28000|C|zone=B
 GLC|Gloria de Córdoba|Córdoba|red,white,white|V|68|Estádio Monumental de Alta Córdoba|26000|C|zone=A
-GUA|Guapo de Barracas|Buenos Aires|red,white,white|L|67|Estádio Claudio Chiqui Tapia|5000|P|zone=B
-AZG|Azul de Mendoza|Mendoza|blue,white,white|L|68|Estádio Bautista Gargantini|24000|C|zone=A
-VER|Verde de Junín|Junín|green,white,white|L|66|Estádio Eva Perón|22000|C|zone=B
+GUA|Guapo de Barracas|Buenos Aires|red,white,white|L|67|Estádio de Barracas|5000|P|zone=B
+AZG|Azul de Mendoza|Mendoza|blue,white,white|L|68|Estádio do Parque Mendocino|24000|C|zone=A
+VER|Verde de Junín|Junín|green,white,white|L|66|Estádio de Junín|22000|C|zone=B
 FEC|Ferroviário de Santiago|Santiago del Estero|black,white,white|V|67|Estádio Único de Santiago|30000|A|zone=A
-DEC|Decano de Tucumán|San Miguel de Tucumán|celeste,white,white|V|68|Monumental José Fierro|35000|C|zone=B
-TIB|Tiburón de Mar del Plata|Mar del Plata|green,yellow,yellow|L|66|Estádio José María Minella|35000|C|zone=A
+DEC|Decano de Tucumán|San Miguel de Tucumán|celeste,white,white|V|68|Monumental de Tucumán|35000|C|zone=B
+TIB|Tiburón de Mar del Plata|Mar del Plata|green,yellow,yellow|L|66|Estádio do Mar|35000|C|zone=A
 """,
 "MEX_1": """
 AGM|Águias da Cidade do México|Cidade do México|yellow,navy,navy|L|77|Colosso de Santa Úrsula|83000|C|p=5
@@ -270,18 +270,18 @@ CEM|Cementeros Celestes|Cidade do México|blue,white,red|L|76|Estádio da Cidade
 UNI|Universitários do Pedregal|Cidade do México|gold,navy,navy|L|73|Olímpico Universitário|48000|C|p=4
 FEL|Felinos do Norte|Monterrey|yellow,blue,blue|L|77|Vulcão Universitário|42000|C|p=4
 RAY|Rayados de Monterrey|Monterrey|navy,white,white|V|77|Gigante de Aço|53000|A|p=4
-DIA|Diablos Rojos de Toluca|Toluca|red,white,white|L|76|Estádio Nemesio Diez|30000|C|p=4
+DIA|Diablos Rojos de Toluca|Toluca|red,white,white|L|76|Infernito Vermelho|30000|C|p=4
 TUZ|Tuzos de Pachuca|Pachuca|navy,white,white|V|73|Estádio Hidalgo|27000|C
-FIE|Esmeraldas de León|León|green,white,white|L|72|Estádio Nou Camp do Bajío|31000|C
+FIE|Esmeraldas de León|León|green,white,white|L|72|Estádio do Bajío|31000|C
 GUE|Guerreiros da Laguna|Torreón|green,white,white|V|70|Território dos Guerreiros|30000|A
 ZOR|Rojinegros de Guadalajara|Guadalajara|red,black,white|M|70|Estádio Jalisco|55000|C
 RAI|Rayos de Aguascalientes|Aguascalientes|red,white,white|V|69|Estádio Victoria|23000|C
-FRJ|Franja de Puebla|Puebla|white,blue,blue|D|68|Estádio Cuauhtémoc|51000|C
+FRJ|Franja de Puebla|Puebla|white,blue,blue|D|68|Estádio de Puebla|51000|C
 GAB|Gallos Blancos de Querétaro|Querétaro|white,blue,black|L|68|Estádio Corregidora|35000|C
 MAZ|Cañoneros de Mazatlán|Mazatlán|purple,white,white|L|66|Estádio de Mazatlán|25000|A
-BRA|Bravos de Juárez|Ciudad Juárez|red,green,white|L|67|Estádio Olímpico Benito Juárez|20000|C
-SLP|Rojiblancos de San Luis|San Luis Potosí|red,white,navy|V|67|Estádio Alfonso Lastras|25000|C
-XOL|Xolos de Tijuana|Tijuana|red,black,black|V|68|Estádio Caliente|27000|A
+BRA|Bravos de Juárez|Ciudad Juárez|red,green,white|L|67|Estádio Olímpico da Fronteira|20000|C
+SLP|Rojiblancos de San Luis|San Luis Potosí|red,white,navy|V|67|Estádio de San Luis|25000|C
+XOL|Xolos de Tijuana|Tijuana|red,black,black|V|68|Arena da Fronteira|27000|A
 """,
 "USA_1": """
 MIA|Garças Rosadas de Miami|Miami|pink,black,white|L|75|Arena das Garças|21000|A|conf=Leste;p=4
@@ -315,7 +315,7 @@ SLU|Cidade de São Luís|St. Louis|red,navy,yellow|L|66|Parque da Cidade|22500|A
 """,
 "JPN_1": """
 CHI|Cervos de Kashima|Kashima|crimson,navy,white|L|71|Estádio dos Cervos|40000|A|p=4
-KAS|Reis Amarelos de Kashiwa|Kashiwa|yellow,black,black|L|69|Estádio de Hitachi|15000|P
+KAS|Reis Amarelos de Kashiwa|Kashiwa|yellow,black,black|L|69|Estádio de Kashiwa|15000|P
 QUI|Púrpuras de Quioto|Quioto|purple,white,gold|L|68|Estádio de Kameoka|21000|A
 HIR|Arqueiros de Hiroshima|Hiroshima|violet,white,white|L|70|Estádio das Três Flechas|28000|A
 KOB|Carmesins de Kobe|Kobe|crimson,black,white|L|71|Estádio do Porto de Kobe|30000|A|p=4
@@ -324,12 +324,12 @@ URA|Diamantes Vermelhos de Saitama|Saitama|red,black,white|L|71|Arena de Saitama
 KAW|Golfinhos de Kawasaki|Kawasaki|sky,black,white|V|70|Estádio de Todoroki|26000|C
 OSA|Azul-negros de Osaka|Suita|blue,black,white|V|69|Arena de Suita|39000|A
 CER|Cerejeiras de Osaka|Osaka|pink,navy,white|L|68|Estádio do Parque Nagai|25000|C
-TOK|Gás de Tóquio|Tóquio|blue,red,white|V|68|Estádio de Ajinomoto|49000|A
+TOK|Gás de Tóquio|Tóquio|blue,red,white|V|68|Estádio de Chofu|49000|A
 MAR|Marinheiros de Yokohama|Yokohama|blue,white,red|L|70|Estádio Internacional de Yokohama|72000|A|p=4
-NAG|Orcas de Nagoya|Nagoya|red,orange,white|L|68|Estádio de Toyota|44000|A
+NAG|Orcas de Nagoya|Nagoya|red,orange,white|L|68|Estádio do Vale de Nagoya|44000|A
 PUL|Pulsantes de Shizuoka|Shizuoka|orange,navy,white|L|66|Estádio Nihondaira|20000|P
 VES|Vespas de Fukuoka|Fukuoka|navy,silver,white|L|66|Estádio do Porto de Hakata|22000|C
-VER|Verdes de Tóquio|Tóquio|green,white,white|L|66|Estádio Ajinomoto Oeste|49000|A
+VER|Verdes de Tóquio|Tóquio|green,white,white|L|66|Estádio de Chofu Oeste|49000|A
 SHO|Ondas de Shonan|Hiratsuka|lime,blue,white|L|65|Estádio da Praia de Shonan|15000|P
 FAG|Faisões de Okayama|Okayama|crimson,navy,white|L|64|Estádio do Castelo Negro|20000|C
 """,
@@ -352,53 +352,53 @@ ZAI|Zaeem Azul de Riade|Riade|blue,white,white|L|81|Arena do Reino|68000|A|p=5
 GLO|Globais Amarelos de Riade|Riade|yellow,navy,white|L|80|Arena Universitária de Riade|25000|A|p=5
 TIG|Tigres de Jedá|Jedá|yellow,black,black|V|80|Estádio da Joia do Mar|62000|A|p=5
 REA|Reais Verdes de Jedá|Jedá|green,white,white|L|79|Estádio da Joia do Mar|62000|A|p=4
-QAD|Qadsienses de Khobar|Khobar|red,yellow,yellow|L|77|Estádio Príncipe Saud|15000|P
+QAD|Qadsienses de Khobar|Khobar|red,yellow,yellow|L|77|Estádio de Khobar|15000|P
 COM|Comandantes de Dammam|Dammam|green,red,white|L|74|Estádio do Golfo|35000|A
 LBR|Leões Brancos de Riade|Riade|white,black,black|L|74|Estádio dos Leões|22000|C
-TAA|Cooperadores de Buraidah|Buraidah|yellow,navy,navy|L|73|Estádio do Rei Abdullah|25000|A
+TAA|Cooperadores de Buraidah|Buraidah|yellow,navy,navy|L|73|Estádio de Buraidah|25000|A
 FAT|Conquistadores de Al-Ahsa|Al-Ahsa|blue,white,white|L|70|Estádio do Oásis|20000|C
 GOL|Golfinhos do Golfo|Saihat|green,yellow,yellow|L|70|Estádio de Saihat|10000|P
 FAY|Laranjas de Majmaah|Majmaah|orange,blue,white|L|69|Estádio de Majmaah|7000|P
-RIY|Vermelhos de Riade|Riade|red,black,white|L|68|Estádio Príncipe Faisal|22000|C
+RIY|Vermelhos de Riade|Riade|red,black,white|L|68|Estádio do Centro de Riade|22000|C
 KHO|Imortais de Ar-Rass|Ar-Rass|red,white,white|L|67|Estádio de Ar-Rass|8000|P
 HAZ|Firmes de Ar-Rass|Ar-Rass|purple,yellow,white|L|66|Estádio do Planalto|8000|P
 OKH|Fortes de Najran|Najran|green,yellow,yellow|L|66|Estádio de Najran|10000|P
 NEO|Futuristas do Mar Vermelho|Tabuk|black,gold,gold|L|70|Arena do Futuro|20000|A
-DAM|Montanheses de Khamis|Khamis Mushait|red,yellow,yellow|L|68|Estádio Príncipe Sultan|25000|C
+DAM|Montanheses de Khamis|Khamis Mushait|red,yellow,yellow|L|68|Estádio das Montanhas de Asir|25000|C
 NAJ|Estrela de Unaizah|Unaizah|green,white,white|L|65|Estádio de Unaizah|8000|P
 """,
 "MAR_1": """
-WID|Vermelhos de Casablanca|Casablanca|red,white,white|L|72|Complexo Mohammed V|45000|C|p=4
-VER|Águias Verdes de Casablanca|Casablanca|green,white,white|L|72|Complexo Mohammed V|45000|C|p=4
-MIL|Militares de Rabat|Rabat|red,green,white|L|71|Estádio Príncipe Moulay|52000|A
+WID|Vermelhos de Casablanca|Casablanca|red,white,white|L|72|Complexo Esportivo de Casablanca|45000|C|p=4
+VER|Águias Verdes de Casablanca|Casablanca|green,white,white|L|72|Complexo Esportivo de Casablanca|45000|C|p=4
+MIL|Militares de Rabat|Rabat|red,green,white|L|71|Estádio da Capital Marroquina|52000|A
 BER|Laranjas de Berkane|Berkane|orange,black,black|L|72|Estádio Municipal de Berkane|15000|P
-FUS|Fath de Rabat|Rabat|red,white,green|L|68|Estádio Moulay Hassan|12000|P
+FUS|Conquistadores de Rabat|Rabat|red,white,green|L|68|Estádio de Rabat|12000|P
 FES|Maghrebinos de Fez|Fez|yellow,black,black|L|67|Complexo Esportivo de Fez|45000|A
 HAS|Hassanienses de Agadir|Agadir|red,yellow,white|L|67|Estádio de Agadir|45000|A
-TAN|Ittihad de Tânger|Tânger|blue,white,white|L|68|Grande Estádio de Tânger|65000|A
-DIF|Defensores de El Jadida|El Jadida|green,white,white|V|66|Estádio Ben Ahmed|15000|P
+TAN|Unidos de Tânger|Tânger|blue,white,white|L|68|Grande Estádio de Tânger|65000|A
+DIF|Defensores de El Jadida|El Jadida|green,white,white|V|66|Estádio de El Jadida|15000|P
 SAF|Olímpicos de Safi|Safi|blue,red,white|L|66|Estádio El Massira|15000|P
 TOU|Unionistas de Touarga|Rabat|yellow,blue,blue|L|65|Estádio de Touarga|5000|P
 MEK|Codistas de Meknès|Meknès|red,green,white|L|64|Estádio de Honra de Meknès|20000|C
 KAW|Estrelas de Marrakech|Marrakech|red,white,white|L|65|Grande Estádio de Marrakech|45000|A
 ZEM|Renascentes de Zemamra|Zemamra|blue,white,white|L|63|Estádio de Zemamra|5000|P
-OUJ|Mouloudia de Oujda|Oujda|green,white,white|V|64|Estádio de Honra de Oujda|35000|C
-YAC|Youssoufia de Berrechid|Berrechid|red,black,white|L|63|Estádio de Berrechid|6000|P
+OUJ|Orientais de Oujda|Oujda|green,white,white|V|64|Estádio de Honra de Oujda|35000|C
+YAC|Planície de Berrechid|Berrechid|red,black,white|L|63|Estádio de Berrechid|6000|P
 """,
 "NGA_1": """
 ELE|Elefantes de Aba|Aba|blue,white,white|L|63|Estádio de Aba|16000|P|p=3
-PIL|Pilares de Kano|Kano|yellow,blue,white|L|61|Estádio Sani Abacha|16000|P
-RAN|Antílopes Voadores de Enugu|Enugu|red,white,white|L|62|Estádio Nnamdi Azikiwe|22000|C
-SHO|Estrelas Atiradoras de Ibadan|Ibadan|sky,white,white|L|60|Estádio Lekan Salami|18000|C
+PIL|Pilares de Kano|Kano|yellow,blue,white|L|61|Estádio de Kano|16000|P
+RAN|Antílopes Voadores de Enugu|Enugu|red,white,white|L|62|Estádio de Enugu|22000|C
+SHO|Estrelas Atiradoras de Ibadan|Ibadan|sky,white,white|L|60|Estádio de Ibadan|18000|C
 REM|Estrelas de Ikenne|Ikenne|yellow,blue,white|L|61|Estádio de Ikenne|10000|P
-RIV|Unidos dos Rios|Port Harcourt|blue,white,white|L|63|Estádio Adokiye Amiesimaka|38000|A
+RIV|Unidos dos Rios|Port Harcourt|blue,white,white|L|63|Estádio do Delta|38000|A
 PLA|Unidos do Planalto|Jos|yellow,green,white|L|61|Novo Estádio de Jos|15000|P
-LOB|Estrelas de Makurdi|Makurdi|sky,navy,white|L|60|Estádio Aper Aku|15000|P
+LOB|Estrelas de Makurdi|Makurdi|sky,navy,white|L|60|Estádio de Makurdi|15000|P
 KWA|Unidos de Kwara|Ilorin|orange,green,white|L|59|Estádio de Kwara|18000|C
-BEN|Seguradores de Benin|Benin City|blue,white,white|L|60|Estádio Samuel Ogbemudia|20000|C
+BEN|Seguradores de Benin|Benin City|blue,white,white|L|60|Estádio de Benin City|20000|C
 SUN|Estrelas do Sol de Akure|Akure|yellow,black,white|L|58|Estádio de Akure|10000|P
 AKW|Unidos de Akwa|Uyo|green,white,white|L|59|Ninho de Águias de Uyo|30000|A
-HEA|Coração de Owerri|Owerri|red,white,white|L|59|Estádio Dan Anyiam|10000|P
+HEA|Coração de Owerri|Owerri|red,white,white|L|59|Estádio de Owerri|10000|P
 TOR|Tornados do Níger|Minna|yellow,black,black|L|58|Estádio de Minna|10000|P
 ABI|Guerreiros de Abia|Umuahia|yellow,green,green|L|58|Estádio de Umuahia|7000|P
 KAT|Unidos de Katsina|Katsina|red,blue,white|L|57|Estádio de Katsina|15000|P
@@ -409,76 +409,76 @@ IKO|Cidade de Ikorodu|Ikorodu|blue,white,white|L|58|Estádio Onikan|10000|P
 BOL|Bolsilludos de Montevidéu|Montevidéu|white,navy,red|L|72|Parque Central|34000|C|p=4
 MAN|Manyas Aurinegros|Montevidéu|yellow,black,black|V|72|Campeão do Século|40000|A|p=4
 NEG|Negriazules de Belvedere|Montevidéu|black,blue,white|V|67|Estádio de Belvedere|10000|P
-VIO|Violetas do Parque|Montevidéu|violet,white,white|L|66|Estádio Luis Franzini|16000|P
+VIO|Violetas do Parque|Montevidéu|violet,white,white|L|66|Estádio do Parque Rodó|16000|P
 FRA|Franjeados da Curva|Montevidéu|white,black,black|D|65|Estádio Jardines|18000|P
 ACA|Académicos de Sayago|Montevidéu|green,white,white|V|63|Parque Roberto|8000|P
-BOH|Bohemios do Prado|Montevidéu|black,white,white|V|64|Parque Viera|11000|P
+BOH|Bohemios do Prado|Montevidéu|black,white,white|V|64|Parque do Prado|11000|P
 BOS|Rio de Boston|Montevidéu|red,white,white|L|63|Estádio do Rio|5000|P
-ARA|Arachanes de Melo|Melo|blue,white,white|L|62|Estádio Ubilla|9000|P
-PLZ|Colonienses da Praça|Colonia|green,white,white|V|61|Estádio Supicci|6000|P
-GAU|Gaúchos de La Teja|Montevidéu|red,yellow,yellow|V|61|Parque Paladino|8000|P
-DAR|Darseneros de Montevidéu|Montevidéu|red,white,white|D|62|Parque Saroldi|6000|P
-CER|Villeros del Cerro|Montevidéu|celeste,white,white|L|61|Estádio Tróccoli|25000|C
-JUP|Juventude de Las Piedras|Las Piedras|yellow,white,black|L|61|Estádio Martínez Monegal|6000|P
-MRM|Cebritas de Miramar|Montevidéu|black,white,white|V|60|Estádio Martínez|4000|P
+ARA|Arachanes de Melo|Melo|blue,white,white|L|62|Estádio de Melo|9000|P
+PLZ|Colonienses da Praça|Colonia|green,white,white|V|61|Estádio de Colonia|6000|P
+GAU|Gaúchos de La Teja|Montevidéu|red,yellow,yellow|V|61|Parque de La Teja|8000|P
+DAR|Darseneros de Montevidéu|Montevidéu|red,white,white|D|62|Parque do Porto|6000|P
+CER|Villeros del Cerro|Montevidéu|celeste,white,white|L|61|Estádio do Cerro|25000|C
+JUP|Juventude de Las Piedras|Las Piedras|yellow,white,black|L|61|Estádio de Las Piedras|6000|P
+MRM|Cebritas de Miramar|Montevidéu|black,white,white|V|60|Estádio de Miramar|4000|P
 MAL|Maldonadenses|Maldonado|red,green,white|L|60|Estádio Campus de Maldonado|22000|C
 """,
 "COL_1": """
-VDL|Verdolagas de Medellín|Medellín|green,white,white|V|72|Estádio Atanasio Girardot|45000|C|p=4
+VDL|Verdolagas de Medellín|Medellín|green,white,white|V|72|Estádio Metropolitano de Medellín|45000|C|p=4
 EMB|Embaixadores de Bogotá|Bogotá|blue,white,white|L|71|Estádio El Campín|36000|C|p=4
-MEC|Mecha Escarlate de Cali|Cali|red,white,white|L|70|Estádio Pascual Guerrero|38000|C|p=4
+MEC|Mecha Escarlate de Cali|Cali|red,white,white|L|70|Estádio Olímpico de Cali|38000|C|p=4
 AZC|Azucareros de Cali|Palmira|green,white,white|L|68|Estádio de Palmaseca|52000|A
 TIB|Tubarões de Barranquilla|Barranquilla|red,white,blue|V|70|Estádio Metropolitano do Caribe|46000|A|p=4
 CAR|Cardeais de Bogotá|Bogotá|red,white,white|L|69|Estádio El Campín|36000|C
-POD|Poderoso de Medellín|Medellín|red,blue,white|L|68|Estádio Atanasio Girardot|45000|C
+POD|Poderoso de Medellín|Medellín|red,blue,white|L|68|Estádio Metropolitano de Medellín|45000|C
 BLC|Brancos de Manizales|Manizales|white,black,red|L|67|Estádio Palogrande|36000|C
-PIJ|Pijaos do Tolima|Ibagué|wine,gold,white|L|68|Estádio Manuel Murillo|28000|C
-LEP|Leopardos de Bucaramanga|Bucaramanga|yellow,green,white|L|67|Estádio Alfonso López|25000|C
-MTC|Matecaña de Pereira|Pereira|yellow,red,white|V|66|Estádio Hernán Ramírez|30000|C
+PIJ|Pijaos do Tolima|Ibagué|wine,gold,white|L|68|Estádio de Ibagué|28000|C
+LEP|Leopardos de Bucaramanga|Bucaramanga|yellow,green,white|L|67|Estádio de Bucaramanga|25000|C
+MTC|Matecaña de Pereira|Pereira|yellow,red,white|V|66|Estádio do Café|30000|C
 NAR|Laranjas de Envigado|Envigado|orange,green,white|L|63|Estádio Polideportivo Sur|12000|P
 VOL|Vulcânicos de Pasto|Pasto|red,blue,yellow|L|64|Estádio Libertad|20000|P
-AGD|Águias Douradas de Rionegro|Rionegro|gold,black,white|L|65|Estádio Alberto Grisales|14000|P
-ALI|Aliança de Valledupar|Valledupar|yellow,green,white|L|62|Estádio Armando Maestre|11000|P
+AGD|Águias Douradas de Rionegro|Rionegro|gold,black,white|L|65|Estádio de Rionegro|14000|P
+ALI|Aliança de Valledupar|Valledupar|yellow,green,white|L|62|Estádio de Valledupar|11000|P
 FOR|Fortaleza de Bogotá|Bogotá|green,white,white|L|63|Estádio Metropolitano de Techo|10000|P
 LLA|Llaneros de Villavicencio|Villavicencio|red,white,white|L|62|Estádio Bello Horizonte|15000|P
 CHC|Chicó de Tunja|Tunja|blue,white,white|L|61|Estádio La Independencia|20000|P
 CIC|Ciclone Bananeiro|Santa Marta|red,blue,white|V|62|Estádio Sierra Nevada|16000|P
-INB|Internacional de Bogotá|Bogotá|red,black,white|L|63|Estádio Metropolitano de Techo|10000|P
+INB|Seguradores de Bogotá|Bogotá|red,black,white|L|63|Estádio Metropolitano de Techo|10000|P
 """,
 "CHI_1": """
 CAC|Cacique de Macul|Santiago|white,black,black|L|71|Monumental de Macul|47000|C|p=4
 LEU|Leões Azuis do Chile|Santiago|blue,red,white|L|70|Estádio Nacional|48000|C|p=4
 CRU|Cruzados de San Carlos|Santiago|white,blue,blue|A|70|Estádio de San Carlos|20000|A|p=4
-PIR|Piratas de Coquimbo|Coquimbo|yellow,black,black|L|67|Estádio Francisco Sánchez|18000|P
+PIR|Piratas de Coquimbo|Coquimbo|yellow,black,black|L|67|Estádio do Porto de Coquimbo|18000|P
 ARB|Árabes de Santiago|Santiago|white,green,red|L|66|Estádio de La Cisterna|12000|P
 CEL|Celestes de Rancagua|Rancagua|celeste,white,white|L|66|Estádio El Teniente|14000|P
 ACE|Aceros do Sul|Talcahuano|blue,black,white|V|66|Estádio Huachipato|10000|A
 ITA|Itálicos de La Florida|Santiago|green,white,red|L|65|Estádio Bicentenário de La Florida|12000|P
 MIN|Mineiros do Deserto|El Salvador|orange,white,white|L|64|Estádio El Cobre|12000|P
 RUL|Ruleteros de Viña|Viña del Mar|blue,gold,white|L|65|Estádio Sausalito|22000|C
-CAL|Cementeros de La Calera|La Calera|red,white,white|L|64|Estádio Nicolás Chahuán|10000|P
+CAL|Cementeros de La Calera|La Calera|red,white,white|L|64|Estádio de La Calera|10000|P
 CHL|Diablos de Chillán|Chillán|red,white,white|L|64|Estádio Bicentenário de Chillán|12000|P
 DRA|Dragões Celestes de Iquique|Iquique|sky,white,white|L|63|Estádio Tierra de Campeones|13000|P
 PAP|Papayeros de La Serena|La Serena|red,white,white|L|63|Estádio La Portada|18000|P
-LIM|Limacheños|Limache|blue,white,white|L|62|Estádio Ángel Navarrete|5000|P
+LIM|Limacheños|Limache|blue,white,white|L|62|Estádio de Limache|5000|P
 HIS|Hispanos de Santiago|Santiago|red,yellow,yellow|L|65|Estádio Santa Laura|19000|C
 """,
 "BEL_1": """
-BLZ|Azul-Negros de Bruges|Bruges|blue,black,white|V|77|Estádio Jan Breydel|29000|C|p=4
+BLZ|Azul-Negros de Bruges|Bruges|blue,black,white|V|77|Estádio de Bruges|29000|C|p=4
 USG|Unionistas de Saint-Gilles|Bruxelas|yellow,blue,blue|L|75|Parque Duden|9000|P
 MLV|Malvas de Bruxelas|Bruxelas|purple,white,white|L|74|Parque Astrid|22000|C|p=4
 GEN|Mineiros de Genk|Genk|blue,white,white|L|74|Arena de Genk|24000|A
 BUF|Búfalos de Gante|Gante|blue,white,white|L|72|Arena de Gante|20000|A
 GVA|Grande Velho de Antuérpia|Antuérpia|red,white,white|L|72|Estádio Bosuil|16000|C
 ROU|Rouches de Liège|Liège|red,white,white|L|71|Estádio de Sclessin|27000|C
-MEC|Malinois de Mechelen|Mechelen|yellow,red,red|V|70|Estádio AFAS|16000|P
+MEC|Malinois de Mechelen|Mechelen|yellow,red,red|V|70|Estádio de Mechelen|16000|P
 KEM|Kemphanen de Westerlo|Westerlo|yellow,blue,blue|L|69|Estádio Het Kuipje|8000|P
 ZEB|Zebras de Charleroi|Charleroi|black,white,white|V|69|Estádio do País de Charleroi|15000|C
 LEU|Leuvenses|Lovaina|red,white,green|L|68|Estádio Den Dreef|10000|P
-CER|Cercle Verde-Negro|Bruges|green,black,white|V|67|Estádio Jan Breydel|29000|C
-STV|Canários de Sint-Truiden|Sint-Truiden|yellow,blue,blue|L|67|Estádio Stayen|14000|P
-DEN|Verruers de Dender|Denderleeuw|blue,white,white|L|65|Estádio Van Roy|6000|P
-ZUL|Essevee de Waregem|Waregem|red,green,white|L|66|Arena Elindus|12000|P
+CER|Cercle Verde-Negro|Bruges|green,black,white|V|67|Estádio de Bruges|29000|C
+STV|Canários de Sint-Truiden|Sint-Truiden|yellow,blue,blue|L|67|Estádio de Sint-Truiden|14000|P
+DEN|Verruers de Dender|Denderleeuw|blue,white,white|L|65|Estádio de Dender|6000|P
+ZUL|Essevee de Waregem|Waregem|red,green,white|L|66|Arena de Waregem|12000|P
 LOU|Lobos de La Louvière|La Louvière|green,white,white|L|64|Estádio do Tivoli|8000|P
 """,
 }
@@ -488,17 +488,17 @@ STATE_ONLY = """
 BUG|Bugre Campineiro|Campinas|green,white,white|L|58|Estádio Brinco de Ouro|29000|C|state=SP
 LUS|Lusa Paulistana|São Paulo|red,green,white|H|57|Estádio do Canindé|21000|C|state=SP
 BAN|Alvirrubro de Bangu|Rio de Janeiro|red,white,white|V|55|Estádio de Moça Bonita|9000|P|state=RJ
-MAD|Tricolor Suburbano|Rio de Janeiro|yellow,blue,red|L|54|Estádio Aniceto Moscoso|5000|P|state=RJ
+MAD|Tricolor Suburbano|Rio de Janeiro|yellow,blue,red|L|54|Estádio do Subúrbio|5000|P|state=RJ
 NIG|Laranja da Baixada|Nova Iguaçu|orange,white,white|L|55|Estádio Laranjão|8000|P|state=RJ
 LUI|Lusa Insular|Rio de Janeiro|red,green,white|L|53|Estádio Luso-Brasileiro|6000|P|state=RJ
-BOV|Boavista de Saquarema|Saquarema|green,white,white|L|52|Estádio Elcyr Resende|4000|P|state=RJ
-TOM|Gavião de Tombos|Tombos|yellow,red,white|L|56|Estádio Antônio Guimarães|4000|P|state=MG
-VIN|Leão do Bonfim|Nova Lima|red,white,white|L|52|Estádio Castor Cifuentes|15000|P|state=MG
+BOV|Boavista de Saquarema|Saquarema|green,white,white|L|52|Estádio de Saquarema|4000|P|state=RJ
+TOM|Gavião de Tombos|Tombos|yellow,red,white|L|56|Estádio de Tombos|4000|P|state=MG
+VIN|Leão do Bonfim|Nova Lima|red,white,white|L|52|Estádio do Bonfim|15000|P|state=MG
 UBE|Verdão do Triângulo|Uberlândia|green,white,white|L|53|Parque do Sabiá|50000|C|state=MG
-ATH|Esquadrão de São João|São João del-Rei|black,white,white|V|57|Arena Sicredi|5000|P|state=MG
+ATH|Esquadrão de São João|São João del-Rei|black,white,white|V|57|Arena das Vertentes|5000|P|state=MG
 POU|Dragão do Sul de Minas|Pouso Alegre|red,blue,white|L|51|Estádio Manduzão|8000|P|state=MG
 CXS|Grená da Serra|Caxias do Sul|garnet,white,white|L|57|Estádio Centenário|22000|C|state=RS
-XAV|Xavante de Pelotas|Pelotas|red,black,white|L|54|Estádio Bento Freitas|18000|C|state=RS
+XAV|Xavante de Pelotas|Pelotas|red,black,white|L|54|Estádio da Baixada Pelotense|18000|C|state=RS
 YPI|Canarinho do Norte Gaúcho|Erechim|yellow,green,white|L|55|Estádio Colosso da Lagoa|20000|C|state=RS
 ZEQ|Zequinha da Zona Norte|Porto Alegre|blue,white,white|L|53|Estádio Passo d'Areia|10000|P|state=RS
 NOI|Anilado do Vale|Novo Hamburgo|blue,white,white|L|53|Estádio do Vale|6000|P|state=RS

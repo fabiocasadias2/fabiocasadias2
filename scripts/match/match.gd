@@ -95,6 +95,12 @@ var _perf_worst: float = 0.0
 var _perf_sim_us: int = 0
 var _perf_sim_acc: int = 0
 var _perf_cpu: float = 0.0
+# capturas por tempo de SIMULAÇÃO (tools/match_capture.sh): --match-shot=<prefixo> --at=s --n=N --dt=s
+var _shot_prefix: String = ""
+var _shots_left: int = 0
+var _shot_next: float = 0.0
+var _shot_dt: float = 0.5
+var _shot_index: int = 0
 
 
 func _ready() -> void:
@@ -124,11 +130,21 @@ func _ready() -> void:
 	rules.start_match()
 	if visuals and DevTools and DevTools.args.has("cam") and camera_rig:
 		camera_rig.set_mode(str(DevTools.args["cam"]))
+	if visuals and DevTools and DevTools.args.has("cam-target") and camera_rig:
+		var ct: String = str(DevTools.args["cam-target"])
+		if ct.begins_with("gk_"):
+			camera_rig.set_target((teams[ct.substr(3)] as TeamAI).goalkeeper())
+			camera_rig.set_mode("terceira_pessoa")
 	if DevTools and DevTools.args.has("bot"):
 		var bot := MatchBot.new()
 		bot.name = "Bot"
 		add_child(bot)
 	_perf_on = DevTools != null and DevTools.args.has("perf")
+	if DevTools != null and DevTools.args.has("match-shot") and visuals:
+		_shot_prefix = str(DevTools.args["match-shot"])
+		_shot_next = float(DevTools.args.get("at", 5.0))
+		_shots_left = int(DevTools.args.get("n", 1))
+		_shot_dt = float(DevTools.args.get("dt", 0.5))
 	_debug_scenario = str(config.get("debug_scenario", DevTools.args.get("scenario", "") if DevTools else ""))
 
 
@@ -418,6 +434,14 @@ func _process(delta: float) -> void:
 		return
 	if _perf_on:
 		_perf_measure(delta)
+	if _shots_left > 0 and sim_time >= _shot_next:
+		var path: String = "%s_%03d.png" % [_shot_prefix, _shot_index]
+		DevTools.save_screenshot(path)
+		_shot_index += 1
+		_shots_left -= 1
+		_shot_next = sim_time + _shot_dt
+		if _shots_left == 0:
+			SceneRouter.quit_game(0)
 	_lod_acc += delta
 	if _lod_acc > 0.25 and camera_rig:
 		_lod_acc = 0.0
@@ -1233,7 +1257,7 @@ func setup_restart(kind: String, side: String, spot: Vector3, taker: Footballer,
 			match kind:
 				"KICKOFF":
 					var base: Vector2 = t2.slots[si] if si >= 0 else Vector2(-20, 0)
-					tf = Vector2(minf(base.x * 0.85, -1.2), base.y * 0.9)
+					tf = Vector2(minf(base.x * 0.85, -1.2), base.y * 0.9) if not p.is_goalkeeper else Vector2(-50.0, 0.0)
 					if not attacking and tf.length() < Consts.CENTER_CIRCLE_RADIUS + 0.5:
 						tf = tf.normalized() * (Consts.CENTER_CIRCLE_RADIUS + 0.5) if tf.length() > 0.1 else Vector2(-10, 0)
 						tf.x = minf(tf.x, -1.0)
@@ -2065,6 +2089,17 @@ func _run_debug_scenario(sc: String) -> void:
 				w.request_action("cross", {"target": Vector3(d * 46.0, 0, 0), "power": 0.75, "loft": 0.5})
 		"shootout":
 			rules._begin_shootout()
+		"shot", "save":
+			# atacante visitante chuta de fora da área no gol do mandante
+			var sh: Footballer = most_advanced("away")
+			var gx: float = -Consts.HALF_LENGTH * attack_dir("away") * -1.0
+			gx = Consts.HALF_LENGTH * attack_dir("away")
+			if sh != null:
+				sh.place(Vector3(gx - signf(gx) * 19.0, 0, 6.0), Vector3(signf(gx), 0, 0))
+				ball.reset_to(sh.pos + Vector3(signf(gx) * 0.5, 0, 0))
+				ball.carrier = sh
+				_set_possession("away")
+				sh.request_action("shoot", {"target": Vector3(gx, 0.6 if sc == "shot" else 1.2, -2.6), "power": 0.75})
 
 
 ## Medição de desempenho (--perf): ms/quadro, FPS, pior quadro, custo da simulação e do render.

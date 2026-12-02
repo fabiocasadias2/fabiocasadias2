@@ -53,9 +53,15 @@ func assign_initial() -> void:
 			if p.pid == engine.user_player_id:
 				take_user_player(p)
 				return
-		# no banco (ou id desconhecido): assiste até entrar
+		# sem id (partida rápida): escolhe pela posição pedida (config.user_role, padrão CA); no banco: assiste até entrar
 		if engine.user_player_id == "" and t.active_players().size() > 0:
-			take_user_player(t.active_players()[mini(9, t.active_players().size() - 1)])
+			var want: String = str(engine.config.get("user_role", "CA"))
+			var pick: Footballer = t.active_players()[mini(9, t.active_players().size() - 1)]
+			for p2: Footballer in t.active_players():
+				if p2.role == want:
+					pick = p2
+					break
+			take_user_player(pick)
 		return
 	enabled = true
 	var fwd: Footballer = engine.most_advanced(side)

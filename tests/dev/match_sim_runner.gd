@@ -40,6 +40,8 @@ func _run() -> void:
 			if args.has("trace-gk") and frames % 3 == 0 and m.sim_time < 6.0:
 				var gk: Footballer = m.teams["home"].goalkeeper()
 				print("  t=%.2f %s gk=(%.1f,%.1f) act=%s mode=%d ball=(%.1f,%.1f,%.1f) v=%.1f shot_in=%s" % [m.sim_time, m.rules.state, gk.pos.x, gk.pos.z, gk.act_name, gk.brain.mode, m.ball.pos.x, m.ball.pos.y, m.ball.pos.z, m.ball.speed(), m.shot_incoming("home")])
+			if args.has("trace-restart") and frames % 6 == 0 and m.sim_time < 12.0:
+				print("  t=%.2f %s st=%.2f ready=%.2f exec=%s taker=%s d=%.2f human=%s" % [m.sim_time, m.rules.state, m.rules.state_t, m.rules.restart_ready_t, m.rules.restart_executed, m.rules.restart_taker.display_name if m.rules.restart_taker else "-", m.rules.restart_taker.pos.distance_to(Vector3(m.rules.restart_spot.x, 0, m.rules.restart_spot.z)) if m.rules.restart_taker else -1.0, m.rules.human_restart])
 			if args.has("trace") and frames % 30 == 0:
 				print("  f=%d sim=%.1f %s %s human=%s taker=%s ready=%.2f exec=%s" % [frames, m.sim_time, m.rules.state, m.rules.minute_display(), m.human.active.display_name if m.human.active else "-", m.rules.restart_taker.display_name if m.rules.restart_taker else "-", m.rules.restart_ready_t, m.rules.restart_executed])
 		var r: Dictionary = GameState.last_match_result

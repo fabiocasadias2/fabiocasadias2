@@ -98,9 +98,7 @@ func control_basis() -> Basis:
 
 
 func _apply_visibility() -> void:
-	if mode == "primeira_pessoa" and target != null and target.avatar != null:
-		target.avatar.visible = false
-		_hidden_avatar = target.avatar
+	pass
 
 
 func _restore_avatar() -> void:
@@ -129,6 +127,12 @@ func _process(delta: float) -> void:
 	elif target == null or not is_instance_valid(target) or not target.on_pitch:
 		if m in ["primeira_pessoa", "terceira_pessoa", "atras_do_jogador"]:
 			m = "tv"
+	# esconde o corpo do alvo só enquanto a câmera está de fato na cabeça dele
+	if m == "primeira_pessoa" and _hidden_avatar == null and target != null and target.avatar != null:
+		target.avatar.visible = false
+		_hidden_avatar = target.avatar
+	elif m != "primeira_pessoa" and _hidden_avatar != null:
+		_restore_avatar()
 	var k: float = clampf(delta * 4.0, 0.0, 1.0)
 	match m:
 		"tv":
@@ -179,8 +183,9 @@ func _process(delta: float) -> void:
 			_look = _look.lerp(bp.lerp(gk.pos, 0.25) + Vector3(0, 0.6, 0), clampf(delta * 5.0, 0.0, 1.0))
 			_place_cam(_pos, _look, fov)
 		"comemoracao":
-			var fwd3: Vector3 = celeb.facing
-			var want7: Vector3 = celeb.pos + fwd3 * 4.2 + fwd3.cross(Vector3.UP) * 1.2 + Vector3(0, 1.9, 0)
+			var fwd3: Vector3 = Vector3(-celeb.pos.x, 0, -celeb.pos.z * 0.5)
+			fwd3 = fwd3.normalized() if fwd3.length() > 0.1 else Vector3(0, 0, 1)
+			var want7: Vector3 = celeb.pos + fwd3 * 6.5 + fwd3.cross(Vector3.UP) * 1.5 + Vector3(0, 2.3, 0)
 			_pos = _pos.lerp(want7, clampf(delta * 2.5, 0.0, 1.0))
 			_look = _look.lerp(celeb.pos + Vector3(0, 1.2, 0), clampf(delta * 5.0, 0.0, 1.0))
 			_place_cam(_pos, _look, 50.0)

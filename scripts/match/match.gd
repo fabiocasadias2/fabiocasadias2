@@ -2078,8 +2078,16 @@ func _run_debug_scenario(sc: String) -> void:
 		"offside":
 			rules.begin_restart("OFFSIDE", att, Vector3(d * 25.0, Ball.R, -10.0))
 		"goal":
-			ball.reset_to(Vector3(d * (Consts.HALF_LENGTH - 8.0), Ball.R, 1.0))
-			ball.kick(Vector3(d * 25.0, 1.5, 0.5), Vector3.ZERO, most_advanced(att), "shoot")
+			var sc2: Footballer = most_advanced(att)
+			if sc2 != null:
+				sc2.place(Vector3(d * (Consts.HALF_LENGTH - 9.0), 0, -4.0), Vector3(d, 0, 0))
+				ball.reset_to(sc2.pos + Vector3(d * 0.5, 0, 0))
+				ball.carrier = sc2
+				_set_possession(att)
+				var ogk: Footballer = opponent_keeper(att)
+				if ogk != null:
+					ogk.place(Vector3(d * (Consts.HALF_LENGTH - 4.0), 0, -3.5), Vector3(-d, 0, 0))
+				sc2.request_action("shoot", {"target": Vector3(d * Consts.HALF_LENGTH, 1.2, 2.4), "power": 0.8})
 		"cross":
 			var w: Footballer = most_advanced(att)
 			if w != null:

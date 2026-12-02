@@ -87,6 +87,14 @@ var _shot_slowmo_t: float = -1.0
 var _tunnel_spawn: bool = true
 var _debug_scenario: String = ""
 var _input_step: bool = true
+var _perf_on: bool = false
+var _perf_t: float = 0.0
+var _perf_frames: int = 0
+var _perf_acc: float = 0.0
+var _perf_worst: float = 0.0
+var _perf_sim_us: int = 0
+var _perf_sim_acc: int = 0
+var _perf_cpu: float = 0.0
 
 
 func _ready() -> void:
@@ -120,6 +128,7 @@ func _ready() -> void:
 		var bot := MatchBot.new()
 		bot.name = "Bot"
 		add_child(bot)
+	_perf_on = DevTools != null and DevTools.args.has("perf")
 	_debug_scenario = str(config.get("debug_scenario", DevTools.args.get("scenario", "") if DevTools else ""))
 
 
@@ -284,18 +293,20 @@ func _build() -> void:
 	human.setup(self)
 	if visuals:
 		var has_benches: bool = str((config.get("stadium", {}) as Dictionary).get("type", "")) in ["arena_moderna", "estadio_classico", "estadio_pequeno"]
-		benches = BenchArea.new()
-		add_child(benches)
-		benches.setup(self, has_benches)
+		if not (DevTools and DevTools.args.has("nobench")):
+			benches = BenchArea.new()
+			add_child(benches)
+			benches.setup(self, has_benches)
 		camera_rig = CameraRig.new()
 		add_child(camera_rig)
 		camera_rig.setup(self)
 		replay = MatchReplay.new()
 		add_child(replay)
 		replay.setup(self)
-		hud = MatchHUD.new()
-		add_child(hud)
-		hud.setup(self)
+		if not (DevTools and DevTools.args.has("nohud")):
+			hud = MatchHUD.new()
+			add_child(hud)
+			hud.setup(self)
 	human.assign_initial()
 	_place_for_entrance()
 
@@ -339,6 +350,12 @@ func _refresh_all_players() -> void:
 func _physics_process(_delta: float) -> void:
 	if paused or finished and rules.state == "FINISHED":
 		return
+	var t0: int = Time.get_ticks_usec()
+	_physics_step_loop()
+	_perf_sim_us += Time.get_ticks_usec() - t0
+
+
+func _physics_step_loop() -> void:
 	var n: int = fast_steps
 	if skipping:
 		n = 240
@@ -399,6 +416,8 @@ func sim_step(dt: float) -> void:
 func _process(delta: float) -> void:
 	if not visuals:
 		return
+	if _perf_on:
+		_perf_measure(delta)
 	_lod_acc += delta
 	if _lod_acc > 0.25 and camera_rig:
 		_lod_acc = 0.0
@@ -2046,3 +2065,24 @@ func _run_debug_scenario(sc: String) -> void:
 				w.request_action("cross", {"target": Vector3(d * 46.0, 0, 0), "power": 0.75, "loft": 0.5})
 		"shootout":
 			rules._begin_shootout()
+
+
+## Medição de desempenho (--perf): ms/quadro, FPS, pior quadro, custo da simulação e do render.
+func _perf_measure(delta: float) -> void:
+	_perf_t += delta
+	if _perf_t < 4.0:
+		_perf_sim_us = 0
+		return
+	_perf_frames += 1
+	_perf_acc += delta
+	_perf_worst = maxf(_perf_worst, delta)
+	_perf_sim_acc += _perf_sim_us
+	_perf_sim_us = 0
+	_perf_cpu += Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+	if _perf_frames % 60 == 0:
+		print("PERF: %d quadros, %.2f ms/quadro, %.1f FPS, pior %.1f ms, simulação %.2f ms/quadro, CPU scripts+física %.2f ms/quadro, %d objetos, %d draw calls, %d tri, estado %s" % [
+			_perf_frames, _perf_acc / _perf_frames * 1000.0, _perf_frames / _perf_acc, _perf_worst * 1000.0,
+			float(_perf_sim_acc) / _perf_frames / 1000.0, _perf_cpu / _perf_frames * 1000.0,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), rules.state])

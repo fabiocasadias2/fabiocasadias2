@@ -67,6 +67,9 @@ func _seat_reserves(side: String) -> void:
 		an.setup(av)
 		an.set_update_rate(6.0)
 		an.play("bench_sit", {})
+		# sentado parado não custa nada: o animador só roda durante as reações
+		an.advance(0.6)
+		an.manual_update = true
 		node.global_position = c + Vector3(-2.8 + (k + 1) * 0.7, 0.0, 0.95)
 		node.rotation.y = PI
 		(seated[side] as Array).append({"node": node, "avatar": av, "anim": an, "pid": str(d.get("id", ""))})
@@ -90,12 +93,10 @@ func react(side: String, kind: String) -> void:
 	match kind:
 		"goal_for":
 			an.play("bench_celebrate", {})
-			for e: Dictionary in seated.get(side, []):
-				(e["anim"] as PlayerAnimator).play("bench_celebrate", {})
+			_seated_react(side, "bench_celebrate")
 		"goal_against":
 			an.play("bench_lament", {})
-			for e: Dictionary in seated.get(side, []):
-				(e["anim"] as PlayerAnimator).play("bench_lament", {})
+			_seated_react(side, "bench_lament")
 		"chance":
 			an.play("coach_gesture", {"loops": 1})
 		"foul", "card":
@@ -107,7 +108,24 @@ func react(side: String, kind: String) -> void:
 	_cool[side] = 3.0
 
 
+func _seated_react(side: String, action: String) -> void:
+	for e: Dictionary in seated.get(side, []):
+		var a: PlayerAnimator = e["anim"]
+		a.manual_update = false
+		a.play(action, {})
+		e["react_t"] = PlayerAnimator.action_duration(action) + 0.6
+
+
 func step(dt: float, ball_pos: Vector3) -> void:
+	for side2: String in seated:
+		for e: Dictionary in seated[side2]:
+			if float(e.get("react_t", 0.0)) > 0.0:
+				e["react_t"] = float(e["react_t"]) - dt
+				if float(e["react_t"]) <= 0.0:
+					var a: PlayerAnimator = e["anim"]
+					a.play("bench_sit", {})
+					a.advance(0.6)
+					a.manual_update = true
 	for side: String in coaches:
 		var co: Dictionary = coaches[side]
 		var node: Node3D = co["node"]

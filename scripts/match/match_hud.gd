@@ -28,6 +28,7 @@ var _subs_info: Label
 var _cam_btn: Button
 var _touch_stick_id: int = -1
 var _touch_stick_origin: Vector2 = Vector2.ZERO
+var _text_acc: float = 0.0
 
 
 func setup(e: MatchEngine) -> void:
@@ -412,7 +413,9 @@ func set_paused(p: bool) -> void:
 
 
 func _refresh_score() -> void:
-	score_label.text = "%s %d x %d %s" % [engine.team_short("home"), engine.home_goals, engine.away_goals, engine.team_short("away")]
+	var t: String = "%s %d x %d %s" % [engine.team_short("home"), engine.home_goals, engine.away_goals, engine.team_short("away")]
+	if score_label.text != t:
+		score_label.text = t
 
 
 func _on_notification(text: String) -> void:
@@ -428,7 +431,12 @@ func _process(delta: float) -> void:
 	if _notif_t > 0.0:
 		_notif_t -= delta
 		notif_label.modulate.a = clampf(_notif_t, 0.0, 1.0)
-	_refresh_score()
+	# textos a ~10 Hz (barra de força todo quadro)
+	_text_acc += delta
+	var do_text: bool = _text_acc > 0.1
+	if do_text:
+		_text_acc = 0.0
+		_refresh_score()
 	var st: String = engine.rules.state
 	var extra: String = ""
 	if engine.rules.state == "PENALTY_SHOOTOUT":
@@ -440,13 +448,14 @@ func _process(delta: float) -> void:
 			"FREE_KICK": "Falta", "PENALTY": "Pênalti", "OFFSIDE": "Impedimento"}.get(st, "")
 	elif st == "PRE_MATCH":
 		extra = "Entrada dos times — aperte Passe para pular"
-	info_label.text = extra
+	if do_text:
+		info_label.text = extra
 	var h: HumanController = engine.human
 	var fb: Footballer = h.active if h else null
 	var ctrl: bool = fb != null and h.enabled
 	player_label.visible = ctrl
 	stamina_bar.visible = ctrl
-	if ctrl:
+	if ctrl and do_text:
 		player_label.text = "%d %s (%s)" % [fb.number, fb.display_name, fb.role]
 		stamina_bar.value = fb.stamina
 	var charging: String = ""

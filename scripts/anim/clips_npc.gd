@@ -112,10 +112,10 @@ static func defs() -> Dictionary:
 			[2.6, "stand"],
 		]},
 		"applaud": {"cat": "banco", "dur": 0.5, "loop": true, "layer": "upper", "loco": 0.0, "look": 0.6, "keys": [
-			[0.0, {"Chest": [2, 0, 0], "UpperArmL": [42, 0, 22], "ForearmL": [85, 25, 0], "HandL": [0, 0, 20],
-				"UpperArmR": [42, 0, -22], "ForearmR": [85, -25, 0], "HandR": [0, 0, -20]}],
-			[0.25, {"_e": "in", "UpperArmL": [44, 0, 32], "ForearmL": [92, 25, 0], "UpperArmR": [44, 0, -32],
-				"ForearmR": [92, -25, 0]}],
+			[0.0, {"Chest": [2, 0, 0], "UpperArmL": [28, -18, 30], "ForearmL": [76, 0, 0], "HandL": [0, 0, 20],
+				"UpperArmR": [28, 18, -30], "ForearmR": [76, 0, 0], "HandR": [0, 0, -20]}],
+			[0.25, {"_e": "in", "UpperArmL": [38, -14, 40], "ForearmL": [52, 0, 0], "UpperArmR": [38, 14, -40],
+				"ForearmR": [52, 0, 0]}],
 		]},
 		# ---------------------------------------------------------------------------------------- técnico
 		"coach_point": {"cat": "tecnico", "dur": 1.8, "layer": "upper", "loco": 0.0, "look": 0.0, "keys": [

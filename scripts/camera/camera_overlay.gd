@@ -81,7 +81,12 @@ func _init() -> void:
 	_badge.add_theme_color_override("font_color", Color("#ffd75e"))
 	_badge.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	_badge.add_theme_constant_override("outline_size", 8)
-	_badge.position = Vector2(24, 86)
+	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_badge.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_badge.offset_left = -150
+	_badge.offset_right = 150
+	_badge.offset_top = 96
+	_badge.offset_bottom = 136
 	_badge.visible = false
 	add_child(_badge)
 	_marker = Control.new()

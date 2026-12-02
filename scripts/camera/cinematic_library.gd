@@ -91,7 +91,12 @@ static func lineup(players: Array, title: String, sub: String = "", seconds_per_
 	var side: Vector3 = (b.global_position - a.global_position)
 	side.y = 0.0
 	side = side.normalized() if side.length() > 0.1 else Vector3(1, 0, 0)
-	var fwd: Vector3 = Vector3.UP.cross(side).normalized()
+	# câmera do lado para onde os jogadores olham (-Z local do nó = frente do personagem)
+	var fwd: Vector3 = -a.global_basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.1:
+		fwd = Vector3.UP.cross(side)
+	fwd = fwd.normalized()
 	var pts := PackedVector3Array()
 	for p: Variant in players:
 		pts.append((p as Node3D).global_position + fwd * 2.9 + Vector3(0, 1.62, 0))
@@ -120,8 +125,8 @@ static func celebration(scorer: Node3D, spot: Vector3, total: float = 6.5) -> Ci
 	tr.shot(t2).orbit_around(scorer, 4.4, 1.75, a0 - 0.55, a0 + 0.45, 3.6, 1.45).look_at_node(scorer, Vector3(0, 1.3, 0)) \
 		.fov(44.0).bars(0.08).with_blend(0.5)
 	# 3) close (teleobjetiva)
-	tr.shot(t3).anchored(scorer).move(inward * 8.0 + Vector3(0, 1.7, 0), inward * 7.2 + Vector3(0, 1.66, 0)) \
-		.look_at_node(scorer, Vector3(0, 1.5, 0)).fov(22.0, 19.0).bars(0.1).with_blend(0.35)
+	tr.shot(t3).anchored(scorer).move(inward * 8.0 + Vector3(0, 1.6, 0), inward * 7.2 + Vector3(0, 1.55, 0)) \
+		.look_at_node(scorer, Vector3(0, 1.3, 0)).fov(30.0, 26.0).bars(0.08).with_blend(0.35)
 	return tr
 
 
@@ -161,9 +166,10 @@ static func trophy(captain: Node3D, trophy_node: Node3D, center: Vector3, facing
 		.with_caption(title, sub)
 	tr.shot(3.2).orbit_around(focus, 2.3, 0.25, a0 - 0.7, a0 + 0.5, 1.9, 0.05).look_at_node(focus) \
 		.fov(40.0).bars().with_blend(0.6)
-	tr.shot(3.4).move(captain.global_position + f * 3.4 + side * 0.6 + Vector3(0, 0.45, 0),
-			captain.global_position + f * 2.8 + side * 0.4 + Vector3(0, 0.55, 0)) \
-		.look(captain.global_position + Vector3(0, 2.0, 0)).fov(42.0, 34.0).bars().with_blend(0.5)
+	tr.shot(3.4).move(captain.global_position + f * 4.2 + side * 0.7 + Vector3(0, 0.5, 0),
+			captain.global_position + f * 3.6 + side * 0.5 + Vector3(0, 0.6, 0)) \
+		.look(captain.global_position + Vector3(0, 1.75, 0), captain.global_position + Vector3(0, 1.9, 0)).fov(48.0, 42.0) \
+		.bars().with_blend(0.5)
 	tr.shot(4.2).orbit_point(center, 10.0, 3.5, a0 + 0.35, a0 - 0.45, 22.0, 13.0).look(center + Vector3(0, 1.4, 0), center + Vector3(0, 2.5, 0)) \
 		.fov(50.0).bars().with_blend(0.8).fades(0.0, 1.1)
 	return tr
@@ -177,7 +183,7 @@ static func signing(player: Node3D, presenter: Node3D, facing: Vector3, player_n
 	var side: Vector3 = f.cross(Vector3.UP)
 	var pp: Vector3 = player.global_position
 	var mid: Vector3 = pp if presenter == null else pp.lerp(presenter.global_position, 0.5)
-	tr.shot(2.8).move(mid + f * 13.0 + Vector3(0, 3.6, 0), mid + f * 10.0 + Vector3(0, 2.4, 0)) \
+	tr.shot(2.8).move(mid + f * 8.5 + side * 1.5 + Vector3(0, 2.6, 0), mid + f * 6.5 + side * 0.8 + Vector3(0, 1.9, 0)) \
 		.look(mid + Vector3(0, 1.3, 0)).fov(46.0).bars().fades(0.8).with_caption(club_name, "Apresentação oficial")
 	tr.shot(3.2).move(pp + f * 4.2 + side * 0.3 + Vector3(0, 1.5, 0), pp + f * 2.6 + side * 0.2 + Vector3(0, 1.52, 0)) \
 		.look(pp + Vector3(0, 1.35, 0), pp + Vector3(0, 1.4, 0)).fov(40.0, 34.0).bars().with_blend(0.5) \

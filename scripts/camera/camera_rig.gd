@@ -669,6 +669,9 @@ func _third_person(rd: float, behind: bool) -> void:
 		if gk:
 			want = atan2(-to.x, -to.z)
 			rate = 1.5 + s_gk_assist * 6.0
+		elif behind and f.vel_h.length() > 1.5:
+			want = atan2(-f.vel_h.x, -f.vel_h.z)
+			rate = 2.4
 		elif f.has_ball or to.length() < 2.0:
 			var mv: Vector3 = f.vel_h if f.vel_h.length() > 1.0 else f.facing
 			want = atan2(-mv.x, -mv.z)
@@ -738,7 +741,7 @@ func _dynamic(rd: float) -> void:
 
 func _aerial(rd: float) -> void:
 	var bp: Vector3 = _ball_pos()
-	var want := Vector3(clampf(bp.x * 0.85, -36.0, 36.0), 46.0, clampf(bp.z * 0.5, -10.0, 10.0) + 20.0)
+	var want := Vector3(clampf(bp.x * 0.85, -36.0, 36.0), 40.0, clampf(bp.z * 0.5, -10.0, 10.0) + 29.0)
 	_follow(want, Vector3(clampf(bp.x * 0.95, -45.0, 45.0), 0.0, bp.z * 0.6), rd, 1.6, 2.5)
 	_w_fov = 50.0
 
@@ -758,8 +761,12 @@ func _coach(rd: float) -> void:
 	var bp: Vector3 = _ball_pos()
 	var to: Vector3 = bp - base
 	to.y = 0.0
-	var side_step: Vector3 = Vector3(-0.9 if side == "home" else 0.9, 0, 0)
-	var p: Vector3 = base + side_step + Vector3(0, 1.74, -0.55)
+	# ao lado e um pouco atrás do técnico (ele aparece na borda, gesticulando), à frente do banco de reservas
+	var cx: float = base.x
+	if benches != null and benches.coaches.has(side):
+		cx = ((benches.coaches[side] as Dictionary)["node"] as Node3D).global_position.x
+	var toward_mid: float = 1.0 if side == "home" else -1.0
+	var p := Vector3(cx + toward_mid * 0.85, 1.95, base.z - 0.75)
 	_follow(p, Vector3(bp.x, clampf(bp.y, 0.0, 6.0) + 0.4, maxf(bp.z, -Consts.HALF_WIDTH + 2.0)), rd, 3.0, 2.2)
 	_w_fov = clampf(62.0 - to.length() * 0.18, 42.0, 60.0)
 

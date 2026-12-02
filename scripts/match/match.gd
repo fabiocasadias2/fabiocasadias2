@@ -136,7 +136,8 @@ func _ready() -> void:
 		var ct: String = str(DevTools.args["cam-target"])
 		if ct.begins_with("gk_"):
 			camera_rig.set_target((teams[ct.substr(3)] as TeamAI).goalkeeper())
-			camera_rig.set_mode("terceira_pessoa")
+			if not DevTools.args.has("cam"):
+				camera_rig.set_mode("terceira_pessoa")
 	if DevTools and DevTools.args.has("bot"):
 		var bot := MatchBot.new()
 		bot.name = "Bot"
@@ -411,7 +412,8 @@ func sim_step(dt: float) -> void:
 	officials.step(dt, ball.pos, rules.state)
 	if benches:
 		benches.step(dt, ball.pos)
-	if replay and not replay.playing:
+	# grava até ~1,2 s depois do gol (o replay mostra o lance, não a comemoração) — ajuste do Agente 6
+	if replay and not replay.playing and (rules.state != "GOAL_CELEBRATION" or float(_celebration.get("t", 0.0)) < 1.2):
 		replay.record(dt)
 	_clock_acc += dt
 	if _clock_acc > 0.25:

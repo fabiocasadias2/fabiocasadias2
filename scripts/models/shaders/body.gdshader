@@ -263,7 +263,7 @@ void fragment() {
 				&& !(ax < 0.016 && f.y > -0.026);
 			bool mustache = f.y < -0.0225 && f.y > -0.0355 && ax < 0.024 && !lips_area;
 			bool goatee = ax < 0.021 && f.y < -0.047 && f.y > -0.088;
-			bool sideburn = ax > 0.056 && f.y < 0.035 && f.y > -0.02;
+			bool sideburn = ax > 0.054 && ax < 0.068 && f.y < 0.032 && f.y > -0.022;
 			float dens = 0.0;
 			if (bd == 1) { dens = full ? 0.32 : 0.0; }
 			else if (bd == 2) { dens = (goatee || mustache) ? 0.9 : 0.0; }

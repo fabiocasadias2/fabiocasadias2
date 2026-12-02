@@ -200,7 +200,9 @@ def assemble(young_V, young_F, adult_rest_V, adult_mesh, R_rest, log=print):
     Vh, hw = make_bald_adult(Vh, Fh)
     Vh = taubin(Vh, Fh, Vh, iters=25)
     # reduz a cabeça (preservando a borda do pescoço)
+    Vh_full = Vh.copy()
     Vh, Fh = decimate_ml(Vh, Fh, 16000, preserve_boundary=True)
+    hw = hw_transfer(Vh_full, hw, Vh)
     log(f"  cabeça adulta: {len(Fh)} triângulos")
     # adulto em repouso: cabeça sem rotação, só translação até a junta do adulto em repouso
     P = __import__("rig").ADULT_POSED_J
@@ -227,7 +229,7 @@ def assemble(young_V, young_F, adult_rest_V, adult_mesh, R_rest, log=print):
     F = np.asarray(m.faces)
     log(f"  malha densa: {len(F)} tri, estanque={m.is_watertight}, laços corpo={len(lb)} cabeça={len(lh)}")
     is_head = np.r_[np.zeros(nb, bool), np.ones(len(Vh), bool)]
-    hair = np.r_[np.zeros(nb), hw_transfer(Vh, hw, Vh)]
+    hair = np.r_[np.zeros(nb), hw]
     face = np.zeros((len(Vy), 3))
     face[:nb] = np.array([0.0, -0.3, 0.0])
     face[nb:] = face_h

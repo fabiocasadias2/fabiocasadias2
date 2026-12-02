@@ -246,28 +246,41 @@ Nó raiz `Match` (script `scripts/match/match.gd`) cria em `_ready()`:
 ## 5. Modelos 3D (agente Modelador) — contrato
 
 `scripts/models/player_avatar.gd` → `class_name PlayerAvatar extends Node3D`
-- `func build(appearance: Dictionary, kit: Dictionary, lod: int = 0) -> void` — gera o corpo low-poly.
-- Hierarquia de pivôs (Node3D) com NOMES FIXOS que o Animador vai rotacionar:
+- `func build(appearance: Dictionary, kit: Dictionary, lod: int = 0) -> void` — corpo vindo dos modelos do dono
+  (`referencias/modelos`, processados por `tools/model_pipeline` → `assets/models/player/body_lod{0,1,2}.res`).
+  `appearance.age` (anos, opcional) define a idade; depois use `set_age(anos)`.
+- `func set_age(years: float)` — 15 = modelo jovem, 18 = modelo de 18 anos (blend shape `age_adult`), 22–30 mais massa
+  e rosto anguloso, 33+ grisalho/rugas/entradas. `set_lod(l)`, `set_kit(kit)`.
+- **Rig = `Skeleton3D` (`avatar.skeleton`) com ossos de NOMES FIXOS** (mudança de contrato: não são mais Node3D):
   `Hips` → `Spine` → `Chest` → `Neck` → `Head`; `Chest` → `ShoulderL/R` → `UpperArmL/R` → `ForearmL/R` → `HandL/R`;
-  `Hips` → `ThighL/R` → `ShinL/R` → `FootL/R`. Pose de repouso em T suave ou A; eixo -Z = frente do personagem.
-  Altura padrão ~1.80 m escalada por `height_cm`. Pés no Y=0.
+  `Hips` → `ThighL/R` → `ShinL/R` → `FootL/R`. Repouso em pose "A" (braços ~25° abaixo da horizontal), base de
+  repouso IDENTIDADE em todos os ossos (eixos do personagem: +X direita, +Y cima, −Z frente). O Animador usa
+  `set_bone_rotation(nome, Quaternion)` (rotação local relativa ao repouso), `get_bone_rotation`, `reset_pose()`,
+  `set_hips_offset(Vector3)`, `get_bone_rest(nome)`, `get_bone_index(nome)`, `get_bone_global_transform(nome)`,
+  `get_pivot(nome)` (BoneAttachment3D para prender objetos) e `get_head_transform()` (câmera 1ª pessoa).
+  Pés no Y=0; altura = `height_cm` (topo do crânio; sem height_cm: 1,68 m aos 15 → 1,80 m aos 18).
 - `appearance`: `{ skin_tone (0–9), hair_style (id), hair_color (hex), face (id), eye_color, brows (id),
   beard (id ou "nenhuma"), nose (id), boots (id), boots_color (hex), body_build ("magro","atletico","forte"),
-  height_cm, accessories:[ "faixa","munhequeira","caneleira_alta","luvas_goleiro","tatuagem_braco"] }`
-- Catálogos em `scripts/models/catalog.gd` (`class_name AvatarCatalog`): listas com `{id, name}` de
-  **≥ 15 cortes de cabelo** (careca, raspado, militar, moicano, topete, black power, dreads, tranças nagô,
-  rabo de cavalo, coque samurai, cacheado curto, liso longo, franja, undercut, platinado/descolorido, etc.),
-  **≥ 12 rostos/faces**, **≥ 8 barbas**, **≥ 12 chuteiras** (modelos/cores), tons de pele, cores de cabelo.
-  Usados pelo criador de jogador (UI) e pelo gerador de elencos (Dados).
-- Kits: `{primary, secondary, accent, pattern, number, name, is_goalkeeper}` — camisa, calção, meião; número nas costas
-  (Label3D ou textura gerada).
-- Outros builders: `BallBuilder`, `GoalBuilder` (traves + rede), `PitchBuilder` (gramado com listras, linhas, bandeirinhas,
-  e variação **campo de terra/várzea** para a cutscene), `StadiumBuilder.build(stadium_cfg, quality)` (≥ 3 tipos:
-  "arena_moderna", "estadio_classico", "estadio_pequeno"; + "varzea" e "ct_treino"), `CrowdBuilder` (torcida com
-  **MultiMeshInstance3D**, cores do time, animação de pulo via shader barato), refletores, placar, bancos de reservas,
-  placas de publicidade genéricas. Modelos de técnico (terno), árbitro, olheiro e criança (escala ~1.2 m).
-- LOD: `lod` 0/1/2 reduzem segmentos. Meta: jogador LOD0 ≤ 1.500 triângulos, estádio inteiro ≤ 150k triângulos.
+  height_cm, accessories:[ "faixa","munhequeira","caneleira_alta","luvas_goleiro","tatuagem_braco"], age? }`
+  — ids EXATOS de `scripts/data/appearance_ids.gd`.
+- Catálogos em `scripts/models/catalog.gd` (`class_name AvatarCatalog`): reexporta os ids de `AppearanceIds` com nomes
+  PT-BR (16 cortes, 12 rostos, 9 barbas, 5 sobrancelhas, 6 narizes, 12 chuteiras, tons de pele, cores),
+  `list(categoria)`, `display_name`, `normalized(app)`, `default_kit()`, `kit_from_team(team, num, nome, goleiro, fora)`,
+  `goalkeeper_kit(kit)` e `make_preview(app, kit, {focus})` → SubViewport para o criador de jogador.
+- Kits: `{primary, secondary, accent, pattern, number, name, is_goalkeeper, captain}` (+ opcionais `shorts`, `socks`,
+  `sleeve:"long"`, `outfit:"football"|"suit"|"casual"|"referee"|"child"`, `barefoot`, `dirt`) — camisa com padrão
+  (liso/listras/faixa/meio a meio/aros) em shader, número e nome nas costas (Label3D), braçadeira de capitão, goleiro
+  com manga longa e luvas.
+- Outros builders: `BallBuilder`, `GoalBuilder` (traves + rede com ondulação, `shake_net`), `PitchBuilder` (gramado
+  com listras e linhas exatas da seção 4 em shader, bandeirinhas; "varzea" de terra com traves de madeira; "ct_treino"),
+  `StadiumBuilder.build(stadium_cfg, quality)` ("arena_moderna", "estadio_classico", "estadio_pequeno", "varzea",
+  "ct_treino"; céu/sol por `time_of_day`), `CrowdBuilder` (MultiMesh, `crowd.set_excitement(0..1)`),
+  `CharacterFactory` (árbitro, técnico de terno, olheiro, criança ~1,30 m, torcedor) — todos usam o mesmo rig.
+- Orçamentos medidos (ver HANDOFF [3]): jogador LOD0 ≈ 5,2 mil triângulos de corpo (+ cabelo, máx. ~7,5 mil),
+  LOD1 ≈ 1,8 mil (máx. ~2,6 mil), LOD2 ≈ 560 (máx. ~0,9 mil); estádio ≤ 150 mil triângulos sem a torcida
+  (medido < 10 mil), torcida 2 triângulos/pessoa. (O pedido do dono — LOD0 4–6 mil — substitui o antigo ≤ 1.500.)
 
+---------------------------------------------------------------------------------------------------
 ## 6. Animação (agente Animador) — contrato
 `scripts/anim/player_animator.gd` → `class_name PlayerAnimator extends Node`
 - `func setup(avatar: PlayerAvatar) -> void`

@@ -169,9 +169,10 @@ func _show(v: String) -> void:
 				app["hair_style"] = "raspado"
 				app["skin_tone"] = i % 10
 				app["eye_color"] = AppearanceIds.EYE_COLORS[i % 6]["hex"]
-				var a := _avatar(app, kit, Vector3((i % 6 - 2.5) * 0.3, -(i / 6) * 0.32, 0), 24.0)
-				_label3d(AvatarCatalog.display_name("faces", faces[i]), a.position + Vector3(0, 1.97, 0), 14)
-			_look(Vector3(0, 1.55, -2.4), Vector3(0, 1.5, 0), 42)
+				var a := _grid_avatar(app, kit, i, 4, 24.0, 0.35 if i % 2 == 0 else -0.35)
+				_label3d("%s / nariz %s" % [AvatarCatalog.display_name("faces", faces[i]), AvatarCatalog.display_name("noses", app["nose"])],
+					a.position + Vector3(0, 1.47, -0.3), 12)
+			_grid_camera(4, 3)
 		"barbas":
 			_studio()
 			var beards: Array = AvatarCatalog.ids("beards")
@@ -180,9 +181,9 @@ func _show(v: String) -> void:
 				app["beard"] = beards[i]
 				app["hair_style"] = "militar"
 				app["skin_tone"] = [2, 4, 6, 1, 8, 3, 5, 0, 7][i]
-				var a := _avatar(app, kit, Vector3((i - 4) * 0.3, 0, 0), 28.0)
-				_label3d(AvatarCatalog.display_name("beards", beards[i]), a.position + Vector3(0, 1.97, 0), 14)
-			_look(Vector3(0, 1.62, -2.6), Vector3(0, 1.6, 0), 38)
+				var a := _grid_avatar(app, kit, i, 3, 28.0, 0.3 if i % 2 == 0 else -0.3)
+				_label3d(AvatarCatalog.display_name("beards", beards[i]), a.position + Vector3(0, 1.47, -0.3), 13)
+			_grid_camera(3, 3)
 		"chuteiras":
 			_studio()
 			var boots: Array = AvatarCatalog.ids("boots")
@@ -190,9 +191,9 @@ func _show(v: String) -> void:
 				var app: Dictionary = base.duplicate()
 				app["boots"] = boots[i]
 				app["boots_color"] = AppearanceIds.boot_color(boots[i])
-				var a := _avatar(app, kit, Vector3((i % 6 - 2.5) * 0.45, 0, (i / 6) * 0.7), 22.0, -PI * 0.25)
-				_label3d(AvatarCatalog.display_name("boots", boots[i]), a.position + Vector3(0, 0.32, 0), 14)
-			_look(Vector3(0.4, 0.9, -2.2), Vector3(0, 0.1, 0.4), 45)
+				var a := _avatar(app, kit, Vector3((i % 6 - 2.5) * 0.62, 0, (i / 6) * 1.1), 22.0, -PI * 0.3)
+				_label3d(AvatarCatalog.display_name("boots", boots[i]), a.position + Vector3(0, 0.38, -0.25), 13)
+			_look(Vector3(0.3, 1.1, -3.0), Vector3(0, 0.1, 0.5), 42)
 		"uniformes":
 			_studio()
 			var pats: Array = ["liso", "listras_verticais", "listras_horizontais", "faixa_diagonal", "meio_a_meio", "aros"]

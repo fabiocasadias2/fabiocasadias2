@@ -9,6 +9,9 @@ Pasta `referencias/` (tem `.gdignore`: o Godot NÃO importa nada dali; copie par
   Seguindo a lógica de idade, **a fisionomia deve mudar conforme a idade passa** (15 → 18 → adulto → veterano):
   proporção cabeça/corpo, altura, massa muscular, traços do rosto, barba, entradas/cabelo grisalho no veterano.
   O Modelador deve descobrir (renderizando) qual arquivo é o mais jovem e documentar.
+  **Resultado (Modelador):** `meshy_a_37906a.glb` = jogador de **15 anos** (menino estilizado, cabeça grande, pose A,
+  braços abertos); `meshy_b_a36ac5.glb` = jogador de **18 anos** (rapaz realista, em pé com o pé direito sobre uma bola,
+  braços ao lado do corpo). Ambos olham para +Z no arquivo. Detalhes do processamento: docs/HANDOFF.md, seção [3].
 - Uso esperado: usar como BASE ou REFERÊNCIA dos jogadores do jogo. Eles são pesados demais para celular:
   é obrigatório reduzir (decimar) para orçamento mobile (LOD0 ≈ 3–6 mil triângulos, LOD1 ≈ 1,5 mil, LOD2 ≈ 500),
   criar esqueleto/pesos (auto-rig por proximidade de ossos) com os ossos nomeados como os pivôs do contrato

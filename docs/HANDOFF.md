@@ -252,3 +252,101 @@ Ordem planejada dos agentes (um por vez):
 - `create_world` leva ~3,5 s no desktop: na UI, mostre a tela de carregamento (pode rodar em Thread — só usa dados
   estáticos e Dictionaries; não toque no world até terminar).
 - O simulador lê `Traits.modifier` para artilheiros/assistências/goleiros; o motor 3D deve ler os mesmos efeitos.
+
+## [3] Agente Modelador 3D — 2026-12-02
+### Entregue
+- **Modelos do dono processados** (`tools/model_pipeline/`, Python: numpy, trimesh, fast-simplification, pymeshlab, scipy,
+  rtree, networkx, PIL). Renderizando os .glb descobri: **`meshy_a_37906a.glb` = 15 anos** (menino estilizado, cabeça
+  grande, pose A) e **`meshy_b_a36ac5.glb` = 18 anos** (rapaz realista, pé direito sobre a bola, braços ao lado do corpo).
+  `build_player.py` faz: girar para frente −Z e normalizar (1,68 m / 1,80 m, pés em Y=0) → decimar para malha de trabalho
+  → pesos de skinning (19 ossos, proximidade de segmento + restrição de vizinhos + suavização, máx. 4 influências) →
+  **ajuste jovem→adulto** (mapeamento de proporção por osso + pose do arquivo do adulto, projeção iterativa na superfície
+  do adulto, pose desfeita pela inversa da matriz LBS; perna direita — que está sobre a bola — trocada pelo espelho da
+  esquerda; corpo simetrizado) → **cabeça**: a do adulto (rosto realista), sem o cabelo esculpido (couro cabeludo virou
+  elipsoide + relaxamento), suavizada, inclinada 6° (o arquivo tem o queixo levantado) e costurada ao pescoço do corpo;
+  a forma jovem da cabeça é o mesmo rosto com proporções do modelo jovem (crânio maior, mandíbula menor) →
+  LODs com decimação ponderada (rosto/mãos com mais detalhe) → transferência baricêntrica da forma adulta, campos de
+  região, UV, coordenadas do rosto, AO → 16 blend shapes. `build_godot_meshes.gd` grava os `.res`.
+  Regerar: `python3 tools/model_pipeline/build_player.py && /opt/godot47 --headless --path . -s res://tools/model_pipeline/build_godot_meshes.gd`
+  (~1 min). Os .glb continuam só em `referencias/` (com .gdignore); o cache do pipeline fica em `tools/model_pipeline/_cache/` (ignorado).
+- `assets/models/player/body_lod{0,1,2}.res` — ArrayMesh com skin (BONES/WEIGHTS), blend shapes `age_adult, bulk, slim,
+  jaw_wide, face_long, face_narrow, chin_point, cheeks_full, cheekbones, brow_ridge, nose_big, nose_wide, nose_hook,
+  nose_up, nose_flat, ears_big`, `COLOR=(gola, cintura, AO, cabeça)`, `CUSTOM0=(t do braço, t da perna, couro cabeludo,
+  frente do rosto)`, `UV=(x,y) de repouso`, `UV2=coordenadas do rosto (m)`; metadado `rig` com juntas jovem/adulto,
+  elipsoides do crânio e alturas.
+- `scripts/models/`: `PlayerAvatar`, `AvatarCatalog`, `HairBuilder` (16 cortes), `BootStuds`, `MeshUtil`, `BallBuilder`,
+  `GoalBuilder`, `PitchBuilder`, `StadiumBuilder`, `CrowdBuilder`, `CharacterFactory`, `AvatarPreviewRoot`;
+  shaders `shaders/body|hair|net|pitch|crowd|stands|ads.gdshader`.
+- `scenes/dev/model_showcase.tscn` (+ `scripts/dev/model_showcase.gd`): vistas `referencias, idades, cabelos, rostos,
+  barbas, chuteiras, uniformes, outros, rig, rosto, arena_moderna, estadio_classico, estadio_pequeno, varzea, ct_treino,
+  noite, torcida, bola_gol` (`tools/screenshot.sh res://scenes/dev/model_showcase.tscn /tmp/x.png 4 "" --view=cabelos`;
+  na janela, ←/→ trocam). Capturas finais em `docs/capturas/modelos/*.jpg`.
+- `tests/test_models.gd` (~500 asserções): todos os ids do catálogo implementados, combinações de catálogo × 3 LODs,
+  nomes/hierarquia dos ossos, pivôs, idade/alturas/blend shapes, LOD, personagens, preview, bola/gol/campos,
+  5 estádios × 2 qualidades (orçamentos).
+
+### APIs / arquivos principais
+- **PlayerAvatar** (`build(appearance, kit, lod)`): `appearance` do contrato (+ `age` opcional). `set_age(anos)`,
+  `set_kit(kit)`, `set_lod(0..2)`, `get_height()`, `triangle_count()`, `estimated_memory_bytes()`,
+  `PlayerAvatar.shared_memory_bytes()`. Kit: `{primary, secondary, accent, pattern, number, name, is_goalkeeper,
+  captain}` + opcionais `shorts, socks, gloves, sleeve:"long", outfit ("football","suit","casual","referee","child"),
+  barefoot, dirt (0..1 sujeira), headband_color, captain_color, shoes_color`.
+- **Como animar o rig (Animador)**: `avatar.skeleton` é um `Skeleton3D` com os 19 ossos do contrato
+  (`PlayerAvatar.BONES`, pais em `PARENTS`). Todos os ossos têm **base de repouso identidade**: o espaço local de cada
+  osso tem os eixos do personagem (+X direita do personagem, +Y cima, −Z frente). Anime só ROTAÇÕES locais:
+  `avatar.set_bone_rotation("ThighR", Quaternion(Vector3.RIGHT, 0.9))` levanta a coxa para a frente (rotação + em X leva
+  −Y para −Z); joelho dobrando = rotação NEGATIVA em X no `Shin*`; braço: `UpperArmL` em repouso aponta para baixo-fora
+  (pose A, ~25° do corpo): rotação em Z (`Vector3.BACK`) abre/fecha, em X leva à frente/trás; cabeça/tronco: Y = virar.
+  `reset_pose()` volta ao repouso; `set_hips_offset(v)` move a raiz (agachar/pular). As posições de repouso mudam com a
+  idade (`set_age`) — por isso use só rotações (e o offset da raiz), nunca posições absolutas. Para prender objetos
+  (bola na mão do goleiro, apito do árbitro) use `get_pivot("HandR")` (BoneAttachment3D). Câmera 1ª pessoa:
+  `get_head_transform()` (entre os olhos). `debug_pose()` mostra uma pose de teste.
+- **Envelhecimento** (`set_age`): t = (idade−15)/3 → blend shape `age_adult` (0 aos 15, 1 aos 18) + juntas/bind poses do
+  Skin interpoladas (o esqueleto cresce junto); 18–25: `bulk` (massa) +0,4, rosto mais anguloso (`cheekbones`, `jaw_wide`);
+  `body_build` magro/atletico/forte soma `slim`/`bulk`; 29+: rugas (shader); 32+: grisalho (cabelo, barba, sobrancelha);
+  33–40: entradas no cabelo (malha do cabelo com linha mais alta + pintura do couro), intensidade por "gene" estável
+  derivado da aparência; < 15 (criança): o jovem mais magro, altura pelo `height_cm`. Altura final = `height_cm`
+  (topo do crânio); sem `height_cm`: 1,68 m aos 15 → 1,80 m aos 18.
+- **Tingimento**: um `ShaderMaterial` compartilhado por todos os jogadores (cores por **instance uniform**, sem
+  duplicar material): pele 0–9, olhos, sobrancelhas (5), boca, barba (8 tipos pintados), cabelo raspado/base pintado no
+  couro, camisa (liso, listras verticais/horizontais, faixa diagonal, meio a meio, aros, + terno/casual/árbitro),
+  gola/punhos, calção, meião (alto com `caneleira_alta`), chuteira (cor + padrão do modelo), luvas, munhequeira,
+  tatuagem. Cabelos = malhas separadas presas ao osso Head (shader próprio, cor por instância).
+- **AvatarCatalog**: listas/nomes PT-BR, `FACE_SHAPES`/`NOSE_SHAPES` (pesos de blend shape), `BOOT_STYLES` (cor, detalhe,
+  padrão, travas), `KIT_PATTERNS`, `kit_from_team(team, número, nome, goleiro, fora)`, `goalkeeper_kit`,
+  `make_preview(app, kit, {focus:"body"|"head"|"boots", size, rotate, age})` → SubViewport (coloque num
+  SubViewportContainer) e `update_preview(vp, app, kit)`.
+- **CharacterFactory**: `referee(lod)`, `coach(app, tie_hex)`, `scout(app)`, `child(app, shirt_hex, lod, barefoot)`
+  (~1,30 m, descalça e suja para a várzea), `fan(cores, seed)`.
+- **Cenário**: `StadiumBuilder.build({type, name, capacity, time_of_day, weather, home_colors, away_colors,
+  crowd_density}, quality)` → nós `Environment`, `Sun`, `Pitch` (com `GoalHome` em x=−52,5 e `GoalAway` em x=+52,5),
+  `Stands`, `Roof`, `Floodlights`, `Scoreboard` (`StadiumBuilder.set_scoreboard_text(stadium, "CASA 1 x 0 VIS")`),
+  `Benches` (lado −Z), `AdBoards`, `Tunnel` (lado −Z, x=0), `Crowd` (`CrowdBuilder.Crowd`: `set_excitement(v, hold)`,
+  decai sozinho em ~6 s; `set_clap(v)`). Arquibancadas também têm "torcida pintada" (shader) para parecerem cheias.
+  `StadiumBuilder.make_environment(tod)` / `make_sun(tod)` para outras cenas (passam por `Settings.configure_*`).
+  `PitchBuilder.build({kind:"grama"|"varzea"|"ct_treino", size, goals, flags})`; `GoalBuilder.build({style:"padrao"|
+  "madeira"|"treino"})` + `GoalBuilder.shake_net(gol, ponto_local, força)`; `BallBuilder.build(lod, {primary, secondary})`
+  (raio 0,11 m).
+
+### Orçamentos medidos (tests/test_models.gd)
+- Corpo: LOD0 5.200 tri (2.555 vértices), LOD1 1.800, LOD2 560. Avatar completo (corpo + cabelo + travas + braçadeira),
+  pior caso: **7.504 / 2.578 / 872** triângulos. Malhas do corpo compartilhadas (3 LODs, 16 blend shapes) ≈ 1,8 MB;
+  por instância ≈ 0,13 MB (buffer de skinning/blend shape) — 22 jogadores + árbitros ≈ 3 MB.
+- Estádio (sem torcida, qualidade alta): arena 9,5 mil, clássico 4,9 mil, pequeno 3,1 mil, várzea 2,6 mil, CT 4,5 mil tri.
+  Torcida: 2 tri/pessoa, teto 5 mil/10 mil/18 mil pessoas (qualidade 0/1/2) × `Settings.graphics.crowd_density`
+  × lotação (≤ 36 mil tri).
+
+### Como testar
+- `tools/check.sh` (roda `tests/test_models.gd` e abre a vitrine no smoke). Capturas: ver vitrine acima.
+
+### Pendências / avisos para os próximos agentes
+- **Animador**: o rig está pronto e validado com `debug_pose()` (ver `docs/capturas/modelos/rig.jpg`). Pesos são
+  automáticos — ombro/axila deformam razoavelmente até ~90° de abertura; evite torções > 90° no antebraço.
+- **Gameplay**: para 22 jogadores use LOD0 só perto da câmera (ex.: < 12 m), LOD1 até ~35 m e LOD2 além
+  (`avatar.set_lod`, troque com histerese — reconstrói o nó, não a cada frame). O número/nome nas costas é Label3D
+  (some no LOD2). `Footballer` deve chamar `avatar.set_age(data.age)` (ou passar `age` dentro de `appearance`).
+- **Câmera**: `get_head_transform()` para a 1ª pessoa (esconda o corpo/cabelo do próprio jogador se a câmera clipar).
+- **UI (criador de jogador)**: use `AvatarCatalog.make_preview` e os nomes de `AvatarCatalog.list(...)`.
+- Limitações conhecidas: rosto é pintado em shader (olhos/sobrancelhas/boca/barba), sem animação facial; cabelos são
+  cascas low-poly (sem física); a cabeça jovem deriva do rosto do adulto (o rosto esculpido do modelo jovem era muito
+  estilizado/raivoso e não ficava bom sem textura).

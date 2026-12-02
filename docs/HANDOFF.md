@@ -646,7 +646,7 @@ scikit-image, numba, PIL)
   half_time) para o técnico na beira do campo; minutos/entradas/saídas em `player_stats`/`lineups`/eventos `sub`.
 
 ### Como testar
-- `tools/check.sh` (inclui `tests/test_match.gd`, ~196 asserções, ~55 s): física da bola (quique, rolamento = fórmula, passe
+- `tools/check.sh` (inclui `tests/test_match.gd`, ~210 asserções, ~55 s; check completo ~90 s): física da bola (quique, rolamento = fórmula, passe
   chega com a velocidade pedida, gol só com a bola inteira além da linha, traves, rede, Magnus, previsão, KickSolver), 3 partidas
   IA×IA aceleradas (terminam, placar plausível, MatchResult completo, notas 0–10, eventos de gol = placar), regras forçadas
   (lateral, escanteio, tiro de meta, impedimento, falta → amarelo, 2º amarelo → expulsão com 10 em campo, pênalti, substituição

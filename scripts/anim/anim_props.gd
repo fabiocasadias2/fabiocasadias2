@@ -33,7 +33,7 @@ static func _mesh(kind: String) -> Mesh:
 			MeshUtil.box(d2, Vector3(-0.31, -0.1, 0), Vector3(0.09, 0.1, 0.008), Color.WHITE)
 			MeshUtil.box(d2, Vector3(0.31, -0.1, 0), Vector3(0.09, 0.1, 0.008), Color.WHITE)
 			m = d2.commit()
-		"ball":
+		"ball", "ball2":
 			m = BallBuilder.mesh(1)
 		_:
 			var s := SphereMesh.new()
@@ -56,7 +56,7 @@ static func make(kind: String) -> MeshInstance3D:
 			mi.material_override = MaterialCache.color(Color(0.96, 0.95, 0.9), 0.9)
 		"shirt":
 			mi.material_override = MaterialCache.vertex_color()
-		"ball":
+		"ball", "ball2":
 			pass
 		_:
 			mi.material_override = MaterialCache.color(Color("#f2d000"), 0.6)
@@ -86,4 +86,7 @@ static func configure(node: Node3D, kind: String, bone: String, params: Dictiona
 			node.rotation = Vector3.ZERO
 		"ball":
 			node.position = Vector3(-0.02 * side, -0.12, -0.08)
+			node.rotation = Vector3.ZERO
+		"ball2":
+			node.position = Vector3(-0.12 * side, -0.09, -0.02)
 			node.rotation = Vector3.ZERO

@@ -128,6 +128,8 @@ var _power_k: float = 1.0
 var _aim: float = 0.0
 var _height: float = 0.0
 var _ball_sk: Vector3 = Vector3.INF
+var _clip_ball: Vector3 = Vector3.INF
+var _tmp: Array[Quaternion] = []
 var _root_prev: Vector3 = Vector3.ZERO
 var _root_accum: Vector3 = Vector3.ZERO
 var _prop: Node3D = null
@@ -175,6 +177,7 @@ func _init() -> void:
 		_out.append(Quaternion.IDENTITY)
 		_gq.append(Quaternion.IDENTITY)
 		_snap.append(Quaternion.IDENTITY)
+		_tmp.append(Quaternion.IDENTITY)
 	_gp.resize(AnimLibrary.BONE_COUNT)
 	_rest.resize(AnimLibrary.BONE_COUNT)
 
@@ -270,6 +273,9 @@ func play(action: String, params: Dictionary = {}) -> float:
 	_loops_left = int(params.get("loops", 0))
 	var bl: Variant = params.get("ball_local", null)
 	_ball_sk = (bl as Vector3) / _scale if bl is Vector3 else Vector3.INF
+	_clip_ball = Vector3.INF
+	if _ball_sk != Vector3.INF and c0 >= 0.0 and _ready_ok:
+		_clip_ball = clip.ball / _scale if clip.ball != Vector3.INF else expected_ball_position(clip) / _scale
 	_set_prop(clip, params)
 	var dur: float = clip.duration / _rate2
 	var cts := PackedFloat32Array()
@@ -376,6 +382,8 @@ func seek(t: float) -> void:
 	_elapsed = 10.0
 	_act_w = 1.0
 	_snap_w = 0.0
+	if _prop and _clip.prop_release:
+		_prop.visible = _next_contact == 0
 	_evaluate(0.0)
 
 
@@ -553,6 +561,8 @@ func _emit_contacts() -> void:
 	while _clip != null and _next_contact < _clip.contacts.size() and _ct >= _clip.contacts[_next_contact]:
 		var i: int = _next_contact
 		_next_contact += 1
+		if i == 0 and _clip.prop_release and _prop:
+			_prop.visible = false
 		contact.emit()
 		contact_at.emit(i, _clip.contact_bones[i])
 
@@ -802,7 +812,7 @@ func _apply_clip() -> void:
 		var c0: float = clip.contacts[0]
 		var wi: float = smoothstep(c0 - 0.3, c0, t) * (1.0 - smoothstep(c0, c0 + 0.18, t)) * w
 		if wi > 0.001:
-			var delta: Vector3 = (_ball_sk - clip.ball / _scale).limit_length(0.45 / _scale) * wi
+			var delta: Vector3 = (_ball_sk - _clip_ball).limit_length(0.45 / _scale) * wi
 			var cb: String = clip.contact_bones[0]
 			if cb == "FootR" or cb == "FootL":
 				var s: int = 1 if cb == "FootR" else 0
@@ -878,6 +888,42 @@ func _apply_look(dt: float) -> void:
 	_out[HEAD] = Quaternion(Vector3.UP, (y - extra * 0.6) * 0.6) * Quaternion(Vector3.RIGHT, p * 0.6) * _out[HEAD]
 
 
+## Onde a bola deveria estar (espaço LOCAL do avatar, m) no 1º contato do clip, para este personagem:
+## ponto de contato do osso (peito do pé, testa, peito, mão) + raio da bola à frente. O motor pode usar para
+## posicionar/conduzir a bola; o animador usa para a IK (diferença entre a bola real e esta).
+func expected_ball_position(clip: AnimLibrary.Clip) -> Vector3:
+	if clip == null or clip.contacts.size() == 0 or not _ready_ok:
+		return Vector3.INF
+	var c0: float = clip.contacts[0]
+	for i: int in AnimLibrary.BONE_COUNT:
+		_tmp[i] = clip.sample_bone(i, c0) if clip.mask[i] > 0.0 else _loco[i]
+	var hp: Vector3 = clip.sample_hips(c0)
+	var rest: Vector3 = _rest[0]
+	var hips: Vector3 = _loco_hips if clip.upper else rest
+	if not extract_root_motion and not clip.upper:
+		hips += Vector3(hp.x, 0.0, hp.z) / _scale
+	_fk(_tmp, hips)
+	var dy: float = 0.0
+	if clip.ground and not clip.upper:
+		dy = -_lowest_point()
+	dy += hp.y / _scale if not clip.upper else 0.0
+	var bone: String = clip.contact_bones[0]
+	var bi: int = AnimLibrary.bone_index(bone)
+	var off := Vector3(0.0, -0.05, -0.09)
+	var ball_off := Vector3(0.0, 0.04, -0.1)
+	if bone == "Head":
+		off = Vector3(0.0, 0.14, -0.08)
+		ball_off = Vector3(0.0, 0.02, -0.11)
+	elif bone == "Chest":
+		off = Vector3(0.0, 0.12, -0.14)
+		ball_off = Vector3(0.0, 0.0, -0.11)
+	elif bone.begins_with("Hand"):
+		off = Vector3(0.0, -0.09, -0.03)
+		ball_off = Vector3(0.0, 0.0, -0.11)
+	var p: Vector3 = _gp[bi] + _gq[bi] * off + Vector3(0.0, dy, 0.0)
+	return (p + ball_off / _scale) * _scale
+
+
 # ================================================================================================ util
 
 static func _foot_code(f: String, fallback: String) -> String:
@@ -913,7 +959,7 @@ func _set_prop(clip: AnimLibrary.Clip, params: Dictionary) -> void:
 		_prop = null
 	if clip == null or clip.prop_kind.is_empty() or avatar == null or not _ready_ok:
 		return
-	if clip.prop_kind == "ball" and not show_ball_prop:
+	if (clip.prop_kind.begins_with("ball") and not show_ball_prop) or not bool(params.get("prop", true)):
 		return
 	var key: String = clip.prop_kind + ":" + clip.prop_bone
 	var node: Node3D = _props.get(key, null)

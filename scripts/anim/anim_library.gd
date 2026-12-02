@@ -87,6 +87,7 @@ class Clip:
 	var blend_out: float = 0.2
 	var prop_bone: String = ""
 	var prop_kind: String = ""
+	var prop_release: bool = false          # some no 1º contato (bola solta/arremessada)
 	var category: String = ""
 	var loco_speed: float = 0.0             # dica de velocidade de locomoção (vitrine) p/ clips "upper"
 	var side: String = "R"                  # lado/pé autorado (R) ou espelhado (L)
@@ -298,6 +299,7 @@ static func _compile(n: String) -> Clip:
 	var prop: Dictionary = d.get("prop", {})
 	c.prop_bone = str(prop.get("bone", ""))
 	c.prop_kind = str(prop.get("kind", ""))
+	c.prop_release = bool(prop.get("release", false))
 	var base: Dictionary = BASE_POSES.get(str(d.get("base", "stand")), {})
 	var keys: Array = d.get("keys", [])
 	var used: Array[bool] = []
@@ -307,12 +309,12 @@ static func _compile(n: String) -> Clip:
 	var bq: Array = []
 	var be: Array = []
 	for i: int in BONE_COUNT:
-		bt.append(PackedFloat32Array())
+		bt.append([])
 		bq.append([])
-		be.append(PackedInt32Array())
+		be.append([])
 	for key: Array in keys:
 		var t: float = float(key[0])
-		var pose: Dictionary = key[1]
+		var pose: Dictionary = expand_pose(key[1])
 		var key_ease: int = int(EASE_NAMES.get(str(pose.get("_e", "smooth")), Ease.SMOOTH))
 		for bn: Variant in pose:
 			var bname: String = str(bn)
@@ -332,26 +334,26 @@ static func _compile(n: String) -> Clip:
 				push_warning("AnimLibrary: osso desconhecido '%s' no clip %s" % [bname, n])
 				continue
 			used[bi] = true
-			(bt[bi] as PackedFloat32Array).append(t)
+			(bt[bi] as Array).append(t)
 			(bq[bi] as Array).append(euler_quat(v))
-			(be[bi] as PackedInt32Array).append(e)
+			(be[bi] as Array).append(e)
 	for i: int in BONE_COUNT:
 		if not used[i]:
-			bt[i] = PackedFloat32Array([0.0])
+			bt[i] = [0.0]
 			bq[i] = [euler_quat(base.get(BONES[i], [0, 0, 0]))]
-			be[i] = PackedInt32Array([Ease.SMOOTH])
-		elif c.loop and (bt[i] as PackedFloat32Array)[-1] < c.duration - 0.0001:
+			be[i] = [Ease.SMOOTH]
+		elif c.loop and float((bt[i] as Array)[-1]) < c.duration - 0.0001:
 			# fecha o laço: a última chave volta ao valor da primeira
-			(bt[i] as PackedFloat32Array).append(c.duration)
+			(bt[i] as Array).append(c.duration)
 			(bq[i] as Array).append((bq[i] as Array)[0])
-			(be[i] as PackedInt32Array).append(Ease.SMOOTH)
+			(be[i] as Array).append(Ease.SMOOTH)
 		_fix_hemisphere(bq[i])
-		c.times.append(bt[i])
+		c.times.append(PackedFloat32Array(bt[i]))
 		var arr: Array[Quaternion] = []
 		for q: Quaternion in bq[i]:
 			arr.append(q)
 		c.rots.append(arr)
-		c.eases.append(be[i])
+		c.eases.append(PackedInt32Array(be[i]))
 	if c.loop and c.hips_t.size() > 0 and c.hips_t[-1] < c.duration - 0.0001:
 		c.hips_t.append(c.duration)
 		c.hips_p.append(c.hips_p[0])
@@ -363,6 +365,24 @@ static func _compile(n: String) -> Clip:
 		else:
 			c.mask[i] = 1.0
 	return c
+
+
+## Chave: Dictionary de ossos, ou nome de pose base ("stand"), ou {"_base": "stand", ...overrides}.
+static func expand_pose(v: Variant) -> Dictionary:
+	if v is String:
+		var d: Dictionary = (BASE_POSES.get(str(v), {}) as Dictionary).duplicate()
+		d["hips"] = [0, 0, 0]
+		return d
+	var src: Dictionary = v
+	if not src.has("_base"):
+		return src
+	var out: Dictionary = (BASE_POSES.get(str(src["_base"]), {}) as Dictionary).duplicate()
+	if not src.has("hips"):
+		out["hips"] = [0, 0, 0]
+	for k: Variant in src:
+		if str(k) != "_base":
+			out[k] = src[k]
+	return out
 
 
 static func _fix_hemisphere(arr: Array) -> void:
@@ -405,6 +425,7 @@ static func _mirror(src: Clip) -> Clip:
 	m.ball = Vector3(-src.ball.x, src.ball.y, src.ball.z) if src.ball != Vector3.INF else Vector3.INF
 	m.prop_bone = mirror_bone_name(src.prop_bone) if not src.prop_bone.is_empty() else ""
 	m.prop_kind = src.prop_kind
+	m.prop_release = src.prop_release
 	m.mask.resize(BONE_COUNT)
 	m.times.resize(BONE_COUNT)
 	m.rots.resize(BONE_COUNT)

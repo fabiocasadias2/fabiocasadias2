@@ -1,0 +1,97 @@
+extends SceneTree
+## Converte a saída do pipeline Python (tools/model_pipeline/_cache/player_lod*.bin/.json) em recursos do Godot:
+##   assets/models/player/body_lod{0,1,2}.res  (ArrayMesh com skin weights, blend shapes, UV, UV2, COLOR, CUSTOM0)
+## Uso: /opt/godot47 --headless --path . -s res://tools/model_pipeline/build_godot_meshes.gd
+
+const SRC := "res://tools/model_pipeline/_cache/player_lod%d"
+const DST := "res://assets/models/player/body_lod%d.res"
+
+
+func _init() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/models/player"))
+	var ok := true
+	for lod: int in 3:
+		if not _convert(lod):
+			ok = false
+	quit(0 if ok else 1)
+
+
+func _convert(lod: int) -> bool:
+	var base: String = SRC % lod
+	var meta_txt: String = FileAccess.get_file_as_string(base + ".json")
+	if meta_txt.is_empty():
+		push_error("pipeline: faltando %s.json (rode build_player.py)" % base)
+		return false
+	var meta: Dictionary = JSON.parse_string(meta_txt)
+	var blob: PackedByteArray = FileAccess.get_file_as_bytes(base + ".bin")
+	var chunks: Dictionary = {}
+	for e: Dictionary in meta["layout"]:
+		var off: int = int(e["offset"])
+		var cnt: int = int(e["count"])
+		var bytes: PackedByteArray = blob.slice(off, off + cnt * 4)
+		if bool(e.get("int", false)):
+			chunks[e["name"]] = bytes.to_int32_array()
+		else:
+			chunks[e["name"]] = bytes.to_float32_array()
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _v3(chunks["vertex"])
+	arrays[Mesh.ARRAY_NORMAL] = _v3(chunks["normal"])
+	arrays[Mesh.ARRAY_TEX_UV] = _v2(chunks["uv"])
+	arrays[Mesh.ARRAY_TEX_UV2] = _v2(chunks["uv2"])
+	arrays[Mesh.ARRAY_COLOR] = _col(chunks["color"])
+	arrays[Mesh.ARRAY_CUSTOM0] = chunks["custom0"] as PackedFloat32Array
+	var bf: PackedFloat32Array = chunks["bones"]
+	var bones := PackedInt32Array()
+	bones.resize(bf.size())
+	for i: int in bf.size():
+		bones[i] = int(bf[i])
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = chunks["weights"] as PackedFloat32Array
+	arrays[Mesh.ARRAY_INDEX] = chunks["index"] as PackedInt32Array
+	var mesh := ArrayMesh.new()
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	var shapes: Array = []
+	for nm: String in meta["shapes"]:
+		mesh.add_blend_shape(nm)
+		var sa: Array = []
+		sa.resize(Mesh.ARRAY_MAX)
+		sa[Mesh.ARRAY_VERTEX] = _v3(chunks["shape:%s:pos" % nm])
+		sa[Mesh.ARRAY_NORMAL] = _v3(chunks["shape:%s:nrm" % nm])
+		shapes.append(sa)
+	var flags: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, {}, flags)
+	mesh.resource_name = "player_body_lod%d" % lod
+	var rig: Dictionary = {}
+	for k: String in ["bones", "parents", "joints_young", "joints_adult", "head_top_young", "head_top_adult",
+			"skull_young", "skull_adult", "height_young", "height_adult", "ear_adult", "triangles", "vertex_count", "shapes"]:
+		rig[k] = meta[k]
+	mesh.set_meta("rig", rig)
+	var err: int = ResourceSaver.save(mesh, DST % lod, ResourceSaver.FLAG_COMPRESS)
+	print("body_lod%d: %d vértices, %d triângulos, %d blend shapes -> %s (%s)" % [lod, int(meta["vertex_count"]),
+		int(meta["triangles"]), shapes.size(), DST % lod, error_string(err)])
+	return err == OK
+
+
+func _v3(a: PackedFloat32Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(a.size() / 3)
+	for i: int in out.size():
+		out[i] = Vector3(a[i * 3], a[i * 3 + 1], a[i * 3 + 2])
+	return out
+
+
+func _v2(a: PackedFloat32Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(a.size() / 2)
+	for i: int in out.size():
+		out[i] = Vector2(a[i * 2], a[i * 2 + 1])
+	return out
+
+
+func _col(a: PackedFloat32Array) -> PackedColorArray:
+	var out := PackedColorArray()
+	out.resize(a.size() / 4)
+	for i: int in out.size():
+		out[i] = Color(a[i * 4], a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3])
+	return out

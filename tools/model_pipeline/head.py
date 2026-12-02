@@ -76,6 +76,16 @@ def youthify(Vh):
     return out
 
 
+HEAD_TILT = -0.10
+
+
+def tilt_head(V):
+    P = __import__("rig").ADULT_POSED_J
+    c, s = np.cos(HEAD_TILT), np.sin(HEAD_TILT)
+    Rx = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+    return (V - P["head"]) @ Rx.T + P["head"]
+
+
 def youth_to_adult(Vy):
     """Inverso de `youthify` (cabeça jovem -> cabeça adulta posada)."""
     s = 1.24
@@ -188,12 +198,16 @@ def assemble(young_V, young_F, adult_rest_V, adult_mesh, R_rest, log=print):
     remap = -np.ones(len(av), int); remap[used] = np.arange(len(used))
     Vh = av[used]; Fh = remap[Fh]
     Vh, hw = make_bald_adult(Vh, Fh)
-    Vh = taubin(Vh, Fh, Vh, iters=8)
+    Vh = taubin(Vh, Fh, Vh, iters=25)
     # reduz a cabeça (preservando a borda do pescoço)
     Vh, Fh = decimate_ml(Vh, Fh, 16000, preserve_boundary=True)
     log(f"  cabeça adulta: {len(Fh)} triângulos")
     # adulto em repouso: cabeça sem rotação, só translação até a junta do adulto em repouso
     P = __import__("rig").ADULT_POSED_J
+    # coordenadas do rosto ANTES da correção de inclinação (a pintura usa os marcos medidos)
+    face_h = Vh - fit.EAR_A
+    # o adulto do arquivo está com o queixo levantado: inclina a cabeça ~6° para baixo em torno da junta
+    Vh = tilt_head(Vh)
     Vh_rest = Vh + (R_rest["head"] - P["head"])
     Vh_young = youthify(Vh)
     # costura
@@ -214,7 +228,10 @@ def assemble(young_V, young_F, adult_rest_V, adult_mesh, R_rest, log=print):
     log(f"  malha densa: {len(F)} tri, estanque={m.is_watertight}, laços corpo={len(lb)} cabeça={len(lh)}")
     is_head = np.r_[np.zeros(nb, bool), np.ones(len(Vh), bool)]
     hair = np.r_[np.zeros(nb), hw_transfer(Vh, hw, Vh)]
-    return Vy, Va, F, is_head, hair
+    face = np.zeros((len(Vy), 3))
+    face[:nb] = np.array([0.0, -0.3, 0.0])
+    face[nb:] = face_h
+    return Vy, Va, F, is_head, hair, face
 
 
 def hw_transfer(Vsrc, wsrc, Vdst):

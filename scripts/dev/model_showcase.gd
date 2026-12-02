@@ -225,11 +225,11 @@ func _show(v: String) -> void:
 			_studio()
 			var app: Dictionary = base.duplicate()
 			app["hair_style"] = str(DevTools.args.get("hair", "undercut"))
-			_avatar(app, kit, Vector3(-0.17, 0, 0), 16.0, 0.08 * PI)
+			_avatar(app, kit, Vector3(-0.17, 0, 0), float(DevTools.args.get("age1", 16)), 0.08 * PI)
 			var app2: Dictionary = base.duplicate()
 			app2["hair_style"] = str(DevTools.args.get("hair2", "topete"))
 			app2["beard"] = "barba_curta"
-			_avatar(app2, kit, Vector3(0.17, 0, 0), 26.0, -0.08 * PI)
+			_avatar(app2, kit, Vector3(0.17, 0, 0), float(DevTools.args.get("age2", 26)), -0.08 * PI)
 			_look(Vector3(0, 1.72, -1.1), Vector3(0, 1.64, 0), 30)
 		"bola_gol":
 			_studio()

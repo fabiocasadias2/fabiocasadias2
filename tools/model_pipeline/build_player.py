@@ -146,18 +146,14 @@ def build():
     log("ajustando o adulto sobre a topologia jovem")
     ad, R, _ = fit.fit_adult(v, f, N, idx, w, np.zeros(len(v)), am, log=log)
     log("cabeça do adulto + costura no pescoço")
-    Vy, Va, F, is_head, hairw = head.assemble(v, f, ad, am, R, log=log)
+    Vy, Va, F, is_head, hairw, face = head.assemble(v, f, ad, am, R, log=log)
     # coordenadas do rosto (relativas à orelha do adulto, escala do adulto): só a cabeça
-    face = np.zeros((len(Vy), 3))
-    hm = is_head
-    face[hm] = head.youth_to_adult(Vy[hm]) - fit.EAR_A
-    face[~hm] = np.c_[np.zeros((~hm).sum()), np.full((~hm).sum(), -0.3), np.zeros((~hm).sum())]
     # crânios (para os cabelos): ajusta elipsoides ao couro cabeludo
     # crânio do adulto em repouso = elipsoide da "careca" + translação da cabeça; jovem = youthify dele
     P = rig.ADULT_POSED_J
-    ca = SKULL_ADULT_POSED["center"] + (R["head"] - P["head"])
+    ca = head.tilt_head(SKULL_ADULT_POSED["center"][None])[0] + (R["head"] - P["head"])
     ra = SKULL_ADULT_POSED["radii"].copy()
-    cpos = SKULL_ADULT_POSED["center"]
+    cpos = head.tilt_head(SKULL_ADULT_POSED["center"][None])[0]
     cy = head.youthify(cpos[None])[0]
     ry = np.array([(head.youthify((cpos + np.eye(3)[k] * ra[k])[None])[0] - head.youthify((cpos - np.eye(3)[k] * ra[k])[None])[0])[k] / 2 for k in range(3)])
     log(f"  crânio jovem c={cy.round(3)} r={ry.round(3)} | adulto c={ca.round(3)} r={ra.round(3)}")
@@ -243,7 +239,7 @@ def export_lod(lod, Vy, F, Va, is_head, hairw, face, JY, JA, meta_common):
     front = smoothstep(0.05, -0.03, face[:, 2]) * (is_head > 0.5)
     ao = ambient_occlusion(Vy, F, Ny) if lod < 2 else np.ones(n)
     # corrige AO do adulto/jovem: usa o mesmo
-    scalp = rig.laplacian_smooth(np.clip(hairw, 0, 1), rig.adjacency(n, F), iters=3, lam=0.5)
+    scalp = rig.laplacian_smooth(np.clip(hairw, 0, 1), rig.adjacency(n, F), iters=8, lam=0.5)
     # UV = posição de repouso do jovem (padrões da camisa); UV2 = rosto (m, relativo à orelha do adulto)
     uv = np.c_[Vy[:, 0], Vy[:, 1]]
     uv2 = np.c_[face[:, 0], face[:, 1]]

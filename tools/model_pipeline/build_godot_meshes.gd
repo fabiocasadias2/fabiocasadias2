@@ -56,14 +56,13 @@ func _convert(lod: int) -> bool:
 		mesh.add_blend_shape(nm)
 		var sa: Array = []
 		sa.resize(Mesh.ARRAY_MAX)
-		# Godot (BLEND_SHAPE_MODE_RELATIVE) soma DELTAS: base + peso * delta
+		# Godot (BLEND_SHAPE_MODE_RELATIVE): POSIÇÕES em delta (base + peso * delta); NORMAIS absolutas
+		# (unitárias — o formato comprimido de normal só aceita vetores unitários; conferido nas capturas)
 		var pv: PackedVector3Array = _v3(chunks["shape:%s:pos" % nm])
 		var pn: PackedVector3Array = _v3(chunks["shape:%s:nrm" % nm])
 		var bv: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var bn: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		for i: int in pv.size():
 			pv[i] -= bv[i]
-			pn[i] -= bn[i]
 		sa[Mesh.ARRAY_VERTEX] = pv
 		sa[Mesh.ARRAY_NORMAL] = pn
 		shapes.append(sa)

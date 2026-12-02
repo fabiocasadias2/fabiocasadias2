@@ -1,0 +1,9 @@
+# Godot 4 — cache/importação local (os arquivos *.import DEVEM ir para o git)
+.godot/
+# Credenciais de exportação (nunca versionar)
+export_credentials.cfg
+.export_credentials*
+*.keystore.cfg
+# Temporários
+*.tmp
+*.TMP

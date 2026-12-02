@@ -1,0 +1,46 @@
+[
+ {
+  "id": "BRA_1",
+  "country_id": "BRA",
+  "name": "Campeonato Brasileiro Série A",
+  "tier": 1,
+  "teams": [
+   "BRA_RNC",
+   "BRA_AVP",
+   "BRA_TRG",
+   "BRA_ALM"
+  ],
+  "format": {
+   "type": "round_robin",
+   "legs": 2
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  }
+ },
+ {
+  "id": "ARG_1",
+  "country_id": "ARG",
+  "name": "Liga Profissional Argentina",
+  "tier": 1,
+  "teams": [
+   "ARG_MIL",
+   "ARG_AZO",
+   "ARG_ROJ",
+   "ARG_CIC"
+  ],
+  "format": {
+   "type": "round_robin",
+   "legs": 2
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  }
+ }
+]

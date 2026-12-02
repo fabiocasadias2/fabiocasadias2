@@ -1,0 +1,178 @@
+[
+ {
+  "id": "BRA_RNC",
+  "name": "Rubro-Negro Carioca",
+  "short": "RNC",
+  "country_id": "BRA",
+  "league_id": "BRA_1",
+  "colors": {
+   "primary": "#c8102e",
+   "secondary": "#111111",
+   "accent": "#ffffff"
+  },
+  "kit_pattern": "listras_horizontais",
+  "rating": 80,
+  "prestige": 5,
+  "stadium": {
+   "name": "Estádio do Maracanã Genérico",
+   "capacity": 78000,
+   "type": "estadio_classico"
+  },
+  "budget": 80000000,
+  "youth_rating": 60
+ },
+ {
+  "id": "BRA_AVP",
+  "name": "Alviverde Paulista",
+  "short": "AVP",
+  "country_id": "BRA",
+  "league_id": "BRA_1",
+  "colors": {
+   "primary": "#006437",
+   "secondary": "#ffffff",
+   "accent": "#c9a227"
+  },
+  "kit_pattern": "liso",
+  "rating": 81,
+  "prestige": 5,
+  "stadium": {
+   "name": "Arena Alviverde",
+   "capacity": 43000,
+   "type": "arena_moderna"
+  },
+  "budget": 81000000,
+  "youth_rating": 60
+ },
+ {
+  "id": "BRA_TRG",
+  "name": "Tricolor Gaúcho",
+  "short": "TRG",
+  "country_id": "BRA",
+  "league_id": "BRA_1",
+  "colors": {
+   "primary": "#0d80bf",
+   "secondary": "#000000",
+   "accent": "#ffffff"
+  },
+  "kit_pattern": "listras_verticais",
+  "rating": 76,
+  "prestige": 4,
+  "stadium": {
+   "name": "Arena do Sul",
+   "capacity": 55000,
+   "type": "arena_moderna"
+  },
+  "budget": 76000000,
+  "youth_rating": 60
+ },
+ {
+  "id": "BRA_ALM",
+  "name": "Alvinegro Mineiro",
+  "short": "ALM",
+  "country_id": "BRA",
+  "league_id": "BRA_1",
+  "colors": {
+   "primary": "#111111",
+   "secondary": "#ffffff",
+   "accent": "#c9a227"
+  },
+  "kit_pattern": "listras_verticais",
+  "rating": 77,
+  "prestige": 4,
+  "stadium": {
+   "name": "Estádio das Gerais",
+   "capacity": 46000,
+   "type": "estadio_classico"
+  },
+  "budget": 77000000,
+  "youth_rating": 60
+ },
+ {
+  "id": "ARG_MIL",
+  "name": "Millonarios del Plata",
+  "short": "MDP",
+  "country_id": "ARG",
+  "league_id": "ARG_1",
+  "colors": {
+   "primary": "#ffffff",
+   "secondary": "#d50032",
+   "accent": "#111111"
+  },
+  "kit_pattern": "faixa_diagonal",
+  "rating": 80,
+  "prestige": 5,
+  "stadium": {
+   "name": "Estádio Monumental Genérico",
+   "capacity": 84000,
+   "type": "estadio_classico"
+  },
+  "budget": 80000000,
+  "youth_rating": 60
+ },
+ {
+  "id": "ARG_AZO",
+  "name": "Azul y Oro Porteño",
+  "short": "AYO",
+  "country_id": "ARG",
+  "league_id": "ARG_1",
+  "colors": {
+   "primary": "#003a70",
+   "secondary": "#f2c300",
+   "accent": "#ffffff"
+  },
+  "kit_pattern": "aros",
+  "rating": 80,
+  "prestige": 5,
+  "stadium": {
+   "name": "La Caixa Genérica",
+   "capacity": 54000,
+   "type": "estadio_classico"
+  },
+  "budget": 80000000,
+  "youth_rating": 60
+ },
+ {
+  "id": "ARG_ROJ",
+  "name": "Rojo de Avellaneda",
+  "short": "RAV",
+  "country_id": "ARG",
+  "league_id": "ARG_1",
+  "colors": {
+   "primary": "#d50032",
+   "secondary": "#ffffff",
+   "accent": "#111111"
+  },
+  "kit_pattern": "liso",
+  "rating": 75,
+  "prestige": 4,
+  "stadium": {
+   "name": "Estádio Vermelho",
+   "capacity": 42000,
+   "type": "estadio_pequeno"
+  },
+  "budget": 75000000,
+  "youth_rating": 60
+ },
+ {
+  "id": "ARG_CIC",
+  "name": "Ciclón de Boedo",
+  "short": "CDB",
+  "country_id": "ARG",
+  "league_id": "ARG_1",
+  "colors": {
+   "primary": "#002f6c",
+   "secondary": "#c8102e",
+   "accent": "#ffffff"
+  },
+  "kit_pattern": "listras_verticais",
+  "rating": 73,
+  "prestige": 3,
+  "stadium": {
+   "name": "Nuevo Gasómetro Genérico",
+   "capacity": 47000,
+   "type": "estadio_pequeno"
+  },
+  "budget": 73000000,
+  "youth_rating": 60
+ }
+]

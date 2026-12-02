@@ -1,0 +1,28 @@
+[
+ {
+  "id": "BRA",
+  "name": "Brasil",
+  "adjective": "brasileiro",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#009c3b",
+   "#ffdf00",
+   "#002776"
+  ],
+  "name_pool": "pt_br",
+  "national_team_rating": 85
+ },
+ {
+  "id": "ARG",
+  "name": "Argentina",
+  "adjective": "argentino",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#74acdf",
+   "#ffffff",
+   "#f6b40e"
+  ],
+  "name_pool": "es_ar",
+  "national_team_rating": 86
+ }
+]

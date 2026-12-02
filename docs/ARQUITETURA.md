@@ -75,9 +75,12 @@ builds/                     # builds de teste (APK etc.) — gerados pelo agente
 | `SceneRouter`  | scripts/autoload/scene_router.gd          | Core        |
 | `InputHub`     | scripts/autoload/input_hub.gd             | Core (HUD mobile alimenta) |
 | `AudioManager` | scripts/autoload/audio_manager.gd         | Core cria esqueleto, Áudio completa |
+| `DevTools`     | scripts/autoload/dev_tools.gd             | Core (capturas/testes; inativo sem argumentos) |
 
 ### Settings (persistido em `user://settings.cfg`)
-Sinal `changed(section: String, key: String)`. API: `get_value(section, key)`, `set_value(section, key, value)`, `save()`, `apply_graphics()`.
+Sinal `changed(section: String, key: String)`. API: `get_value(section, key)`, `set_value(section, key, value)`, `save()`, `apply_graphics()`,
+`configure_light(dir_light)`, `configure_environment(env)`. Cada seção também é um Dictionary público
+(`Settings.camera.fov`); **a seção `match` fica em `Settings.match_settings`** (`match` é palavra reservada do GDScript).
 Seções/chaves mínimas:
 - `graphics`: `preset` ("baixo","medio","alto","ultra","personalizado"), `render_scale` (0.5–1.0),
   `shadows` (0–2), `msaa` (0/2/4), `fxaa` bool, `crowd_density` (0.0–1.0), `grass_detail` (0–2),
@@ -86,7 +89,8 @@ Seções/chaves mínimas:
   `fov` (60–110), `anti_nausea` bool, `head_bob` (0–1), `sensitivity` (0.1–3), `invert_y` bool,
   `vignette_on_sprint` bool, `horizon_lock` bool, `smoothing` (0–1), `height_offset`, `distance`.
 - `controls`: `scheme` ("auto","toque","controle","teclado"), `hud_opacity`, `hud_scale`,
-  `joystick_side` ("esquerda","direita"), `vibration` bool, `auto_switch` bool, `assisted_pass` bool, `assisted_shot` bool.
+  `joystick_side` ("esquerda","direita"), `vibration` bool, `auto_switch` bool, `assisted_pass` bool, `assisted_shot` bool,
+  `deadzone` (0.2), `charge_time` (s para carga total do chute/passe, 1.0).
 - `audio`: `master`, `music`, `sfx`, `crowd`, `commentary` (0–1).
 - `match`: `half_minutes` (1–45, padrão 5), `extra_time` bool, `extra_half_minutes` (padrão 2.5 — a
   prorrogação dura metade do tempo regulamentar: ex. partida 10 min (5+5) → prorrogação 5 min (2.5+2.5)),
@@ -108,12 +112,14 @@ Seções/chaves mínimas:
 
 ### SceneRouter
 `goto(path: String, payload := {})` com fade preto e tela de carregamento (ResourceLoader threaded).
-`payload` acessível via `SceneRouter.payload`.
+`payload` acessível via `SceneRouter.payload`. `scene_exists(path)`, `quit_game()` (use em vez de `get_tree().quit()`).
+**Nunca** troque de cena com `get_tree().change_scene_*` direto (o smoke test bloqueia a navegação pelo SceneRouter).
 
 ### InputHub (entrada unificada — TODA a jogabilidade lê daqui, nunca direto de Input)
 Propriedades lidas a cada frame:
 - `move: Vector2` (eixo analógico, -1..1, x=direita, y=frente)
-- `look: Vector2` (delta de câmera por frame, já com sensibilidade)
+- `look: Vector2` (delta de câmera por frame em **radianos**, já com sensibilidade/inverter-Y; x>0 = direita, y>0 = cima)
+- `set_mouse_look(bool)` — a partida pede captura do mouse (só acontece no esquema teclado).
 - Ações (bool "pressionado agora" via `is_pressed(a)`, "acabou de apertar" `just_pressed(a)`,
   "soltou" `just_released(a)`, força de carga `charge(a) -> float 0..1`):
   `sprint`, `pass`, `through_pass`, `lob_pass` (cruzamento), `shoot`, `skill` (drible),

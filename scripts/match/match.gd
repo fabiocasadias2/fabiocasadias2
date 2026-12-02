@@ -73,6 +73,8 @@ var last_shot: Dictionary = {}
 var halves_swapped: bool = false
 
 var _entrance_t: float = 0.0
+## Duração mínima da entrada (s de simulação): o CameraRig estende para caber a cinemática de escalações (Agente 6).
+var entrance_min_time: float = 7.0
 var _entrance_skip: bool = false
 var _celebration: Dictionary = {}
 var _pending_pass: Dictionary = {}
@@ -1689,7 +1691,7 @@ func _place_for_entrance() -> void:
 func entrance_done() -> bool:
 	if _entrance_skip:
 		return true
-	return _entrance_t > 7.0
+	return _entrance_t > maxf(7.0, entrance_min_time)
 
 
 func skip_entrance() -> void:

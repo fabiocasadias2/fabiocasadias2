@@ -63,10 +63,13 @@ const SKILL_GESTURE_NAMES: Dictionary = {
 	"finta_corpo": "Finta de corpo", "puxada": "Puxada",
 }
 
-const CAMERA_MODES: Array[String] = ["primeira_pessoa", "terceira_pessoa", "tv", "atras_do_jogador", "aerea", "dinamica"]
+## Modos de câmera selecionáveis (Agente 6 acrescentou "treinador" e "espectador"; ver CameraRig).
+const CAMERA_MODES: Array[String] = ["primeira_pessoa", "terceira_pessoa", "tv", "atras_do_jogador", "aerea", "dinamica",
+	"treinador", "espectador"]
 const CAMERA_MODE_NAMES: Dictionary = {
 	"primeira_pessoa": "Primeira pessoa", "terceira_pessoa": "Terceira pessoa", "tv": "Transmissão (TV)",
-	"atras_do_jogador": "Atrás do jogador", "aerea": "Aérea", "dinamica": "Dinâmica",
+	"atras_do_jogador": "Atrás do jogador", "aerea": "Alta / tática", "dinamica": "Dinâmica",
+	"treinador": "Visão do treinador", "espectador": "Espectador (automática)",
 }
 
 const DIFFICULTIES: Array[String] = ["amador", "semi", "profissional", "classe_mundial", "lenda"]

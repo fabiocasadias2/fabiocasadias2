@@ -84,6 +84,11 @@ func defaults(mobile: bool = is_mobile) -> Dictionary:
 			"mode": "primeira_pessoa", "fov": 80.0, "anti_nausea": true, "head_bob": 0.3,
 			"sensitivity": 1.0, "invert_y": false, "vignette_on_sprint": true, "horizon_lock": true,
 			"smoothing": 0.5, "height_offset": 0.0, "distance": 6.0,
+			# Agente 6 (câmera): sensibilidade por eixo (multiplica `sensitivity`), assistência de olhar para a bola
+			# (jogador de linha / goleiro), vinheta (intensidade), ponto central, limite de giro (graus/s, anti-enjoo)
+			# e duração das transições (s).
+			"sensitivity_x": 1.0, "sensitivity_y": 1.0, "ball_assist": 0.5, "gk_assist": 0.8, "vignette": 0.6,
+			"center_dot": false, "max_turn_speed": 200.0, "transition_time": 0.6,
 		},
 		"controls": {
 			"scheme": "auto", "hud_opacity": 0.7, "hud_scale": 1.0, "joystick_side": "esquerda",

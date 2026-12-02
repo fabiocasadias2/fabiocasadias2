@@ -300,6 +300,9 @@ func _update_axes(delta: float) -> void:
 	else:
 		l += stick * STICK_SPEED * delta
 	l *= sens
+	# sensibilidade por eixo (Agente 6: Settings camera/sensitivity_x, sensitivity_y)
+	l.x *= clampf(float(Settings.get_value("camera", "sensitivity_x", 1.0)), 0.1, 3.0)
+	l.y *= clampf(float(Settings.get_value("camera", "sensitivity_y", 1.0)), 0.1, 3.0)
 	if bool(Settings.get_value("camera", "invert_y", false)):
 		l.y = -l.y
 	look = l

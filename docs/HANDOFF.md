@@ -350,3 +350,82 @@ Ordem planejada dos agentes (um por vez):
 - Limitações conhecidas: rosto é pintado em shader (olhos/sobrancelhas/boca/barba), sem animação facial; cabelos são
   cascas low-poly (sem física); a cabeça jovem deriva do rosto do adulto (o rosto esculpido do modelo jovem era muito
   estilizado/raivoso e não ficava bom sem textura).
+
+## [4] Agente Animador — 2026-12-02
+### Entregue
+- `scripts/anim/player_animator.gd` (`PlayerAnimator`): animação procedural em 3 camadas, sem alocação por frame.
+  1. **Locomoção paramétrica**: tabelas por velocidade (cadência, fração de apoio, altura do passo, queda do quadril,
+     inclinação, balanço/cotovelo dos braços, rotação da pelve). Os pés seguem uma **trajetória plantada** no chão
+     resolvida por **IK analítica de 2 ossos** (joelho sempre à frente); comprimento do apoio = v × apoio × ciclo, então o
+     pé de apoio não desliza (medido: pior caso 7–8 % da velocidade, incluindo toque/saída). Calcanhar sobe girando na
+     base dos dedos; quadril abaixa sozinho quando um pé sairia do alcance. Funciona em qualquer direção (de costas,
+     lateral com passo cruzado pela frente), inclinação nas curvas (giro do corpo + da velocidade), frenagem/arrancada
+     (tronco para trás/frente pela aceleração), respiração e troca de peso parado, condução (passos curtos, cabeça baixa,
+     pé preferido estica e emite `dribble_touch`), `jockey`.
+  2. **Ações**: 75 clips (keyframes por osso em Euler graus → Quaternion, interpolação cúbica com easing por chave),
+     corpo inteiro ou só membros superiores (mesclados com a locomoção), mistura de entrada/saída e crossfade
+     entre ações, espelhamento automático para o pé esquerdo, **ajuste ao chão** (o ponto mais baixo do corpo é preso
+     ao chão: ajoelhar, deitar, sentar sem chutar alturas), "ar" por chave (pulos), root motion, objetos na mão
+     (cartão, apito, contrato, camisa, bola só na vitrine), **IK de contato** (params.ball_local → o pé é puxado até a
+     bola na janela do contato), força (power), direção (gira tronco/quadril).
+  3. **Olhar**: cabeça/pescoço (e peito acima de ~57°) para um ponto do mundo, suavizado.
+- `scripts/anim/anim_library.gd` (`AnimLibrary`: formato, compilação, espelho, aliases, poses base) + dados em
+  `clips_player.gd`, `clips_keeper.gd`, `clips_skills.gd`, `clips_celebrations.gd`, `clips_npc.gd`; `anim_props.gd`.
+- `scenes/dev/anim_showcase.tscn` (+ `scripts/dev/anim_showcase.gd`): grade por categoria (`--cat=jogador|goleiro|drible|
+  comemoracao|arbitro|banco|tecnico|outros|locomocao`, ←/→), uma animação em laço (`--anim=nome`, nomes de locomoção:
+  idle, walk, trot, run, sprint, backpedal, strafe, dribble, dribble_sprint, jockey, curve, brake), **tira de quadros**
+  (`--strip=nome --frames=8 --view=side|front|34 [--from --to --spacing --root]`).
+- `tests/test_anim.gd` (1.110 asserções): todas as ações existem (ida e espelho), duração > 0, nº de `contact` = nº de
+  contatos do clip, `finished` 1×, `contact_time` respeitado (±1 frame), sem NaN/quaternion não normalizado,
+  limites articulares (joelho só dobra para trás, cotovelo só para frente, pescoço/punho/tornozelo < 95°) em todas as
+  ações e na locomoção, deslize do pé, IK aproxima o pé da bola, aliases/acentos, olhar, LOD, NPCs, custo.
+- Capturas: `docs/capturas/animacoes/*.jpg` (corrida, sprint, andar, de costas, lateral, condução, chute, chute forte,
+  bicicleta, lateral, queda, levantar, carrinho, mergulho e salto do goleiro, 4 dribles, 4 comemorações, cartão do
+  árbitro, e `tempo_real_chute.jpg` feita com `--shot-frames`).
+
+### Como o motor usa
+```gdscript
+anim = PlayerAnimator.new(); footballer.add_child(anim); anim.setup(avatar)
+anim.set_preferred_foot(data.preferred_foot)            # "D"/"E"
+anim.extract_root_motion = true                        # o CharacterBody se move com consume_root_motion()
+# todo frame:
+anim.set_locomotion(avatar.global_basis.inverse() * velocity, sprinting, has_ball)
+anim.set_detail_for_distance(dist_camera)              # ou set_update_rate(hz)
+anim.look_at_target(ball.global_position)
+velocity += anim.consume_root_motion() / delta          # (ou aplique como deslocamento)
+# chute sincronizado com a bola:
+var p := {"foot": "D", "power": carga, "direction": alvo_local, "contact_time": t_ate_bola, "ball_local": bola_local}
+anim.play("shoot", p)                                  # p.duration, p.contact_times voltam preenchidos
+anim.contact.connect(_aplicar_impulso_na_bola)          # emitido exatamente no toque (multi-toque: contact_at(i, osso))
+```
+- **Sincronização do contato**: cada clip com bola tem `contacts` (s, tempo do clip). Se `params.contact_time` vier, a fase
+  até o 1º contato é reescalada (0,35×–3×) para o toque acontecer nesse instante; o resto segue `params.speed`. O motor
+  pode também consultar `PlayerAnimator.action_contacts(nome)` / `action_duration(nome)` sem tocar, e
+  `expected_ball_position(AnimLibrary.get_clip(nome, pe))` (onde a bola deve estar no toque, espaço local).
+- **Dribles**: todos com 1–2 contatos (`contact_at(i, "FootR"/"FootL")`) e deslocamento em root motion; o motor move a
+  bola em cada contato (ex.: elástico = fora em 0,28 s, dentro em 0,46 s; roleta gira 360°).
+- **Goleiro**: `gk_dive_left/right/low` terminam deitados (pose mantida, `finished` emitido) — chame `gk_get_up` (ou
+  qualquer ação; correr > 1,3 m/s solta sozinho). `params.height` (−1..1) sobe/abaixa braços e voo. `gk_hold_ball` (só
+  braços) para andar com a bola. `fall` termina de bruços → `get_up`; `bicycle` termina de costas → `get_up_back`.
+- **Comemorações "upper"** (corrida_bracos_abertos, aviaozinho, mao_no_ouvido, beijo_no_escudo, silencio, coracao,
+  apontar_ceu): continue chamando `set_locomotion` (correndo/andando); as demais são corpo inteiro. Laços (gk_ready,
+  dancinha, robo, aviaozinho, bench_sit, applaud, coach_gesture...) repetem até `stop()` ou `params.loops`.
+- **Árbitro/técnico/olheiro/criança**: mesmos personagens do `CharacterFactory`; `ref_card` com `{"color": "vermelho"}`;
+  `hold_shirt` (camisa presa ao peito, `{"color": "#hex do time"}`; `{"prop": false}` esconde o objeto).
+
+### Custos medidos (tests/test_anim.gd, headless, CPU do animador)
+- 22 jogadores + árbitro com locomoção variada e ações: **≈ 1,4–1,8 ms/frame** com tudo completo; **≈ 0,8–1,0 ms** com
+  LOD misto (detalhe 1 = 30 Hz sem IK de contato; detalhe 2 = 12 Hz, sem olhar/inclinação). Contatos/fim continuam
+  exatos mesmo pulando frames (eventos avançam todo frame; só a pose é recalculada na taxa do LOD, escalonada por
+  instância). O skinning é do motor (GPU).
+
+### Pendências / avisos
+- **Modelo refeito depois**: o animador depende só do contrato do rig (nomes dos 19 ossos, base identidade, pose A,
+  `+X dir/+Y cima/−Z frente`), de `avatar.skeleton`, do sinal `avatar.rebuilt` e de `get_pivot` (objetos). Os ossos são
+  achados por NOME e a escala é lida do esqueleto; alturas, comprimentos de perna e o chão vêm dos repousos do
+  Skeleton3D a cada mudança — não há posições absolutas nos clips. Se as proporções mudarem muito, revise só as poses
+  de mãos à frente do corpo (coração, aplauso, segurar camisa/bola), que foram resolvidas numericamente para o rig atual.
+- Escreve direto em `skeleton.set_bone_pose_rotation/position` (equivalente a `set_bone_rotation`/`set_hips_offset` do
+  PlayerAvatar, sem a alocação de `joints()` por frame). Nenhuma mudança foi feita no PlayerAvatar.
+- Sem animação facial/dedos (o rig não tem). Passo lateral rápido cruza as pernas pela frente (passo cruzado).
+- Torcida: via shader do CrowdBuilder (não usa este animador).

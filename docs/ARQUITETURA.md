@@ -282,19 +282,33 @@ Nó raiz `Match` (script `scripts/match/match.gd`) cria em `_ready()`:
 
 ---------------------------------------------------------------------------------------------------
 ## 6. Animação (agente Animador) — contrato
-`scripts/anim/player_animator.gd` → `class_name PlayerAnimator extends Node`
-- `func setup(avatar: PlayerAvatar) -> void`
-- `func set_locomotion(velocity_local: Vector3, sprinting: bool, has_ball: bool) -> void` (idle, andar, correr, sprint, de costas, lateral, conduzir bola)
-- `func play(action: String, params := {}) -> float` (retorna duração; o motor usa para sincronizar o contato com a bola via `params.contact_time` / sinal `contact`).
-  Ações: pass, long_pass, through_pass, cross, shoot, shoot_power, chip, volley, bicycle, header, header_jump, chest_control,
-  first_touch, tackle, slide_tackle, shoulder_charge, fall, get_up, throw_in, gk_ready, gk_dive_left/right/high/low, gk_catch,
-  gk_punch, gk_throw, gk_kick, gk_set, celebrate_<nome> (≥ 10: corrida_braços_abertos, joelhada, dancinha, aviãozinho,
-  mão_no_ouvido, beijo_no_escudo, salto_soco, cambalhota, silencio, coração, ajoelhado_rezando, robo), dribles (pedalada,
-  elastico, chapeu, caneta, roleta, corte, arrancada, lambreta, finta_corpo, puxada), apito (árbitro), cartão, comemorar banco,
-  lamentar, aplaudir, criança chutando, técnico apontando/apertar mão.
-- Sinais: `contact()` (momento do toque na bola), `finished(action)`.
-- Implementação procedural (curvas/keyframes em código, blending, IK simples de pé para bola). Deve ser barato (só jogadores visíveis/LOD perto animam a 100%).
+`scripts/anim/player_animator.gd` → `class_name PlayerAnimator extends Node` (um por PlayerAvatar; detalhes em HANDOFF [4])
+- `func setup(avatar: PlayerAvatar) -> void` — depende SÓ do contrato do rig (Skeleton3D com os 19 ossos de nome fixo,
+  base de repouso identidade, pose A); ossos resolvidos por nome, reage a `avatar.rebuilt` (troca de LOD/modelo).
+- `func set_locomotion(velocity_local: Vector3, sprinting: bool, has_ball: bool) -> void` — velocidade no espaço LOCAL do
+  avatar (m/s, −Z = frente), todo frame. Parado/respiração, andar, trote, corrida, sprint, de costas, lateral (passo cruzado),
+  conduzindo bola (sinal `dribble_touch(foot)`), inclinação em curva, frenagem. `jockey = true` = postura de marcação.
+- `func play(action: String, params := {}) -> float` (duração em s). Ações: pass, long_pass, through_pass, cross, shoot,
+  shoot_power, chip, volley, bicycle, header, header_jump, chest_control, first_touch, tackle, slide_tackle, shoulder_charge,
+  fall, get_up, get_up_back, throw_in; gk_ready, gk_dive_left/right/high/low, gk_catch, gk_hold_ball, gk_punch, gk_throw,
+  gk_kick, gk_set, gk_save_low, gk_step_side, gk_get_up; celebrate_<nome> (14: corrida_bracos_abertos, joelhada, dancinha,
+  aviaozinho, mao_no_ouvido, beijo_no_escudo, salto_soco, cambalhota, silencio, coracao, ajoelhado_rezando, robo,
+  apontar_ceu, punho_cerrado); dribles pedalada, elastico, chapeu, caneta, roleta, corte, arrancada, lambreta, finta_corpo,
+  puxada; ref_whistle, ref_card, ref_advantage, ref_corner, ref_penalty, ref_free_kick; bench_sit, bench_celebrate,
+  bench_lament, applaud; coach_point, coach_gesture, handshake, hold_shirt; kid_kick, kid_celebrate, scout_contract.
+  Aceita "skill:<drible>", "celebrate:<nome>" (com acentos) e aliases em PT.
+  `params`: foot ("D"/"E"), side, contact_time (s até o 1º toque — a preparação é acelerada/freada para bater nesse
+  instante), speed, power 0..1, direction (Vector3 local), ball_local (IK do pé), height (goleiro), loops, color (cartão).
+  Devolve em params: `duration`, `contact_times`.
+- Sinais: `contact()` e `contact_at(index, bone)` (cada toque na bola), `finished(action)`, `action_started(action)`,
+  `dribble_touch(foot)`.
+- Outros: `look_at_target(world_pos)`/`clear_look()`, `stop(blend)`, `is_playing()`, `current_action()`,
+  `expected_ball_position(clip)`, `extract_root_motion` + `consume_root_motion()` (deslocamento de mergulho/carrinho para o
+  motor mover o corpo), `set_update_rate(hz)`, `set_detail(0..2)`, `set_detail_for_distance(m)`, `manual_update` + `advance(dt)`.
+- Dados das animações em `scripts/anim/anim_library.gd` (`AnimLibrary`) + `clips_*.gd`; objetos de mão em `anim_props.gd`.
+- Custo medido: 23 personagens ≈ 1,5 ms/frame de CPU (headless), ≈ 0,9 ms com LOD misto; sem alocação por frame.
 
+---------------------------------------------------------------------------------------------------
 ## 7. Câmera (agente Câmera) — contrato
 `scripts/camera/camera_rig.gd` → `class_name CameraRig extends Node3D`
 - Modos: primeira_pessoa (cabeça do jogador controlado; para goleiro também), terceira_pessoa, atras_do_jogador,

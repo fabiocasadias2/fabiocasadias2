@@ -7,18 +7,924 @@
   "teams": [
    "BRA_RNC",
    "BRA_AVP",
+   "BRA_ALP",
+   "BRA_TPA",
+   "BRA_PXE",
+   "BRA_TRB",
+   "BRA_MIR",
+   "BRA_TRC",
+   "BRA_ALC",
+   "BRA_CRZ",
+   "BRA_RAP",
+   "BRA_GAL",
    "BRA_TRG",
-   "BRA_ALM"
+   "BRA_COL",
+   "BRA_ESQ",
+   "BRA_RNB",
+   "BRA_PIC",
+   "BRA_VOZ",
+   "BRA_JUV",
+   "BRA_LIL"
   ],
+  "calendar": "anual",
   "format": {
    "type": "round_robin",
-   "legs": 2
+   "legs": 2,
+   "window": [
+    14,
+    49
+   ],
+   "limit": [
+    12,
+    51
+   ]
+  },
+  "promotion": 0,
+  "relegation": 4,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "wins",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "prestige": 4,
+  "wealth": 3.5,
+  "wage_factor": 0.6,
+  "foreign_share": 0.12,
+  "foreign_pool": {
+   "ARG": 3,
+   "URU": 3,
+   "COL": 3,
+   "ECU": 2,
+   "PAR": 2,
+   "CHI": 1,
+   "VEN": 1,
+   "PER": 1,
+   "POR": 1
+  }
+ },
+ {
+  "id": "BRA_2",
+  "country_id": "BRA",
+  "name": "Campeonato Brasileiro Série B",
+  "tier": 2,
+  "teams": [
+   "BRA_CXA",
+   "BRA_FUR",
+   "BRA_CHP",
+   "BRA_LEA",
+   "BRA_PAO",
+   "BRA_TIG",
+   "BRA_ESM",
+   "BRA_DRA",
+   "BRA_TIV",
+   "BRA_GLA",
+   "BRA_AVA",
+   "BRA_DOU",
+   "BRA_FAN",
+   "BRA_TIC",
+   "BRA_COE",
+   "BRA_PAN",
+   "BRA_FER",
+   "BRA_ONC",
+   "BRA_VOL",
+   "BRA_MAC"
+  ],
+  "calendar": "anual",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    14,
+    47
+   ],
+   "limit": [
+    12,
+    50
+   ]
+  },
+  "promotion": 4,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "wins",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "prestige": 2,
+  "wealth": 1.0,
+  "wage_factor": 0.18,
+  "foreign_share": 0.06,
+  "foreign_pool": {
+   "ARG": 2,
+   "URU": 2,
+   "PAR": 2,
+   "COL": 1,
+   "VEN": 1
+  }
+ },
+ {
+  "id": "ENG_1",
+  "country_id": "ENG",
+  "name": "Primeira Liga Inglesa",
+  "tier": 1,
+  "teams": [
+   "ENG_ART",
+   "ENG_AZM",
+   "ENG_VRL",
+   "ENG_LEO",
+   "ENG_DVM",
+   "ENG_GAN",
+   "ENG_PEG",
+   "ENG_VIL",
+   "ENG_GAI",
+   "ENG_MAR",
+   "ENG_AGU",
+   "ENG_ABE",
+   "ENG_CHA",
+   "ENG_CER",
+   "ENG_LOB",
+   "ENG_TOF",
+   "ENG_FLO",
+   "ENG_PAV",
+   "ENG_CLA",
+   "ENG_GAT"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    72
+   ],
+   "limit": [
+    31,
+    73
+   ]
+  },
+  "promotion": 0,
+  "relegation": 3,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "prestige": 5,
+  "wealth": 9.0,
+  "wage_factor": 1.8,
+  "foreign_share": 0.62,
+  "foreign_pool": {
+   "FRA": 4,
+   "ESP": 3,
+   "POR": 3,
+   "BRA": 4,
+   "ARG": 3,
+   "NED": 3,
+   "BEL": 3,
+   "GER": 3,
+   "NGA": 2,
+   "SEN": 2,
+   "CIV": 2,
+   "GHA": 2,
+   "SCO": 2,
+   "DEN": 2,
+   "NOR": 1,
+   "SWE": 1,
+   "CRO": 1,
+   "SRB": 1,
+   "SUI": 1,
+   "ITA": 1,
+   "URU": 1,
+   "COL": 1,
+   "JPN": 1,
+   "KOR": 1,
+   "USA": 1,
+   "MAR": 1,
+   "EGY": 1,
+   "CMR": 1,
+   "POL": 1,
+   "UKR": 1,
+   "TUR": 1,
+   "ALG": 1,
+   "JAM": 1,
+   "AUS": 1,
+   "CAN": 1,
+   "ECU": 1,
+   "PAR": 1
+  }
+ },
+ {
+  "id": "ENG_2",
+  "country_id": "ENG",
+  "name": "Segunda Divisão Inglesa",
+  "tier": 2,
+  "teams": [
+   "ENG_RAP",
+   "ENG_TRA",
+   "ENG_SAN",
+   "ENG_ALB",
+   "ENG_CAN",
+   "ENG_BOR",
+   "ENG_LAM",
+   "ENG_COR",
+   "ENG_CEU",
+   "ENG_TIG",
+   "ENG_CAR",
+   "ENG_OLE",
+   "ENG_CIS",
+   "ENG_VES",
+   "ENG_ROB",
+   "ENG_ROS",
+   "ENG_LEA",
+   "ENG_ARQ",
+   "ENG_LIR",
+   "ENG_POM",
+   "ENG_ADD",
+   "ENG_AMA",
+   "ENG_DRG",
+   "ENG_AZB"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    71
+   ],
+   "limit": [
+    31,
+    71
+   ],
+   "playoff": {
+    "name": "Playoffs de acesso",
+    "from": 3,
+    "to": 6,
+    "legs": 2,
+    "final_legs": 1,
+    "window": [
+     71,
+     73
+    ],
+    "decides": "promotion"
+   }
+  },
+  "promotion": 2,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "prestige": 3,
+  "wealth": 2.5,
+  "wage_factor": 0.6,
+  "foreign_share": 0.4,
+  "foreign_pool": {
+   "SCO": 4,
+   "NED": 1,
+   "FRA": 1,
+   "NGA": 2,
+   "GHA": 2,
+   "JAM": 2,
+   "USA": 1,
+   "DEN": 1,
+   "NOR": 1,
+   "SWE": 1,
+   "AUS": 1,
+   "CAN": 1,
+   "POL": 1,
+   "CIV": 1,
+   "SEN": 1,
+   "POR": 1,
+   "ESP": 1,
+   "BEL": 1,
+   "IRN": 1
+  }
+ },
+ {
+  "id": "ESP_1",
+  "country_id": "ESP",
+  "name": "Liga Espanhola",
+  "tier": 1,
+  "teams": [
+   "ESP_MER",
+   "ESP_BLA",
+   "ESP_COL",
+   "ESP_LEO",
+   "ESP_SUB",
+   "ESP_VER",
+   "ESP_TXU",
+   "ESP_CEL",
+   "ESP_NER",
+   "ESP_MOR",
+   "ESP_GIR",
+   "ESP_ROJ",
+   "ESP_AZU",
+   "ESP_PER",
+   "ESP_RAY",
+   "ESP_BER",
+   "ESP_BAB",
+   "ESP_FRA",
+   "ESP_GRA",
+   "ESP_CAR"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    72
+   ],
+   "limit": [
+    31,
+    73
+   ]
   },
   "promotion": 0,
   "relegation": 0,
   "points": {
    "win": 3,
    "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "h2h",
+   "goal_diff",
+   "goals_for"
+  ],
+  "prestige": 5,
+  "wealth": 6.0,
+  "wage_factor": 1.4,
+  "foreign_share": 0.35,
+  "foreign_pool": {
+   "FRA": 3,
+   "BRA": 3,
+   "ARG": 3,
+   "URU": 2,
+   "POR": 2,
+   "MAR": 2,
+   "COL": 1,
+   "NED": 1,
+   "BEL": 1,
+   "GER": 1,
+   "CRO": 1,
+   "SRB": 1,
+   "NGA": 1,
+   "SEN": 1,
+   "CIV": 1,
+   "GHA": 1,
+   "ITA": 1,
+   "VEN": 1,
+   "ECU": 1,
+   "PAR": 1,
+   "JPN": 1,
+   "TUR": 1,
+   "ALG": 1,
+   "CMR": 1
+  }
+ },
+ {
+  "id": "ITA_1",
+  "country_id": "ITA",
+  "name": "Campeonato Italiano",
+  "tier": 1,
+  "teams": [
+   "ITA_NER",
+   "ITA_ROS",
+   "ITA_PAR",
+   "ITA_VSE",
+   "ITA_DEA",
+   "ITA_LOB",
+   "ITA_AGU",
+   "ITA_VIO",
+   "ITA_ROB",
+   "ITA_LAR",
+   "ITA_TOU",
+   "ITA_ZEB",
+   "ITA_GRI",
+   "ITA_ISO",
+   "ITA_GIA",
+   "ITA_CRO",
+   "ITA_NEV",
+   "ITA_GIB",
+   "ITA_GRG",
+   "ITA_PIS"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    72
+   ],
+   "limit": [
+    31,
+    73
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "h2h",
+   "goal_diff",
+   "goals_for"
+  ],
+  "prestige": 5,
+  "wealth": 5.0,
+  "wage_factor": 1.3,
+  "foreign_share": 0.55,
+  "foreign_pool": {
+   "FRA": 3,
+   "BRA": 3,
+   "ARG": 3,
+   "SRB": 2,
+   "CRO": 2,
+   "NED": 2,
+   "BEL": 2,
+   "POR": 1,
+   "ESP": 1,
+   "GER": 1,
+   "SUI": 1,
+   "DEN": 2,
+   "SWE": 1,
+   "NOR": 1,
+   "POL": 2,
+   "NGA": 2,
+   "SEN": 2,
+   "CIV": 1,
+   "GHA": 1,
+   "MAR": 1,
+   "URU": 2,
+   "COL": 1,
+   "USA": 1,
+   "TUR": 1,
+   "UKR": 1,
+   "AUT": 1,
+   "ALG": 1,
+   "CMR": 1,
+   "KOR": 1,
+   "JPN": 1
+  }
+ },
+ {
+  "id": "GER_1",
+  "country_id": "GER",
+  "name": "Liga Alemã",
+  "tier": 1,
+  "teams": [
+   "GER_GBV",
+   "GER_ABV",
+   "GER_FAR",
+   "GER_TOU",
+   "GER_AGF",
+   "GER_SUA",
+   "GER_FLO",
+   "GER_LOB",
+   "GER_POT",
+   "GER_CAR",
+   "GER_FER",
+   "GER_ALD",
+   "GER_VER",
+   "GER_FUG",
+   "GER_BOD",
+   "GER_DIN",
+   "GER_HEI",
+   "GER_PIR"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    72
+   ],
+   "limit": [
+    31,
+    73
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 5,
+  "wealth": 6.0,
+  "wage_factor": 1.3,
+  "foreign_share": 0.5,
+  "foreign_pool": {
+   "AUT": 3,
+   "SUI": 3,
+   "FRA": 3,
+   "NED": 2,
+   "DEN": 2,
+   "POL": 2,
+   "CRO": 2,
+   "SRB": 1,
+   "BRA": 1,
+   "JPN": 2,
+   "KOR": 1,
+   "USA": 2,
+   "BEL": 1,
+   "ESP": 1,
+   "POR": 1,
+   "SWE": 1,
+   "NOR": 1,
+   "CIV": 1,
+   "GHA": 1,
+   "NGA": 1,
+   "SEN": 1,
+   "CMR": 1,
+   "TUR": 2,
+   "MAR": 1,
+   "UKR": 1,
+   "CAN": 1,
+   "ALG": 1,
+   "ECU": 1
+  }
+ },
+ {
+  "id": "FRA_1",
+  "country_id": "FRA",
+  "name": "Liga Francesa",
+  "tier": 1,
+  "teams": [
+   "FRA_PAR",
+   "FRA_OCE",
+   "FRA_MON",
+   "FRA_DOG",
+   "FRA_GON",
+   "FRA_AIG",
+   "FRA_SAN",
+   "FRA_BRE",
+   "FRA_ALS",
+   "FRA_CAN",
+   "FRA_VIO",
+   "FRA_PIR",
+   "FRA_AJA",
+   "FRA_SCO",
+   "FRA_HAV",
+   "FRA_MER",
+   "FRA_GRE",
+   "FRA_PFC"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    72
+   ],
+   "limit": [
+    31,
+    73
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 4,
+  "wealth": 4.0,
+  "wage_factor": 1.1,
+  "foreign_share": 0.45,
+  "foreign_pool": {
+   "SEN": 3,
+   "CIV": 3,
+   "CMR": 2,
+   "MAR": 2,
+   "ALG": 2,
+   "TUN": 1,
+   "BRA": 2,
+   "ARG": 1,
+   "POR": 2,
+   "BEL": 2,
+   "NED": 1,
+   "ESP": 1,
+   "ITA": 1,
+   "GER": 1,
+   "SUI": 1,
+   "NGA": 1,
+   "GHA": 1,
+   "CRO": 1,
+   "SRB": 1,
+   "DEN": 1,
+   "NOR": 1,
+   "USA": 1,
+   "JPN": 1,
+   "KOR": 1,
+   "COL": 1,
+   "URU": 1,
+   "EGY": 1
+  }
+ },
+ {
+  "id": "POR_1",
+  "country_id": "POR",
+  "name": "Liga Portuguesa",
+  "tier": 1,
+  "teams": [
+   "POR_AGL",
+   "POR_DRA",
+   "POR_LEV",
+   "POR_ARC",
+   "POR_CON",
+   "POR_FAM",
+   "POR_GVI",
+   "POR_MOR",
+   "POR_EST",
+   "POR_RIO",
+   "POR_ARO",
+   "POR_ACO",
+   "POR_GAN",
+   "POR_NAC",
+   "POR_ALV",
+   "POR_TRI",
+   "POR_TON",
+   "POR_AVS"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    72
+   ],
+   "limit": [
+    31,
+    73
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "h2h",
+   "goal_diff",
+   "goals_for"
+  ],
+  "prestige": 4,
+  "wealth": 2.5,
+  "wage_factor": 0.6,
+  "foreign_share": 0.55,
+  "foreign_pool": {
+   "BRA": 6,
+   "ARG": 2,
+   "URU": 2,
+   "COL": 2,
+   "ESP": 2,
+   "FRA": 1,
+   "MEX": 1,
+   "CIV": 1,
+   "NGA": 1,
+   "GHA": 1,
+   "SEN": 1,
+   "MAR": 1,
+   "SRB": 1,
+   "CRO": 1,
+   "NED": 1,
+   "BEL": 1,
+   "JPN": 1,
+   "ECU": 1,
+   "PAR": 1,
+   "VEN": 1,
+   "UKR": 1,
+   "POL": 1,
+   "DEN": 1,
+   "SWE": 1,
+   "NOR": 1,
+   "CMR": 1
+  }
+ },
+ {
+  "id": "NED_1",
+  "country_id": "NED",
+  "name": "Liga Holandesa",
+  "tier": 1,
+  "teams": [
+   "NED_EIN",
+   "NED_ROT",
+   "NED_AMS",
+   "NED_ALK",
+   "NED_TUK",
+   "NED_DOM",
+   "NED_NIJ",
+   "NED_WAG",
+   "NED_FRI",
+   "NED_KAS",
+   "NED_SIT",
+   "NED_TRE",
+   "NED_ALM",
+   "NED_ZWO",
+   "NED_KRA",
+   "NED_BRD",
+   "NED_PEI",
+   "NED_WIT"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    72
+   ],
+   "limit": [
+    31,
+    73
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 3,
+  "wealth": 2.5,
+  "wage_factor": 0.6,
+  "foreign_share": 0.4,
+  "foreign_pool": {
+   "BEL": 3,
+   "DEN": 2,
+   "NOR": 2,
+   "SWE": 2,
+   "GER": 2,
+   "MAR": 2,
+   "NGA": 1,
+   "GHA": 1,
+   "CIV": 1,
+   "SEN": 1,
+   "BRA": 1,
+   "ARG": 1,
+   "MEX": 1,
+   "USA": 1,
+   "JPN": 1,
+   "KOR": 1,
+   "POL": 1,
+   "CRO": 1,
+   "SRB": 1,
+   "TUR": 1,
+   "AUT": 1,
+   "SUI": 1,
+   "ECU": 1,
+   "ENG": 1,
+   "FRA": 1,
+   "ESP": 1,
+   "POR": 1
+  }
+ },
+ {
+  "id": "BEL_1",
+  "country_id": "BEL",
+  "name": "Liga Belga",
+  "tier": 1,
+  "teams": [
+   "BEL_BLZ",
+   "BEL_USG",
+   "BEL_MLV",
+   "BEL_GEN",
+   "BEL_BUF",
+   "BEL_GVA",
+   "BEL_ROU",
+   "BEL_MEC",
+   "BEL_KEM",
+   "BEL_ZEB",
+   "BEL_LEU",
+   "BEL_CER",
+   "BEL_STV",
+   "BEL_DEN",
+   "BEL_ZUL",
+   "BEL_LOU"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    32,
+    63
+   ],
+   "limit": [
+    31,
+    64
+   ],
+   "championship": {
+    "name": "Playoff do título",
+    "teams": 6,
+    "legs": 2,
+    "carry": 0.5,
+    "window": [
+     64,
+     74
+    ]
+   }
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 3,
+  "wealth": 2.0,
+  "wage_factor": 0.55,
+  "foreign_share": 0.45,
+  "foreign_pool": {
+   "FRA": 3,
+   "NED": 3,
+   "NGA": 2,
+   "GHA": 2,
+   "CIV": 2,
+   "SEN": 2,
+   "CMR": 2,
+   "MAR": 2,
+   "JPN": 2,
+   "DEN": 1,
+   "NOR": 1,
+   "SWE": 1,
+   "GER": 1,
+   "POL": 1,
+   "CRO": 1,
+   "SRB": 1,
+   "BRA": 1,
+   "ARG": 1,
+   "USA": 1,
+   "KOR": 1,
+   "ESP": 1,
+   "POR": 1,
+   "UKR": 1,
+   "ALG": 1,
+   "TUN": 1,
+   "AUT": 1,
+   "SUI": 1
   }
  },
  {
@@ -27,20 +933,822 @@
   "name": "Liga Profissional Argentina",
   "tier": 1,
   "teams": [
+   "ARG_XEN",
    "ARG_MIL",
-   "ARG_AZO",
+   "ARG_ACA",
    "ARG_ROJ",
-   "ARG_CIC"
+   "ARG_CIC",
+   "ARG_FOR",
+   "ARG_PIN",
+   "ARG_LOB",
+   "ARG_CAN",
+   "ARG_LEP",
+   "ARG_TAL",
+   "ARG_PIR",
+   "ARG_GLO",
+   "ARG_GRA",
+   "ARG_BIC",
+   "ARG_TAD",
+   "ARG_HAL",
+   "ARG_CAL",
+   "ARG_MAT",
+   "ARG_TOM",
+   "ARG_TAT",
+   "ARG_GLC",
+   "ARG_GUA",
+   "ARG_AZG",
+   "ARG_VER",
+   "ARG_FEC",
+   "ARG_DEC",
+   "ARG_TIB"
   ],
+  "calendar": "anual",
   "format": {
-   "type": "round_robin",
-   "legs": 2
+   "type": "groups_playoff",
+   "group_by": "zone",
+   "group_names": [
+    "Zona A",
+    "Zona B"
+   ],
+   "legs": 2,
+   "window": [
+    5,
+    44
+   ],
+   "limit": [
+    4,
+    45
+   ],
+   "playoff": {
+    "name": "Fase final",
+    "per_group": 4,
+    "pairing": "zone_cross",
+    "legs": 1,
+    "window": [
+     45,
+     50
+    ]
+   },
+   "order": "aggregate"
   },
   "promotion": 0,
   "relegation": 0,
   "points": {
    "win": 3,
    "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 3,
+  "wealth": 1.2,
+  "wage_factor": 0.3,
+  "foreign_share": 0.1,
+  "foreign_pool": {
+   "URU": 3,
+   "PAR": 3,
+   "COL": 2,
+   "CHI": 2,
+   "VEN": 1,
+   "ECU": 1,
+   "PER": 1,
+   "BOL": 1
+  }
+ },
+ {
+  "id": "MEX_1",
+  "country_id": "MEX",
+  "name": "Liga Mexicana",
+  "tier": 1,
+  "teams": [
+   "MEX_AGM",
+   "MEX_CHV",
+   "MEX_CEM",
+   "MEX_UNI",
+   "MEX_FEL",
+   "MEX_RAY",
+   "MEX_DIA",
+   "MEX_TUZ",
+   "MEX_FIE",
+   "MEX_GUE",
+   "MEX_ZOR",
+   "MEX_RAI",
+   "MEX_FRJ",
+   "MEX_GAB",
+   "MEX_MAZ",
+   "MEX_BRA",
+   "MEX_SLP",
+   "MEX_XOL"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "apertura_clausura",
+   "legs": 1,
+   "playoff_teams": 8,
+   "playoff_legs": 2,
+   "windows": [
+    [
+     28,
+     44
+    ],
+    [
+     45,
+     50
+    ],
+    [
+     53,
+     68
+    ],
+    [
+     69,
+     73
+    ]
+   ],
+   "order": "aggregate"
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 3,
+  "wealth": 2.5,
+  "wage_factor": 0.6,
+  "foreign_share": 0.3,
+  "foreign_pool": {
+   "ARG": 4,
+   "COL": 3,
+   "URU": 2,
+   "CHI": 1,
+   "ECU": 2,
+   "PAR": 2,
+   "USA": 1,
+   "BRA": 1,
+   "ESP": 1,
+   "VEN": 1,
+   "PER": 1,
+   "CRC": 1,
+   "PAN": 1,
+   "HON": 1
+  }
+ },
+ {
+  "id": "USA_1",
+  "country_id": "USA",
+  "name": "Liga Norte-Americana",
+  "tier": 1,
+  "teams": [
+   "USA_MIA",
+   "USA_CLB",
+   "USA_CIN",
+   "USA_ORL",
+   "USA_NYC",
+   "USA_NYT",
+   "USA_FIL",
+   "USA_CHA",
+   "USA_ATL",
+   "USA_NAS",
+   "USA_NEI",
+   "USA_CHF",
+   "USA_TOR",
+   "USA_DCU",
+   "USA_LAF",
+   "USA_GAL",
+   "USA_SEA",
+   "USA_POR",
+   "USA_VAN",
+   "USA_SDG",
+   "USA_MIN",
+   "USA_RAP",
+   "USA_RSL",
+   "USA_HOU",
+   "USA_DAL",
+   "USA_SKC",
+   "USA_AUS",
+   "USA_SLU"
+  ],
+  "calendar": "anual",
+  "format": {
+   "type": "groups_playoff",
+   "group_by": "conf",
+   "group_names": [
+    "Conferência Leste",
+    "Conferência Oeste"
+   ],
+   "legs": 2,
+   "window": [
+    8,
+    42
+   ],
+   "limit": [
+    7,
+    43
+   ],
+   "playoff": {
+    "name": "Playoffs",
+    "per_group": 4,
+    "pairing": "conference",
+    "legs": 1,
+    "window": [
+     43,
+     48
+    ]
+   },
+   "order": "aggregate"
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 3,
+  "wealth": 3.0,
+  "wage_factor": 0.8,
+  "foreign_share": 0.45,
+  "foreign_pool": {
+   "CAN": 2,
+   "MEX": 2,
+   "ARG": 3,
+   "COL": 2,
+   "URU": 1,
+   "BRA": 1,
+   "ENG": 2,
+   "GER": 1,
+   "FRA": 1,
+   "ESP": 1,
+   "JAM": 2,
+   "CRC": 1,
+   "PAN": 1,
+   "HON": 1,
+   "GHA": 1,
+   "NGA": 1,
+   "SEN": 1,
+   "ECU": 1,
+   "PAR": 1,
+   "VEN": 1,
+   "JPN": 1,
+   "KOR": 1,
+   "NOR": 1,
+   "DEN": 1,
+   "SWE": 1,
+   "SCO": 1,
+   "AUS": 1,
+   "POL": 1
+  }
+ },
+ {
+  "id": "JPN_1",
+  "country_id": "JPN",
+  "name": "Liga Japonesa",
+  "tier": 1,
+  "teams": [
+   "JPN_CHI",
+   "JPN_KAS",
+   "JPN_QUI",
+   "JPN_HIR",
+   "JPN_KOB",
+   "JPN_MAC",
+   "JPN_URA",
+   "JPN_KAW",
+   "JPN_OSA",
+   "JPN_CER",
+   "JPN_TOK",
+   "JPN_MAR",
+   "JPN_NAG",
+   "JPN_PUL",
+   "JPN_VES",
+   "JPN_VER",
+   "JPN_SHO",
+   "JPN_FAG"
+  ],
+  "calendar": "anual",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    7,
+    49
+   ],
+   "limit": [
+    6,
+    50
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 2,
+  "wealth": 2.0,
+  "wage_factor": 0.5,
+  "foreign_share": 0.12,
+  "foreign_pool": {
+   "BRA": 5,
+   "KOR": 3,
+   "AUS": 1,
+   "ESP": 1,
+   "NED": 1
+  }
+ },
+ {
+  "id": "KOR_1",
+  "country_id": "KOR",
+  "name": "Liga Coreana",
+  "tier": 1,
+  "teams": [
+   "KOR_ULS",
+   "KOR_POH",
+   "KOR_JEO",
+   "KOR_SEU",
+   "KOR_GAN",
+   "KOR_GIM",
+   "KOR_SUW",
+   "KOR_JEJ",
+   "KOR_DAE",
+   "KOR_DAG",
+   "KOR_GWA",
+   "KOR_ANY"
+  ],
+  "calendar": "anual",
+  "format": {
+   "type": "round_robin",
+   "legs": 3,
+   "window": [
+    9,
+    47
+   ],
+   "limit": [
+    8,
+    48
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 2,
+  "wealth": 1.3,
+  "wage_factor": 0.4,
+  "foreign_share": 0.1,
+  "foreign_pool": {
+   "BRA": 4,
+   "AUS": 1,
+   "JPN": 1,
+   "UZB": 1,
+   "COL": 1
+  }
+ },
+ {
+  "id": "KSA_1",
+  "country_id": "KSA",
+  "name": "Liga Saudita",
+  "tier": 1,
+  "teams": [
+   "KSA_ZAI",
+   "KSA_GLO",
+   "KSA_TIG",
+   "KSA_REA",
+   "KSA_QAD",
+   "KSA_COM",
+   "KSA_LBR",
+   "KSA_TAA",
+   "KSA_FAT",
+   "KSA_GOL",
+   "KSA_FAY",
+   "KSA_RIY",
+   "KSA_KHO",
+   "KSA_HAZ",
+   "KSA_OKH",
+   "KSA_NEO",
+   "KSA_DAM",
+   "KSA_NAJ"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    33,
+    73
+   ],
+   "limit": [
+    32,
+    74
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 3,
+  "wealth": 6.0,
+  "wage_factor": 1.9,
+  "foreign_share": 0.4,
+  "foreign_pool": {
+   "BRA": 4,
+   "POR": 2,
+   "FRA": 2,
+   "ESP": 1,
+   "ARG": 1,
+   "COL": 1,
+   "MAR": 2,
+   "ALG": 1,
+   "EGY": 2,
+   "SEN": 2,
+   "NGA": 1,
+   "CIV": 1,
+   "CMR": 1,
+   "CRO": 1,
+   "SRB": 1,
+   "NED": 1,
+   "BEL": 1,
+   "ENG": 1,
+   "GER": 1,
+   "ITA": 1,
+   "URU": 1,
+   "TUN": 1,
+   "IRQ": 1,
+   "UZB": 1,
+   "QAT": 1,
+   "UAE": 1,
+   "IRN": 1
+  }
+ },
+ {
+  "id": "MAR_1",
+  "country_id": "MAR",
+  "name": "Liga Marroquina",
+  "tier": 1,
+  "teams": [
+   "MAR_WID",
+   "MAR_VER",
+   "MAR_MIL",
+   "MAR_BER",
+   "MAR_FUS",
+   "MAR_FES",
+   "MAR_HAS",
+   "MAR_TAN",
+   "MAR_DIF",
+   "MAR_SAF",
+   "MAR_TOU",
+   "MAR_MEK",
+   "MAR_KAW",
+   "MAR_ZEM",
+   "MAR_OUJ",
+   "MAR_YAC"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    35,
+    74
+   ],
+   "limit": [
+    33,
+    75
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 2,
+  "wealth": 0.8,
+  "wage_factor": 0.25,
+  "foreign_share": 0.12,
+  "foreign_pool": {
+   "ALG": 1,
+   "TUN": 1,
+   "SEN": 2,
+   "CIV": 2,
+   "CMR": 1,
+   "NGA": 1,
+   "GHA": 1,
+   "EGY": 1,
+   "RSA": 1
+  }
+ },
+ {
+  "id": "NGA_1",
+  "country_id": "NGA",
+  "name": "Liga Nigeriana",
+  "tier": 1,
+  "teams": [
+   "NGA_ELE",
+   "NGA_PIL",
+   "NGA_RAN",
+   "NGA_SHO",
+   "NGA_REM",
+   "NGA_RIV",
+   "NGA_PLA",
+   "NGA_LOB",
+   "NGA_KWA",
+   "NGA_BEN",
+   "NGA_SUN",
+   "NGA_AKW",
+   "NGA_HEA",
+   "NGA_TOR",
+   "NGA_ABI",
+   "NGA_KAT",
+   "NGA_NAS",
+   "NGA_IKO"
+  ],
+  "calendar": "europeu",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    36,
+    74
+   ],
+   "limit": [
+    34,
+    75
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 1,
+  "wealth": 0.3,
+  "wage_factor": 0.08,
+  "foreign_share": 0.05,
+  "foreign_pool": {
+   "GHA": 3,
+   "CMR": 1,
+   "CIV": 1,
+   "RSA": 1
+  }
+ },
+ {
+  "id": "URU_1",
+  "country_id": "URU",
+  "name": "Campeonato Uruguaio",
+  "tier": 1,
+  "teams": [
+   "URU_BOL",
+   "URU_MAN",
+   "URU_NEG",
+   "URU_VIO",
+   "URU_FRA",
+   "URU_ACA",
+   "URU_BOH",
+   "URU_BOS",
+   "URU_ARA",
+   "URU_PLZ",
+   "URU_GAU",
+   "URU_DAR",
+   "URU_CER",
+   "URU_JUP",
+   "URU_MRM",
+   "URU_MAL"
+  ],
+  "calendar": "anual",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    6,
+    47
+   ],
+   "limit": [
+    5,
+    49
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 2,
+  "wealth": 0.8,
+  "wage_factor": 0.25,
+  "foreign_share": 0.08,
+  "foreign_pool": {
+   "ARG": 3,
+   "PAR": 1,
+   "COL": 1,
+   "BRA": 1,
+   "VEN": 1
+  }
+ },
+ {
+  "id": "COL_1",
+  "country_id": "COL",
+  "name": "Liga Colombiana",
+  "tier": 1,
+  "teams": [
+   "COL_VDL",
+   "COL_EMB",
+   "COL_MEC",
+   "COL_AZC",
+   "COL_TIB",
+   "COL_CAR",
+   "COL_POD",
+   "COL_BLC",
+   "COL_PIJ",
+   "COL_LEP",
+   "COL_MTC",
+   "COL_NAR",
+   "COL_VOL",
+   "COL_AGD",
+   "COL_ALI",
+   "COL_FOR",
+   "COL_LLA",
+   "COL_CHC",
+   "COL_CIC",
+   "COL_INB"
+  ],
+  "calendar": "anual",
+  "format": {
+   "type": "apertura_clausura",
+   "legs": 1,
+   "playoff_teams": 8,
+   "playoff_legs": 2,
+   "windows": [
+    [
+     3,
+     17
+    ],
+    [
+     18,
+     22
+    ],
+    [
+     29,
+     45
+    ],
+    [
+     46,
+     50
+    ]
+   ],
+   "order": "aggregate"
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 2,
+  "wealth": 0.9,
+  "wage_factor": 0.25,
+  "foreign_share": 0.08,
+  "foreign_pool": {
+   "ARG": 2,
+   "URU": 1,
+   "VEN": 2,
+   "ECU": 1,
+   "PAR": 1,
+   "PER": 1
+  }
+ },
+ {
+  "id": "CHI_1",
+  "country_id": "CHI",
+  "name": "Campeonato Chileno",
+  "tier": 1,
+  "teams": [
+   "CHI_CAC",
+   "CHI_LEU",
+   "CHI_CRU",
+   "CHI_PIR",
+   "CHI_ARB",
+   "CHI_CEL",
+   "CHI_ACE",
+   "CHI_ITA",
+   "CHI_MIN",
+   "CHI_RUL",
+   "CHI_CAL",
+   "CHI_CHL",
+   "CHI_DRA",
+   "CHI_PAP",
+   "CHI_LIM",
+   "CHI_HIS"
+  ],
+  "calendar": "anual",
+  "format": {
+   "type": "round_robin",
+   "legs": 2,
+   "window": [
+    6,
+    48
+   ],
+   "limit": [
+    5,
+    50
+   ]
+  },
+  "promotion": 0,
+  "relegation": 0,
+  "points": {
+   "win": 3,
+   "draw": 1
+  },
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins",
+   "h2h"
+  ],
+  "prestige": 2,
+  "wealth": 0.8,
+  "wage_factor": 0.25,
+  "foreign_share": 0.15,
+  "foreign_pool": {
+   "ARG": 4,
+   "URU": 2,
+   "COL": 2,
+   "PAR": 1,
+   "VEN": 2,
+   "PER": 1,
+   "ECU": 1
   }
  }
 ]

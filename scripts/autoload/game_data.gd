@@ -1,19 +1,29 @@
 extends Node
-## GameData — banco de dados do mundo do futebol (autoload "GameData").
-## Dono: agente de DADOS. O Core criou esta versão funcional mínima que apenas lê os JSON
-## de res://data/ e indexa por id. O agente de Dados pode expandir (competições, nomes, traits...)
-## mantendo esta API pública:
-##   countries() -> Array[Dictionary]
-##   get_country(id) / get_league(id) / get_team(id) / get_competition(id) -> Dictionary ({} se não existir)
-##   leagues_in_country(country_id) -> Array[Dictionary]  (ordenadas por tier)
-##   teams_in_league(league_id) -> Array[Dictionary]      (na ordem de leagues.json "teams", ou por league_id)
-##   all_teams() / all_leagues() / competitions() -> Array[Dictionary]
-##   get_traits() -> Array[Dictionary], get_trait(id)
-##   is_loaded() -> bool, reload()
+## GameData — banco de dados do mundo do futebol (autoload "GameData"). Dono: agente de DADOS.
+##
+## Dados estáticos (data/*.json, lidos uma vez, indexados por id):
+##   countries() -> Array[Dictionary]                    get_country(id)
+##   all_leagues() / leagues_in_country(cid) (por tier)  get_league(id)        top_league(cid) -> Dictionary
+##   all_teams() / teams_in_league(lid) / teams_in_country(cid) / teams_in_state(uf)   get_team(id)   team_colors(id)
+##   competitions() / get_competition(id)                 (definições de copas/continentais/seleções)
+##   get_traits() / get_trait(id)                         name_pool(id) (data/names/<id>.json, carregado sob demanda)
+##   countries_in_confederation(conf) / confederations() / countries_with_leagues()
+##   competitions_for_team(team_id) -> Array[String]      (edições ativas no world; sem world, as definições possíveis)
+##   national_team(cid) -> {id, name, confederation, rating, flag_colors, squad:[PlayerData]} (squad só com world)
+##   is_loaded(), reload(), sinal data_loaded
+##
+## Mundo em memória (estado dinâmico da carreira, ver CompetitionRunner):
+##   world: Dictionary                 — {} quando não há carreira carregada
+##   new_world(seed, start_year, options) -> Dictionary   (cria, guarda em `world` e devolve)
+##   set_world(dict) (ex.: ao carregar um save; normaliza números do JSON) / clear_world() / has_world()
 
 signal data_loaded
+signal world_changed
 
 const DATA_DIR := "res://data/"
+const NAMES_DIR := "res://data/names/"
+
+var world: Dictionary = {}
 
 var _countries: Array[Dictionary] = []
 var _leagues: Array[Dictionary] = []
@@ -26,6 +36,8 @@ var _league_by_id: Dictionary = {}
 var _team_by_id: Dictionary = {}
 var _competition_by_id: Dictionary = {}
 var _trait_by_id: Dictionary = {}
+var _teams_by_league: Dictionary = {}
+var _name_pools: Dictionary = {}
 var _loaded: bool = false
 
 
@@ -44,6 +56,13 @@ func reload() -> void:
 	_team_by_id = _index(_teams)
 	_competition_by_id = _index(_competitions)
 	_trait_by_id = _index(_traits)
+	_teams_by_league = {}
+	for t: Dictionary in _teams:
+		var lid: String = str(t.get("league_id", ""))
+		if not _teams_by_league.has(lid):
+			_teams_by_league[lid] = []
+		(_teams_by_league[lid] as Array).append(t)
+	_name_pools = {}
 	_loaded = not _teams.is_empty()
 	data_loaded.emit()
 
@@ -71,7 +90,7 @@ func _index(list: Array[Dictionary]) -> Dictionary:
 	return d
 
 
-# ------------------------------------------------------------------------------------------ API
+# ------------------------------------------------------------------------------------------ API estática
 
 func countries() -> Array[Dictionary]:
 	return _countries
@@ -122,8 +141,20 @@ func leagues_in_country(country_id: String) -> Array[Dictionary]:
 	return out
 
 
+func top_league(country_id: String) -> Dictionary:
+	var ls: Array[Dictionary] = leagues_in_country(country_id)
+	return ls[0] if not ls.is_empty() else {}
+
+
+## Times da liga. Com world carregado, usa a composição ATUAL (após acessos/rebaixamentos).
 func teams_in_league(league_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if not world.is_empty() and (world.get("league_teams", {}) as Dictionary).has(league_id):
+		for tid: Variant in world["league_teams"][league_id]:
+			var t0: Dictionary = get_team(str(tid))
+			if not t0.is_empty():
+				out.append(t0)
+		return out
 	var league: Dictionary = get_league(league_id)
 	if league.has("teams") and league["teams"] is Array and not (league["teams"] as Array).is_empty():
 		for tid: Variant in league["teams"]:
@@ -131,9 +162,8 @@ func teams_in_league(league_id: String) -> Array[Dictionary]:
 			if not t.is_empty():
 				out.append(t)
 		return out
-	for t: Dictionary in _teams:
-		if str(t.get("league_id", "")) == league_id:
-			out.append(t)
+	for t2: Variant in _teams_by_league.get(league_id, []):
+		out.append(t2)
 	return out
 
 
@@ -141,6 +171,14 @@ func teams_in_country(country_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for t: Dictionary in _teams:
 		if str(t.get("country_id", "")) == country_id:
+			out.append(t)
+	return out
+
+
+func teams_in_state(state: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t: Dictionary in _teams:
+		if str(t.get("state", "")) == state:
 			out.append(t)
 	return out
 
@@ -154,3 +192,101 @@ func team_colors(team_id: String) -> Dictionary:
 		"secondary": JsonUtil.color(c.get("secondary", ""), Color.WHITE),
 		"accent": JsonUtil.color(c.get("accent", ""), Color("#202020")),
 	}
+
+
+func confederations() -> Array[String]:
+	return ["CONMEBOL", "CONCACAF", "UEFA", "AFC", "CAF"]
+
+
+func countries_in_confederation(conf: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: Dictionary in _countries:
+		if str(c.get("confederation", "")) == conf:
+			out.append(c)
+	return out
+
+
+func countries_with_leagues() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c: Dictionary in _countries:
+		if bool(c.get("has_league", false)):
+			out.append(c)
+	return out
+
+
+## Pool de nomes (data/names/<id>.json). Cacheado após a primeira leitura.
+func name_pool(id: String) -> Dictionary:
+	if _name_pools.has(id):
+		return _name_pools[id]
+	var raw: Variant = JsonUtil.load_file(NAMES_DIR + id + ".json", {})
+	var d: Dictionary = raw if raw is Dictionary else {}
+	if not d.is_empty():
+		d = JsonUtil.normalize_numbers(d)
+		d["id"] = id
+	_name_pools[id] = d
+	return d
+
+
+## Seleção: dados estáticos + força atual e convocados (se houver world).
+func national_team(country_id: String) -> Dictionary:
+	var c: Dictionary = get_country(country_id)
+	if c.is_empty():
+		return {}
+	var out: Dictionary = {"id": country_id, "name": c["name"], "confederation": c.get("confederation", ""),
+		"flag_colors": c.get("flag_colors", []), "rating": float(c.get("national_team_rating", 65)), "squad": []}
+	if not world.is_empty() and (world.get("nations", {}) as Dictionary).has(country_id):
+		out["rating"] = float(world["nations"][country_id]["rating"])
+		out["squad"] = CompetitionRunner.national_squad(world, country_id)
+		out["coach"] = CompetitionRunner.manager_of(world, country_id)
+	return out
+
+
+## Competições do time: com world, as edições EM ANDAMENTO em que está inscrito; sem world, as definições
+## que podem incluí-lo (liga do time, copas do país, estaduais).
+func competitions_for_team(team_id: String) -> Array[String]:
+	var out: Array[String] = []
+	if not world.is_empty():
+		for c: Variant in CompetitionRunner.competitions_for_team(world, team_id):
+			out.append(str(c))
+		return out
+	var t: Dictionary = get_team(team_id)
+	if t.is_empty():
+		return out
+	if str(t.get("league_id", "")) != "":
+		out.append(str(t["league_id"]))
+	for d: Dictionary in _competitions:
+		if bool(d.get("national", false)):
+			continue
+		var hit: bool = false
+		for e: Dictionary in d.get("participants", []):
+			if e.has("teams") and team_id in e["teams"]:
+				hit = true
+			elif e.has("league") and str(e["league"]) == str(t.get("league_id", "")):
+				hit = true
+		if hit:
+			out.append(str(d["id"]))
+	return out
+
+
+# ------------------------------------------------------------------------------------------ mundo
+
+func has_world() -> bool:
+	return not world.is_empty()
+
+
+## Cria um mundo novo (todas as ligas, elencos, calendário) e o deixa em `world`.
+func new_world(seed: String, start_year: int, options: Dictionary = {}) -> Dictionary:
+	world = CompetitionRunner.create_world(seed, start_year, options)
+	world_changed.emit()
+	return world
+
+
+## Usa um world vindo de um save (JSON): normaliza números (floats inteiros -> int).
+func set_world(w: Dictionary) -> void:
+	world = JsonUtil.normalize_numbers(w) if not w.is_empty() else {}
+	world_changed.emit()
+
+
+func clear_world() -> void:
+	world = {}
+	world_changed.emit()

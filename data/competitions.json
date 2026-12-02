@@ -1,0 +1,4592 @@
+[
+ {
+  "id": "BRA_CUP",
+  "name": "Copa do Brasil",
+  "short": "CDB",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "BRA",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 4,
+  "prestige": 4,
+  "participants": [
+   {
+    "league": "BRA_1",
+    "all": true
+   },
+   {
+    "league": "BRA_2",
+    "all": true
+   },
+   {
+    "teams": [
+     "BRA_BUG",
+     "BRA_LUS",
+     "BRA_BAN",
+     "BRA_MAD",
+     "BRA_NIG",
+     "BRA_LUI",
+     "BRA_BOV",
+     "BRA_TOM",
+     "BRA_VIN",
+     "BRA_UBE",
+     "BRA_ATH",
+     "BRA_POU",
+     "BRA_CXS",
+     "BRA_XAV",
+     "BRA_YPI",
+     "BRA_ZEQ",
+     "BRA_NOI",
+     "BRA_NAU",
+     "BRA_SCR"
+    ]
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        6,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        10,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 2,
+      "dates": [
+       [
+        16,
+        2
+       ],
+       [
+        19,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 2,
+      "dates": [
+       [
+        33,
+        2
+       ],
+       [
+        37,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        39,
+        2
+       ],
+       [
+        42,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 2,
+      "dates": [
+       [
+        43,
+        2
+       ],
+       [
+        44,
+        2
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata"
+   }
+  ],
+  "calendar_window": [
+   6,
+   44
+  ]
+ },
+ {
+  "id": "ENG_CUP",
+  "name": "Copa da Inglaterra",
+  "short": "ENGC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "ENG",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "ENG_1",
+    "all": true
+   },
+   {
+    "league": "ENG_2",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "ESP_CUP",
+  "name": "Copa da Espanha",
+  "short": "ESPC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "ESP",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "ESP_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        61,
+        2
+       ],
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "ITA_CUP",
+  "name": "Copa da Itália",
+  "short": "ITAC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "ITA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "ITA_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "GER_CUP",
+  "name": "Copa da Alemanha",
+  "short": "GERC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "GER",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "GER_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "FRA_CUP",
+  "name": "Copa da França",
+  "short": "FRAC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "FRA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "FRA_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "POR_CUP",
+  "name": "Copa de Portugal",
+  "short": "PORC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "POR",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "POR_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "NED_CUP",
+  "name": "Copa da Holanda",
+  "short": "NEDC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "NED",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "NED_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "BEL_CUP",
+  "name": "Copa da Bélgica",
+  "short": "BELC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "BEL",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "BEL_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "ARG_CUP",
+  "name": "Copa Argentina",
+  "short": "ARGC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "ARG",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 6,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "ARG_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        9,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        13,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        16,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        19,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        33,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        37,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "USA_CUP",
+  "name": "Copa Aberta dos EUA",
+  "short": "USAC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "USA",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 6,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "USA_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        10,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        13,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        19,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        22,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        33,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        37,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "JPN_CUP",
+  "name": "Copa do Japão",
+  "short": "JPNC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "JPN",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 6,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "JPN_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        9,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        13,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        16,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        19,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        33,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        37,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "KOR_CUP",
+  "name": "Copa da Coreia",
+  "short": "KORC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "KOR",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 6,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "KOR_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        9,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        13,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        16,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        19,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        33,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        37,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "KSA_CUP",
+  "name": "Copa da Arábia",
+  "short": "KSAC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "KSA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "KSA_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "MAR_CUP",
+  "name": "Copa do Trono Marroquino",
+  "short": "MARC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "MAR",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "MAR_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "NGA_CUP",
+  "name": "Copa da Federação Nigeriana",
+  "short": "NGAC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "NGA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 31,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "NGA_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        44,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        52,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        58,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        65,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        71,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "URU_CUP",
+  "name": "Copa do Uruguai",
+  "short": "URUC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "URU",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 6,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "URU_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        9,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        13,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        16,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        19,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        33,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        37,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "COL_CUP",
+  "name": "Copa Colômbia",
+  "short": "COLC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "COL",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 6,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "COL_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        9,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        13,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        16,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        19,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        33,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        37,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "CHI_CUP",
+  "name": "Copa Chile",
+  "short": "CHIC",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "CHI",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 6,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "CHI_1",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        9,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        13,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        16,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        19,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        33,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        37,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "ENG_LCUP",
+  "name": "Copa da Liga Inglesa",
+  "short": "CLI",
+  "type": "cup",
+  "scope": "national",
+  "country_id": "ENG",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 32,
+  "prestige": 2,
+  "participants": [
+   {
+    "league": "ENG_1",
+    "all": true
+   },
+   {
+    "league": "ENG_2",
+    "all": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "64": {
+      "legs": 1,
+      "dates": [
+       [
+        34,
+        2
+       ]
+      ]
+     },
+     "32": {
+      "legs": 1,
+      "dates": [
+       [
+        39,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        42,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        47,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        53,
+        2
+       ],
+       [
+        57,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        61,
+        5
+       ]
+      ]
+     }
+    },
+    "redraw": true,
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "EST_SP",
+  "name": "Campeonato Paulista",
+  "short": "SP",
+  "type": "state",
+  "scope": "state",
+  "country_id": "BRA",
+  "state": "SP",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 1,
+  "prestige": 2,
+  "tiebreakers": [
+   "points",
+   "wins",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "participants": [
+   {
+    "teams": [
+     "BRA_AVP",
+     "BRA_ALP",
+     "BRA_TPA",
+     "BRA_PXE",
+     "BRA_TRB",
+     "BRA_MIR",
+     "BRA_TIV",
+     "BRA_PAN",
+     "BRA_FER",
+     "BRA_MAC",
+     "BRA_BUG",
+     "BRA_LUS"
+    ]
+   }
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Primeira fase",
+    "legs": 1,
+    "auto": true,
+    "window": [
+     2,
+     10
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "4": {
+      "legs": 1
+     },
+     "2": {
+      "legs": 2
+     }
+    },
+    "name": "Fase final",
+    "auto": true,
+    "window": [
+     9,
+     13
+    ],
+    "entrants": [
+     {
+      "prev_range": [
+       1,
+       4
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "EST_RJ",
+  "name": "Campeonato Carioca",
+  "short": "RJ",
+  "type": "state",
+  "scope": "state",
+  "country_id": "BRA",
+  "state": "RJ",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 1,
+  "prestige": 2,
+  "tiebreakers": [
+   "points",
+   "wins",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "participants": [
+   {
+    "teams": [
+     "BRA_RNC",
+     "BRA_TRC",
+     "BRA_ALC",
+     "BRA_CRZ",
+     "BRA_VOL",
+     "BRA_BAN",
+     "BRA_MAD",
+     "BRA_NIG",
+     "BRA_LUI",
+     "BRA_BOV"
+    ]
+   }
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Primeira fase",
+    "legs": 1,
+    "auto": true,
+    "window": [
+     2,
+     10
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "4": {
+      "legs": 1
+     },
+     "2": {
+      "legs": 2
+     }
+    },
+    "name": "Fase final",
+    "auto": true,
+    "window": [
+     9,
+     13
+    ],
+    "entrants": [
+     {
+      "prev_range": [
+       1,
+       4
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "EST_MG",
+  "name": "Campeonato Mineiro",
+  "short": "MG",
+  "type": "state",
+  "scope": "state",
+  "country_id": "BRA",
+  "state": "MG",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 1,
+  "prestige": 2,
+  "tiebreakers": [
+   "points",
+   "wins",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "participants": [
+   {
+    "teams": [
+     "BRA_RAP",
+     "BRA_GAL",
+     "BRA_COE",
+     "BRA_TOM",
+     "BRA_VIN",
+     "BRA_UBE",
+     "BRA_ATH",
+     "BRA_POU"
+    ]
+   }
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Primeira fase",
+    "legs": 1,
+    "auto": true,
+    "window": [
+     2,
+     10
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "4": {
+      "legs": 1
+     },
+     "2": {
+      "legs": 2
+     }
+    },
+    "name": "Fase final",
+    "auto": true,
+    "window": [
+     9,
+     13
+    ],
+    "entrants": [
+     {
+      "prev_range": [
+       1,
+       4
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "EST_RS",
+  "name": "Campeonato Gaúcho",
+  "short": "RS",
+  "type": "state",
+  "scope": "state",
+  "country_id": "BRA",
+  "state": "RS",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 1,
+  "prestige": 2,
+  "tiebreakers": [
+   "points",
+   "wins",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "participants": [
+   {
+    "teams": [
+     "BRA_TRG",
+     "BRA_COL",
+     "BRA_JUV",
+     "BRA_CXS",
+     "BRA_XAV",
+     "BRA_YPI",
+     "BRA_ZEQ",
+     "BRA_NOI"
+    ]
+   }
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Primeira fase",
+    "legs": 1,
+    "auto": true,
+    "window": [
+     2,
+     10
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "4": {
+      "legs": 1
+     },
+     "2": {
+      "legs": 2
+     }
+    },
+    "name": "Fase final",
+    "auto": true,
+    "window": [
+     9,
+     13
+    ],
+    "entrants": [
+     {
+      "prev_range": [
+       1,
+       4
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "REG_NE",
+  "name": "Copa do Nordeste",
+  "short": "CNE",
+  "type": "state",
+  "scope": "regional",
+  "country_id": "BRA",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 1,
+  "prestige": 2,
+  "tiebreakers": [
+   "points",
+   "wins",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "participants": [
+   {
+    "teams": [
+     "BRA_ESQ",
+     "BRA_RNB",
+     "BRA_PIC",
+     "BRA_VOZ",
+     "BRA_LIL",
+     "BRA_GLA",
+     "BRA_NAU",
+     "BRA_SCR"
+    ]
+   }
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Fase de grupos",
+    "legs": 1,
+    "auto": true,
+    "window": [
+     2,
+     10
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "4": {
+      "legs": 1
+     },
+     "2": {
+      "legs": 2
+     }
+    },
+    "name": "Fase final",
+    "auto": true,
+    "window": [
+     9,
+     13
+    ],
+    "entrants": [
+     {
+      "prev_range": [
+       1,
+       4
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "BRA_SC",
+  "name": "Supercopa do Brasil",
+  "short": "SCB",
+  "type": "supercup",
+  "scope": "national",
+  "country_id": "BRA",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 3,
+  "prestige": 2,
+  "participants": [
+   {
+    "champion": "BRA_1",
+    "fallback_league": "BRA_1"
+   },
+   {
+    "champion": "BRA_CUP",
+    "fallback_league": "BRA_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        5,
+        5
+       ]
+      ]
+     }
+    },
+    "name": "Final",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "ENG_SC",
+  "name": "Escudo da Comunidade",
+  "short": "ENS",
+  "type": "supercup",
+  "scope": "national",
+  "country_id": "ENG",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 30,
+  "prestige": 2,
+  "participants": [
+   {
+    "champion": "ENG_1",
+    "fallback_league": "ENG_1"
+   },
+   {
+    "champion": "ENG_CUP",
+    "fallback_league": "ENG_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        31,
+        6
+       ]
+      ]
+     }
+    },
+    "name": "Final",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "GER_SC",
+  "name": "Supercopa da Alemanha",
+  "short": "GES",
+  "type": "supercup",
+  "scope": "national",
+  "country_id": "GER",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 30,
+  "prestige": 2,
+  "participants": [
+   {
+    "champion": "GER_1",
+    "fallback_league": "GER_1"
+   },
+   {
+    "champion": "GER_CUP",
+    "fallback_league": "GER_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        31,
+        6
+       ]
+      ]
+     }
+    },
+    "name": "Final",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "FRA_SC",
+  "name": "Troféu dos Campeões",
+  "short": "FRS",
+  "type": "supercup",
+  "scope": "national",
+  "country_id": "FRA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 30,
+  "prestige": 2,
+  "participants": [
+   {
+    "champion": "FRA_1",
+    "fallback_league": "FRA_1"
+   },
+   {
+    "champion": "FRA_CUP",
+    "fallback_league": "FRA_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        31,
+        6
+       ]
+      ]
+     }
+    },
+    "name": "Final",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "POR_SC",
+  "name": "Supertaça de Portugal",
+  "short": "POS",
+  "type": "supercup",
+  "scope": "national",
+  "country_id": "POR",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 30,
+  "prestige": 2,
+  "participants": [
+   {
+    "champion": "POR_1",
+    "fallback_league": "POR_1"
+   },
+   {
+    "champion": "POR_CUP",
+    "fallback_league": "POR_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        31,
+        6
+       ]
+      ]
+     }
+    },
+    "name": "Final",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "NED_SC",
+  "name": "Supercopa da Holanda",
+  "short": "NES",
+  "type": "supercup",
+  "scope": "national",
+  "country_id": "NED",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 30,
+  "prestige": 2,
+  "participants": [
+   {
+    "champion": "NED_1",
+    "fallback_league": "NED_1"
+   },
+   {
+    "champion": "NED_CUP",
+    "fallback_league": "NED_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        31,
+        6
+       ]
+      ]
+     }
+    },
+    "name": "Final",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "ESP_SC",
+  "name": "Supercopa da Espanha",
+  "short": "ESS",
+  "type": "supercup",
+  "scope": "national",
+  "country_id": "ESP",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 51,
+  "prestige": 2,
+  "participants": [
+   {
+    "champion": "ESP_1",
+    "fallback_league": "ESP_1"
+   },
+   {
+    "runner_up": "ESP_1",
+    "fallback_league": "ESP_1"
+   },
+   {
+    "champion": "ESP_CUP",
+    "fallback_league": "ESP_1"
+   },
+   {
+    "runner_up": "ESP_CUP",
+    "fallback_league": "ESP_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        53,
+        3
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        54,
+        3
+       ]
+      ]
+     }
+    },
+    "name": "Final four",
+    "neutral_final": true,
+    "neutral_all": true
+   }
+  ]
+ },
+ {
+  "id": "ITA_SC",
+  "name": "Supercopa da Itália",
+  "short": "ITS",
+  "type": "supercup",
+  "scope": "national",
+  "country_id": "ITA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 51,
+  "prestige": 2,
+  "participants": [
+   {
+    "champion": "ITA_1",
+    "fallback_league": "ITA_1"
+   },
+   {
+    "runner_up": "ITA_1",
+    "fallback_league": "ITA_1"
+   },
+   {
+    "champion": "ITA_CUP",
+    "fallback_league": "ITA_1"
+   },
+   {
+    "runner_up": "ITA_CUP",
+    "fallback_league": "ITA_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        53,
+        4
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        54,
+        4
+       ]
+      ]
+     }
+    },
+    "name": "Final four",
+    "neutral_final": true,
+    "neutral_all": true
+   }
+  ]
+ },
+ {
+  "id": "CONT_SA1",
+  "name": "Copa Continental da América do Sul",
+  "short": "CCA",
+  "type": "continental",
+  "scope": "continental",
+  "confederation": "CONMEBOL",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 12,
+  "prestige": 5,
+  "participants": [
+   {
+    "league": "BRA_1",
+    "from": 1,
+    "to": 7
+   },
+   {
+    "champion": "BRA_CUP",
+    "fallback_league": "BRA_1"
+   },
+   {
+    "league": "ARG_1",
+    "from": 1,
+    "to": 7
+   },
+   {
+    "league": "COL_1",
+    "from": 1,
+    "to": 6
+   },
+   {
+    "league": "CHI_1",
+    "from": 1,
+    "to": 5
+   },
+   {
+    "league": "URU_1",
+    "from": 1,
+    "to": 6
+   }
+  ],
+  "stages": [
+   {
+    "type": "groups",
+    "name": "Fase de grupos",
+    "groups": 8,
+    "legs": 2,
+    "advance": 2,
+    "dates": [
+     [
+      14,
+      2
+     ],
+     [
+      15,
+      2
+     ],
+     [
+      17,
+      2
+     ],
+     [
+      18,
+      2
+     ],
+     [
+      20,
+      2
+     ],
+     [
+      21,
+      2
+     ]
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "cross_draw",
+    "rounds": {
+     "16": {
+      "legs": 2,
+      "dates": [
+       [
+        31,
+        2
+       ],
+       [
+        32,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 2,
+      "dates": [
+       [
+        34,
+        2
+       ],
+       [
+        35,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        38,
+        2
+       ],
+       [
+        40,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        47,
+        5
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ],
+  "calendar_window": [
+   14,
+   47
+  ]
+ },
+ {
+  "id": "CONT_SA2",
+  "name": "Copa Sul-Americana de Clubes",
+  "short": "CSA",
+  "type": "continental",
+  "scope": "continental",
+  "confederation": "CONMEBOL",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 12,
+  "prestige": 4,
+  "exclude": [
+   "CONT_SA1"
+  ],
+  "participants": [
+   {
+    "league": "BRA_1",
+    "from": 8,
+    "to": 13
+   },
+   {
+    "league": "ARG_1",
+    "from": 8,
+    "to": 13
+   },
+   {
+    "league": "COL_1",
+    "from": 7,
+    "to": 12
+   },
+   {
+    "league": "CHI_1",
+    "from": 6,
+    "to": 12
+   },
+   {
+    "league": "URU_1",
+    "from": 7,
+    "to": 13
+   }
+  ],
+  "stages": [
+   {
+    "type": "groups",
+    "name": "Fase de grupos",
+    "groups": 8,
+    "legs": 2,
+    "advance": 1,
+    "dates": [
+     [
+      14,
+      3
+     ],
+     [
+      15,
+      3
+     ],
+     [
+      17,
+      3
+     ],
+     [
+      18,
+      3
+     ],
+     [
+      20,
+      3
+     ],
+     [
+      21,
+      3
+     ]
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "cross_draw",
+    "rounds": {
+     "16": {
+      "legs": 2,
+      "dates": [
+       [
+        29,
+        3
+       ],
+       [
+        30,
+        3
+       ]
+      ]
+     }
+    },
+    "name": "Playoffs",
+    "max_rounds": 1,
+    "entrants": [
+     {
+      "stage": 0,
+      "pos": [
+       2
+      ]
+     },
+     {
+      "comp": "CONT_SA1",
+      "stage": 0,
+      "pos": [
+       3
+      ]
+     }
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "cross_draw",
+    "rounds": {
+     "16": {
+      "legs": 2,
+      "dates": [
+       [
+        31,
+        3
+       ],
+       [
+        32,
+        3
+       ]
+      ]
+     },
+     "8": {
+      "legs": 2,
+      "dates": [
+       [
+        34,
+        3
+       ],
+       [
+        35,
+        3
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        38,
+        3
+       ],
+       [
+        40,
+        3
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        45,
+        5
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_final": true,
+    "entrants": [
+     {
+      "stage": 0,
+      "pos": [
+       1
+      ]
+     },
+     {
+      "stage_winners": 1
+     }
+    ]
+   }
+  ],
+  "calendar_window": [
+   14,
+   45
+  ]
+ },
+ {
+  "id": "CONT_NA",
+  "name": "Copa dos Campeões da CONCACAF",
+  "short": "CCN",
+  "type": "continental",
+  "scope": "continental",
+  "confederation": "CONCACAF",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 5,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "MEX_1",
+    "from": 1,
+    "to": 8
+   },
+   {
+    "league": "USA_1",
+    "from": 1,
+    "to": 8
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "16": {
+      "legs": 2,
+      "dates": [
+       [
+        7,
+        2
+       ],
+       [
+        9,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 2,
+      "dates": [
+       [
+        12,
+        2
+       ],
+       [
+        14,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        16,
+        2
+       ],
+       [
+        18,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        21,
+        5
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata"
+   }
+  ]
+ },
+ {
+  "id": "CONT_EU1",
+  "name": "Taça dos Campeões da Europa",
+  "short": "TCE",
+  "type": "continental",
+  "scope": "continental",
+  "confederation": "UEFA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 36,
+  "prestige": 5,
+  "participants": [
+   {
+    "league": "ENG_1",
+    "from": 1,
+    "to": 6
+   },
+   {
+    "league": "ESP_1",
+    "from": 1,
+    "to": 6
+   },
+   {
+    "league": "ITA_1",
+    "from": 1,
+    "to": 5
+   },
+   {
+    "league": "GER_1",
+    "from": 1,
+    "to": 5
+   },
+   {
+    "league": "FRA_1",
+    "from": 1,
+    "to": 4
+   },
+   {
+    "league": "POR_1",
+    "from": 1,
+    "to": 4
+   },
+   {
+    "league": "NED_1",
+    "from": 1,
+    "to": 4
+   },
+   {
+    "league": "BEL_1",
+    "from": 1,
+    "to": 2
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins"
+  ],
+  "stages": [
+   {
+    "type": "swiss",
+    "name": "Fase de liga",
+    "rounds": 8,
+    "dates": [
+     [
+      38,
+      2
+     ],
+     [
+      40,
+      2
+     ],
+     [
+      43,
+      2
+     ],
+     [
+      45,
+      2
+     ],
+     [
+      48,
+      2
+     ],
+     [
+      50,
+      2
+     ],
+     [
+      55,
+      2
+     ],
+     [
+      56,
+      2
+     ]
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "32": {
+      "legs": 2,
+      "dates": [
+       [
+        59,
+        2
+       ],
+       [
+        60,
+        2
+       ]
+      ]
+     },
+     "16": {
+      "legs": 2,
+      "dates": [
+       [
+        62,
+        2
+       ],
+       [
+        64,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 2,
+      "dates": [
+       [
+        66,
+        2
+       ],
+       [
+        67,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        69,
+        2
+       ],
+       [
+        70,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        73,
+        5
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_final": true,
+    "entrants": [
+     {
+      "prev_range": [
+       1,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CONT_EU2",
+  "name": "Taça Europa de Clubes",
+  "short": "TEC",
+  "type": "continental",
+  "scope": "continental",
+  "confederation": "UEFA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 36,
+  "prestige": 4,
+  "exclude": [
+   "CONT_EU1"
+  ],
+  "participants": [
+   {
+    "champion": "ENG_CUP",
+    "fallback_league": "ENG_1"
+   },
+   {
+    "league": "ENG_1",
+    "from": 7,
+    "to": 9
+   },
+   {
+    "champion": "ESP_CUP",
+    "fallback_league": "ESP_1"
+   },
+   {
+    "league": "ESP_1",
+    "from": 7,
+    "to": 9
+   },
+   {
+    "champion": "ITA_CUP",
+    "fallback_league": "ITA_1"
+   },
+   {
+    "league": "ITA_1",
+    "from": 6,
+    "to": 9
+   },
+   {
+    "champion": "GER_CUP",
+    "fallback_league": "GER_1"
+   },
+   {
+    "league": "GER_1",
+    "from": 6,
+    "to": 9
+   },
+   {
+    "champion": "FRA_CUP",
+    "fallback_league": "FRA_1"
+   },
+   {
+    "league": "FRA_1",
+    "from": 5,
+    "to": 8
+   },
+   {
+    "champion": "POR_CUP",
+    "fallback_league": "POR_1"
+   },
+   {
+    "league": "POR_1",
+    "from": 5,
+    "to": 8
+   },
+   {
+    "champion": "NED_CUP",
+    "fallback_league": "NED_1"
+   },
+   {
+    "league": "NED_1",
+    "from": 5,
+    "to": 7
+   },
+   {
+    "champion": "BEL_CUP",
+    "fallback_league": "BEL_1"
+   },
+   {
+    "league": "BEL_1",
+    "from": 3,
+    "to": 5
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "wins"
+  ],
+  "stages": [
+   {
+    "type": "swiss",
+    "name": "Fase de liga",
+    "rounds": 8,
+    "dates": [
+     [
+      38,
+      3
+     ],
+     [
+      40,
+      3
+     ],
+     [
+      43,
+      3
+     ],
+     [
+      45,
+      3
+     ],
+     [
+      48,
+      3
+     ],
+     [
+      50,
+      3
+     ],
+     [
+      55,
+      3
+     ],
+     [
+      56,
+      3
+     ]
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "32": {
+      "legs": 2,
+      "dates": [
+       [
+        59,
+        3
+       ],
+       [
+        60,
+        3
+       ]
+      ]
+     },
+     "16": {
+      "legs": 2,
+      "dates": [
+       [
+        62,
+        3
+       ],
+       [
+        64,
+        3
+       ]
+      ]
+     },
+     "8": {
+      "legs": 2,
+      "dates": [
+       [
+        66,
+        3
+       ],
+       [
+        67,
+        3
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        69,
+        3
+       ],
+       [
+        70,
+        3
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        72,
+        3
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_final": true,
+    "entrants": [
+     {
+      "prev_range": [
+       1,
+       24
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CONT_EU_SC",
+  "name": "Supercopa Europeia",
+  "short": "SCE",
+  "type": "supercup",
+  "scope": "continental",
+  "confederation": "UEFA",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 32,
+  "prestige": 3,
+  "participants": [
+   {
+    "champion": "CONT_EU1",
+    "fallback_league": "ENG_1"
+   },
+   {
+    "champion": "CONT_EU2",
+    "fallback_league": "ESP_1"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        33,
+        2
+       ]
+      ]
+     }
+    },
+    "name": "Final",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "CONT_AS",
+  "name": "Taça dos Campeões da Ásia",
+  "short": "TCA",
+  "type": "continental",
+  "scope": "continental",
+  "confederation": "AFC",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 36,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "KSA_1",
+    "from": 1,
+    "to": 6
+   },
+   {
+    "league": "JPN_1",
+    "from": 1,
+    "to": 6
+   },
+   {
+    "league": "KOR_1",
+    "from": 1,
+    "to": 4
+   }
+  ],
+  "stages": [
+   {
+    "type": "groups",
+    "name": "Fase de grupos",
+    "groups": 4,
+    "legs": 2,
+    "advance": 2,
+    "dates": [
+     [
+      38,
+      2
+     ],
+     [
+      40,
+      2
+     ],
+     [
+      43,
+      2
+     ],
+     [
+      45,
+      2
+     ],
+     [
+      48,
+      2
+     ],
+     [
+      50,
+      2
+     ]
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "group_cross",
+    "rounds": {
+     "8": {
+      "legs": 2,
+      "dates": [
+       [
+        62,
+        2
+       ],
+       [
+        64,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        66,
+        2
+       ],
+       [
+        67,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        70,
+        5
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_final": true
+   }
+  ]
+ },
+ {
+  "id": "CONT_AF",
+  "name": "Taça dos Campeões da África",
+  "short": "TCF",
+  "type": "continental",
+  "scope": "continental",
+  "confederation": "CAF",
+  "calendar": "europeu",
+  "years": {
+   "every": 1
+  },
+  "create_week": 37,
+  "prestige": 3,
+  "participants": [
+   {
+    "league": "MAR_1",
+    "from": 1,
+    "to": 8
+   },
+   {
+    "league": "NGA_1",
+    "from": 1,
+    "to": 8
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "draw",
+    "rounds": {
+     "16": {
+      "legs": 2,
+      "dates": [
+       [
+        39,
+        2
+       ],
+       [
+        42,
+        2
+       ]
+      ]
+     },
+     "8": {
+      "legs": 2,
+      "dates": [
+       [
+        47,
+        2
+       ],
+       [
+        49,
+        2
+       ]
+      ]
+     },
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        57,
+        2
+       ],
+       [
+        61,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 2,
+      "dates": [
+       [
+        67,
+        2
+       ],
+       [
+        70,
+        2
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata"
+   }
+  ]
+ },
+ {
+  "id": "CWC",
+  "name": "Mundial de Clubes",
+  "short": "MDC",
+  "type": "world_club",
+  "scope": "world",
+  "calendar": "anual",
+  "years": {
+   "every": 1
+  },
+  "create_week": 48,
+  "prestige": 5,
+  "hosts": [
+   "USA",
+   "KSA",
+   "MAR",
+   "JPN",
+   "BRA",
+   "ESP",
+   "MEX",
+   "ENG",
+   "ARG",
+   "GER"
+  ],
+  "host_base_year": 2026,
+  "host_every": 1,
+  "participants": [
+   {
+    "champion": "CONT_EU1"
+   },
+   {
+    "champion": "CONT_SA1"
+   },
+   {
+    "champion": "CONT_NA"
+   },
+   {
+    "champion": "CONT_AS"
+   },
+   {
+    "champion": "CONT_AF"
+   },
+   {
+    "champion": "CONT_SA2"
+   },
+   {
+    "champion": "CONT_EU2"
+   },
+   {
+    "host_league_champion": true
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "seeded",
+    "rounds": {
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        50,
+        4
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        51,
+        1
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        51,
+        4
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_final": true,
+    "neutral_all": true,
+    "seed_by": "rating"
+   }
+  ]
+ },
+ {
+  "id": "WCQ_UEFA",
+  "name": "Eliminatórias da Copa do Mundo (UEFA)",
+  "short": "ELM",
+  "type": "qualifier",
+  "scope": "national_team",
+  "confederation": "UEFA",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 0
+  },
+  "create_week": 10,
+  "prestige": 3,
+  "national": true,
+  "participants": [
+   {
+    "confed_all": "UEFA",
+    "exclude_host_of": "WC",
+    "host_year_offset": 2
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "stages": [
+   {
+    "type": "groups",
+    "name": "Grupos",
+    "groups": 4,
+    "legs": 2,
+    "advance": 3,
+    "best_extra": 1,
+    "dates": [
+     [
+      11,
+      3
+     ],
+     [
+      11,
+      6
+     ],
+     [
+      36,
+      3
+     ],
+     [
+      36,
+      6
+     ],
+     [
+      41,
+      3
+     ],
+     [
+      41,
+      6
+     ],
+     [
+      46,
+      3
+     ],
+     [
+      46,
+      6
+     ],
+     [
+      63,
+      3
+     ],
+     [
+      63,
+      6
+     ],
+     [
+      75,
+      3
+     ],
+     [
+      75,
+      6
+     ],
+     [
+      88,
+      3
+     ],
+     [
+      88,
+      6
+     ],
+     [
+      93,
+      3
+     ],
+     [
+      93,
+      6
+     ],
+     [
+      98,
+      3
+     ],
+     [
+      98,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "WCQ_CONMEBOL",
+  "name": "Eliminatórias da Copa do Mundo (CONMEBOL)",
+  "short": "ELM",
+  "type": "qualifier",
+  "scope": "national_team",
+  "confederation": "CONMEBOL",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 0
+  },
+  "create_week": 10,
+  "prestige": 3,
+  "national": true,
+  "participants": [
+   {
+    "confed_all": "CONMEBOL",
+    "exclude_host_of": "WC",
+    "host_year_offset": 2
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Turno e returno",
+    "legs": 2,
+    "dates": [
+     [
+      11,
+      3
+     ],
+     [
+      11,
+      6
+     ],
+     [
+      36,
+      3
+     ],
+     [
+      36,
+      6
+     ],
+     [
+      41,
+      3
+     ],
+     [
+      41,
+      6
+     ],
+     [
+      46,
+      3
+     ],
+     [
+      46,
+      6
+     ],
+     [
+      63,
+      3
+     ],
+     [
+      63,
+      6
+     ],
+     [
+      75,
+      3
+     ],
+     [
+      75,
+      6
+     ],
+     [
+      88,
+      3
+     ],
+     [
+      88,
+      6
+     ],
+     [
+      93,
+      3
+     ],
+     [
+      93,
+      6
+     ],
+     [
+      98,
+      3
+     ],
+     [
+      98,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "WCQ_CONCACAF",
+  "name": "Eliminatórias da Copa do Mundo (CONCACAF)",
+  "short": "ELM",
+  "type": "qualifier",
+  "scope": "national_team",
+  "confederation": "CONCACAF",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 0
+  },
+  "create_week": 10,
+  "prestige": 3,
+  "national": true,
+  "participants": [
+   {
+    "confed_all": "CONCACAF",
+    "exclude_host_of": "WC",
+    "host_year_offset": 2
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Turno e returno",
+    "legs": 2,
+    "dates": [
+     [
+      11,
+      3
+     ],
+     [
+      11,
+      6
+     ],
+     [
+      36,
+      3
+     ],
+     [
+      36,
+      6
+     ],
+     [
+      41,
+      3
+     ],
+     [
+      41,
+      6
+     ],
+     [
+      46,
+      3
+     ],
+     [
+      46,
+      6
+     ],
+     [
+      63,
+      3
+     ],
+     [
+      63,
+      6
+     ],
+     [
+      75,
+      3
+     ],
+     [
+      75,
+      6
+     ],
+     [
+      88,
+      3
+     ],
+     [
+      88,
+      6
+     ],
+     [
+      93,
+      3
+     ],
+     [
+      93,
+      6
+     ],
+     [
+      98,
+      3
+     ],
+     [
+      98,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "WCQ_AFC",
+  "name": "Eliminatórias da Copa do Mundo (AFC)",
+  "short": "ELM",
+  "type": "qualifier",
+  "scope": "national_team",
+  "confederation": "AFC",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 0
+  },
+  "create_week": 10,
+  "prestige": 3,
+  "national": true,
+  "participants": [
+   {
+    "confed_all": "AFC",
+    "exclude_host_of": "WC",
+    "host_year_offset": 2
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Turno e returno",
+    "legs": 2,
+    "dates": [
+     [
+      11,
+      3
+     ],
+     [
+      11,
+      6
+     ],
+     [
+      36,
+      3
+     ],
+     [
+      36,
+      6
+     ],
+     [
+      41,
+      3
+     ],
+     [
+      41,
+      6
+     ],
+     [
+      46,
+      3
+     ],
+     [
+      46,
+      6
+     ],
+     [
+      63,
+      3
+     ],
+     [
+      63,
+      6
+     ],
+     [
+      75,
+      3
+     ],
+     [
+      75,
+      6
+     ],
+     [
+      88,
+      3
+     ],
+     [
+      88,
+      6
+     ],
+     [
+      93,
+      3
+     ],
+     [
+      93,
+      6
+     ],
+     [
+      98,
+      3
+     ],
+     [
+      98,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "WCQ_CAF",
+  "name": "Eliminatórias da Copa do Mundo (CAF)",
+  "short": "ELM",
+  "type": "qualifier",
+  "scope": "national_team",
+  "confederation": "CAF",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 0
+  },
+  "create_week": 10,
+  "prestige": 3,
+  "national": true,
+  "participants": [
+   {
+    "confed_all": "CAF",
+    "exclude_host_of": "WC",
+    "host_year_offset": 2
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "stages": [
+   {
+    "type": "league",
+    "name": "Turno e returno",
+    "legs": 2,
+    "dates": [
+     [
+      11,
+      3
+     ],
+     [
+      11,
+      6
+     ],
+     [
+      36,
+      3
+     ],
+     [
+      36,
+      6
+     ],
+     [
+      41,
+      3
+     ],
+     [
+      41,
+      6
+     ],
+     [
+      46,
+      3
+     ],
+     [
+      46,
+      6
+     ],
+     [
+      63,
+      3
+     ],
+     [
+      63,
+      6
+     ],
+     [
+      75,
+      3
+     ],
+     [
+      75,
+      6
+     ],
+     [
+      88,
+      3
+     ],
+     [
+      88,
+      6
+     ],
+     [
+      93,
+      3
+     ],
+     [
+      93,
+      6
+     ],
+     [
+      98,
+      3
+     ],
+     [
+      98,
+      6
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "id": "WCQ_PO",
+  "name": "Repescagem Intercontinental",
+  "short": "REP",
+  "type": "qualifier",
+  "scope": "national_team",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 2
+  },
+  "create_week": 9,
+  "prestige": 3,
+  "national": true,
+  "participants": [
+   {
+    "qualifier": "WCQ_CONMEBOL",
+    "pos": 5,
+    "confed": "CONMEBOL"
+   },
+   {
+    "qualifier": "WCQ_AFC",
+    "pos": 5,
+    "confed": "AFC"
+   },
+   {
+    "qualifier": "WCQ_CONCACAF",
+    "pos": 4,
+    "confed": "CONCACAF"
+   },
+   {
+    "qualifier": "WCQ_CAF",
+    "pos": 6,
+    "confed": "CAF"
+   }
+  ],
+  "stages": [
+   {
+    "type": "knockout",
+    "pairing": "bracket_order",
+    "rounds": {
+     "4": {
+      "legs": 2,
+      "dates": [
+       [
+        11,
+        3
+       ],
+       [
+        11,
+        6
+       ]
+      ]
+     }
+    },
+    "name": "Repescagem",
+    "max_rounds": 1
+   }
+  ]
+ },
+ {
+  "id": "WC",
+  "name": "Copa do Mundo",
+  "short": "CDM",
+  "type": "world_cup",
+  "scope": "national_team",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 2
+  },
+  "create_week": 21,
+  "prestige": 5,
+  "national": true,
+  "hosts": [
+   "USA",
+   "ESP",
+   "KSA",
+   "BRA",
+   "GER",
+   "JPN",
+   "MAR",
+   "ARG",
+   "ENG",
+   "MEX"
+  ],
+  "host_base_year": 2026,
+  "host_every": 4,
+  "teams_count": 32,
+  "participants": [
+   {
+    "host": true
+   },
+   {
+    "qualifier": "WCQ_UEFA",
+    "from": 1,
+    "to": 13,
+    "confed": "UEFA"
+   },
+   {
+    "qualifier": "WCQ_CONMEBOL",
+    "from": 1,
+    "to": 4,
+    "confed": "CONMEBOL"
+   },
+   {
+    "qualifier": "WCQ_CONCACAF",
+    "from": 1,
+    "to": 3,
+    "confed": "CONCACAF"
+   },
+   {
+    "qualifier": "WCQ_AFC",
+    "from": 1,
+    "to": 4,
+    "confed": "AFC"
+   },
+   {
+    "qualifier": "WCQ_CAF",
+    "from": 1,
+    "to": 5,
+    "confed": "CAF"
+   },
+   {
+    "winners_of": "WCQ_PO",
+    "count": 2
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "stages": [
+   {
+    "type": "groups",
+    "name": "Fase de grupos",
+    "groups": 8,
+    "legs": 1,
+    "advance": 2,
+    "dates": [
+     [
+      24,
+      4
+     ],
+     [
+      25,
+      1
+     ],
+     [
+      25,
+      5
+     ]
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "group_cross",
+    "rounds": {
+     "16": {
+      "legs": 1,
+      "dates": [
+       [
+        26,
+        5
+       ]
+      ]
+     },
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        27,
+        4
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        28,
+        1
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        28,
+        6
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_all": true,
+    "third_place": [
+     28,
+     5
+    ]
+   }
+  ],
+  "calendar_window": [
+   24,
+   28
+  ]
+ },
+ {
+  "id": "EURO",
+  "name": "Eurocopa",
+  "short": "EUR",
+  "type": "nations_cup",
+  "scope": "national_team",
+  "confederation": "UEFA",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 0
+  },
+  "create_week": 22,
+  "prestige": 4,
+  "national": true,
+  "participants": [
+   {
+    "confed_top": "UEFA",
+    "count": 16
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "h2h",
+   "goal_diff",
+   "goals_for"
+  ],
+  "stages": [
+   {
+    "type": "groups",
+    "name": "Fase de grupos",
+    "groups": 4,
+    "legs": 1,
+    "advance": 2,
+    "dates": [
+     [
+      24,
+      4
+     ],
+     [
+      25,
+      1
+     ],
+     [
+      25,
+      5
+     ]
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "group_cross",
+    "rounds": {
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        26,
+        5
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        27,
+        2
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        27,
+        6
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_all": true
+   }
+  ]
+ },
+ {
+  "id": "COPA_AM",
+  "name": "Copa América",
+  "short": "CAM",
+  "type": "nations_cup",
+  "scope": "national_team",
+  "confederation": "CONMEBOL",
+  "calendar": "selecoes",
+  "years": {
+   "mod": 4,
+   "rem": 0
+  },
+  "create_week": 22,
+  "prestige": 4,
+  "national": true,
+  "participants": [
+   {
+    "confed_all": "CONMEBOL"
+   },
+   {
+    "confed_top": "CONCACAF",
+    "count": 6
+   }
+  ],
+  "tiebreakers": [
+   "points",
+   "goal_diff",
+   "goals_for",
+   "h2h"
+  ],
+  "stages": [
+   {
+    "type": "groups",
+    "name": "Fase de grupos",
+    "groups": 4,
+    "legs": 1,
+    "advance": 2,
+    "dates": [
+     [
+      24,
+      3
+     ],
+     [
+      25,
+      0
+     ],
+     [
+      25,
+      4
+     ]
+    ]
+   },
+   {
+    "type": "knockout",
+    "pairing": "group_cross",
+    "rounds": {
+     "8": {
+      "legs": 1,
+      "dates": [
+       [
+        26,
+        4
+       ]
+      ]
+     },
+     "4": {
+      "legs": 1,
+      "dates": [
+       [
+        27,
+        1
+       ]
+      ]
+     },
+     "2": {
+      "legs": 1,
+      "dates": [
+       [
+        27,
+        5
+       ]
+      ]
+     }
+    },
+    "name": "Mata-mata",
+    "neutral_all": true
+   }
+  ]
+ }
+]

@@ -1,0 +1,665 @@
+[
+ {
+  "id": "equilibrado",
+  "name": "Equilibrado",
+  "description": "Sem pontos fracos: pequenos bônus em quase tudo.",
+  "modifiers": {
+   "balance_contact": 1.03,
+   "pass_accuracy": 1.02,
+   "shot_accuracy": 1.02,
+   "dribble_control": 1.02,
+   "tackle_success": 1.02
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "overall": 72
+  }
+ },
+ {
+  "id": "agil",
+  "name": "Ágil",
+  "description": "Gira rápido e muda de direção sem perder a bola.",
+  "modifiers": {
+   "agility_turn": 1.12,
+   "dribble_control": 1.04
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "agilidade": 82
+   }
+  }
+ },
+ {
+  "id": "veloz",
+  "name": "Veloz",
+  "description": "Arrancada e velocidade máxima acima da média.",
+  "modifiers": {
+   "sprint_speed": 1.06,
+   "acceleration": 1.08
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "velocidade": 84,
+    "aceleracao": 82
+   }
+  }
+ },
+ {
+  "id": "forte",
+  "name": "Forte",
+  "description": "Ganha as divididas e protege a bola no corpo.",
+  "modifiers": {
+   "balance_contact": 1.15,
+   "shoulder_charge": 1.15,
+   "header_power": 1.05
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "forca": 82
+   }
+  }
+ },
+ {
+  "id": "resistente",
+  "name": "Resistente",
+  "description": "Cansa menos e se machuca menos.",
+  "modifiers": {
+   "stamina_drain": 0.88,
+   "injury_risk": 0.85
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "folego": 82
+   }
+  }
+ },
+ {
+  "id": "finalizador",
+  "name": "Finalizador",
+  "description": "Chutes mais precisos dentro e fora da área.",
+  "modifiers": {
+   "shot_accuracy": 1.1,
+   "shot_power": 1.03
+  },
+  "positions": [
+   "CA",
+   "SA",
+   "PD",
+   "PE",
+   "MEI"
+  ],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "finalizacao": 82
+   }
+  }
+ },
+ {
+  "id": "artilheiro_area",
+  "name": "Artilheiro de Área",
+  "description": "Mortal dentro da área: finaliza de primeira e cabeceia bem.",
+  "modifiers": {
+   "box_finishing": 1.15,
+   "header_accuracy": 1.05,
+   "rebound_reaction": 1.05
+  },
+  "positions": [
+   "CA",
+   "SA"
+  ],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "finalizacao": 80,
+    "posicionamento": 80
+   },
+   "stats": {
+    "goals": 30
+   }
+  }
+ },
+ {
+  "id": "chute_longe",
+  "name": "Chute de Longe",
+  "description": "Bomba de fora da área com boa precisão.",
+  "modifiers": {
+   "long_shot_accuracy": 1.15,
+   "shot_power": 1.06
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "chute_longe": 80,
+    "forca_chute": 78
+   }
+  }
+ },
+ {
+  "id": "armador",
+  "name": "Armador",
+  "description": "Passes curtos e enfiadas mais precisos.",
+  "modifiers": {
+   "pass_accuracy": 1.08,
+   "through_pass_accuracy": 1.1
+  },
+  "positions": [
+   "VOL",
+   "MC",
+   "MEI",
+   "MD",
+   "ME"
+  ],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "passe_curto": 80,
+    "visao": 78
+   }
+  }
+ },
+ {
+  "id": "maestro",
+  "name": "Maestro",
+  "description": "Dita o ritmo do jogo: lançamentos e enfiadas de outro nível.",
+  "modifiers": {
+   "pass_accuracy": 1.1,
+   "through_pass_accuracy": 1.15,
+   "long_pass_accuracy": 1.12,
+   "team_morale": 1.03
+  },
+  "positions": [
+   "VOL",
+   "MC",
+   "MEI"
+  ],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "visao": 86,
+    "passe_curto": 85
+   },
+   "overall": 82,
+   "stats": {
+    "assists": 40
+   }
+  }
+ },
+ {
+  "id": "driblador",
+  "name": "Driblador",
+  "description": "Conduz a bola colada ao pé em velocidade.",
+  "modifiers": {
+   "dribble_speed": 1.08,
+   "dribble_control": 1.1,
+   "skill_move_success": 1.08
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "drible": 82
+   }
+  }
+ },
+ {
+  "id": "habilidoso",
+  "name": "Habilidoso",
+  "description": "Dribles de efeito saem com muito mais facilidade.",
+  "modifiers": {
+   "skill_move_success": 1.18,
+   "first_touch": 1.08
+  },
+  "positions": [],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "drible": 85,
+    "agilidade": 82
+   },
+   "skill_moves": 4
+  }
+ },
+ {
+  "id": "cabeceador",
+  "name": "Cabeceador",
+  "description": "Sobe mais alto e cabeceia com força e direção.",
+  "modifiers": {
+   "header_accuracy": 1.12,
+   "header_power": 1.12,
+   "jump_height": 1.05
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "cabeceio": 80,
+    "impulsao": 75
+   }
+  }
+ },
+ {
+  "id": "cobrador_falta",
+  "name": "Cobrador de Falta",
+  "description": "Mais efeito e precisão nas bolas paradas.",
+  "modifiers": {
+   "free_kick_curve": 1.18,
+   "free_kick_accuracy": 1.15
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "cobranca_falta": 80,
+    "curva": 78
+   }
+  }
+ },
+ {
+  "id": "especialista_penaltis",
+  "name": "Especialista em Pênaltis",
+  "description": "Frieza e precisão na marca da cal.",
+  "modifiers": {
+   "penalty_composure": 1.2,
+   "penalty_accuracy": 1.12
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "penalti": 82,
+    "compostura": 75
+   }
+  }
+ },
+ {
+  "id": "muralha",
+  "name": "Muralha",
+  "description": "Desarma e intercepta com segurança; difícil de passar.",
+  "modifiers": {
+   "tackle_success": 1.1,
+   "balance_contact": 1.08,
+   "interception_range": 1.08
+  },
+  "positions": [
+   "ZAG",
+   "VOL",
+   "LD",
+   "LE",
+   "ALD",
+   "ALE"
+  ],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "marcacao": 82,
+    "desarme": 82
+   }
+  }
+ },
+ {
+  "id": "carrinho_preciso",
+  "name": "Carrinho Preciso",
+  "description": "Carrinhos que pegam a bola, não o adversário.",
+  "modifiers": {
+   "slide_tackle_success": 1.18,
+   "foul_risk": 0.85
+  },
+  "positions": [
+   "ZAG",
+   "VOL",
+   "LD",
+   "LE",
+   "ALD",
+   "ALE",
+   "MC"
+  ],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "carrinho": 82,
+    "desarme": 78
+   }
+  }
+ },
+ {
+  "id": "lider",
+  "name": "Líder",
+  "description": "Inspira os companheiros: o time joga mais confiante.",
+  "modifiers": {
+   "team_morale": 1.06,
+   "pressure_resistance": 1.05
+  },
+  "positions": [],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "compostura": 75
+   },
+   "overall": 75,
+   "age": 26,
+   "stats": {
+    "apps": 150
+   }
+  }
+ },
+ {
+  "id": "frio",
+  "name": "Frio",
+  "description": "Não treme em momentos decisivos.",
+  "modifiers": {
+   "penalty_composure": 1.1,
+   "shot_accuracy": 1.04,
+   "pressure_resistance": 1.15
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "compostura": 84
+   }
+  }
+ },
+ {
+  "id": "paredao",
+  "name": "Paredão",
+  "description": "Goleiro seguro: alcança bolas difíceis.",
+  "modifiers": {
+   "gk_reflex": 1.1,
+   "gk_reach": 1.06,
+   "gk_handling": 1.05
+  },
+  "positions": [
+   "GOL"
+  ],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "gol_reflexo": 82,
+    "gol_posicionamento": 80
+   }
+  }
+ },
+ {
+  "id": "goleiro_libero",
+  "name": "Goleiro Líbero",
+  "description": "Sai do gol para cortar lançamentos e joga com os pés.",
+  "modifiers": {
+   "gk_rush": 1.2,
+   "pass_accuracy": 1.06,
+   "sprint_speed": 1.04
+  },
+  "positions": [
+   "GOL"
+  ],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "gol_reposicao": 78,
+    "passe_curto": 55
+   }
+  }
+ },
+ {
+  "id": "reflexo_felino",
+  "name": "Reflexo Felino",
+  "description": "Defesas à queima-roupa que parecem impossíveis.",
+  "modifiers": {
+   "gk_reflex": 1.18,
+   "gk_dive_speed": 1.1
+  },
+  "positions": [
+   "GOL"
+  ],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "gol_reflexo": 86,
+    "gol_mergulho": 84
+   }
+  }
+ },
+ {
+  "id": "pegador_penaltis",
+  "name": "Pegador de Pênaltis",
+  "description": "Lê o batedor e pula no canto certo com mais frequência.",
+  "modifiers": {
+   "gk_penalty_save": 1.25
+  },
+  "positions": [
+   "GOL"
+  ],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "gol_mergulho": 80,
+    "gol_posicionamento": 80
+   },
+   "stats": {
+    "clean_sheets": 20
+   }
+  }
+ },
+ {
+  "id": "garcom",
+  "name": "Garçom",
+  "description": "Serve os atacantes: cruzamentos e assistências na medida.",
+  "modifiers": {
+   "through_pass_accuracy": 1.1,
+   "cross_accuracy": 1.1,
+   "pass_accuracy": 1.05
+  },
+  "positions": [],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "passe_curto": 80,
+    "visao": 80
+   },
+   "stats": {
+    "assists": 25
+   }
+  }
+ },
+ {
+  "id": "incansavel",
+  "name": "Incansável",
+  "description": "Corre os 90 minutos e se recupera rápido entre os piques.",
+  "modifiers": {
+   "stamina_drain": 0.8,
+   "sprint_recovery": 1.15
+  },
+  "positions": [],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "folego": 88
+   }
+  }
+ },
+ {
+  "id": "polivalente",
+  "name": "Polivalente",
+  "description": "Rende bem fora da posição de origem.",
+  "modifiers": {
+   "position_penalty": 0.5
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "overall": 70,
+   "alt_positions": 2
+  }
+ },
+ {
+  "id": "cruzador",
+  "name": "Cruzador",
+  "description": "Cruzamentos venenosos da linha de fundo.",
+  "modifiers": {
+   "cross_accuracy": 1.15
+  },
+  "positions": [
+   "LD",
+   "LE",
+   "ALD",
+   "ALE",
+   "MD",
+   "ME",
+   "PD",
+   "PE"
+  ],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "cruzamento": 82
+   }
+  }
+ },
+ {
+  "id": "lancador",
+  "name": "Lançador",
+  "description": "Lançamentos longos precisos que viram o jogo.",
+  "modifiers": {
+   "long_pass_accuracy": 1.15
+  },
+  "positions": [],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "passe_longo": 84
+   }
+  }
+ },
+ {
+  "id": "racudo",
+  "name": "Raçudo",
+  "description": "Briga por todas as bolas e contagia o time.",
+  "modifiers": {
+   "tackle_success": 1.05,
+   "stamina_drain": 0.95,
+   "foul_risk": 1.1,
+   "team_morale": 1.02
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "agressividade": 80,
+    "folego": 75
+   }
+  }
+ },
+ {
+  "id": "oportunista",
+  "name": "Oportunista",
+  "description": "Sempre no lugar certo para o rebote.",
+  "modifiers": {
+   "rebound_reaction": 1.15,
+   "box_finishing": 1.06
+  },
+  "positions": [
+   "CA",
+   "SA",
+   "PD",
+   "PE",
+   "MEI"
+  ],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "attributes": {
+    "reacao": 84,
+    "posicionamento": 80
+   }
+  }
+ },
+ {
+  "id": "experiente",
+  "name": "Experiente",
+  "description": "Joga com a cabeça: comete menos faltas e não se afoba.",
+  "modifiers": {
+   "pressure_resistance": 1.1,
+   "foul_risk": 0.9
+  },
+  "positions": [],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "age": 31,
+   "stats": {
+    "apps": 300
+   }
+  }
+ },
+ {
+  "id": "joia_da_base",
+  "name": "Joia da Base",
+  "description": "Aprende rápido: ganha mais experiência nos treinos.",
+  "modifiers": {
+   "xp_gain": 1.15
+  },
+  "positions": [],
+  "starter": true,
+  "unlockable": true,
+  "requirements": {
+   "max_age": 19,
+   "potential": 85
+  }
+ },
+ {
+  "id": "profissional",
+  "name": "Profissional Exemplar",
+  "description": "Cuida do corpo e treina sério: evolui mais e se machuca menos.",
+  "modifiers": {
+   "xp_gain": 1.08,
+   "injury_risk": 0.9
+  },
+  "positions": [],
+  "starter": false,
+  "unlockable": true,
+  "requirements": {
+   "stats": {
+    "trainings": 100
+   }
+  }
+ }
+]

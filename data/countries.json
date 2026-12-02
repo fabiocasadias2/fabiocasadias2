@@ -3,6 +3,7 @@
   "id": "BRA",
   "name": "Brasil",
   "adjective": "brasileiro",
+  "confederation": "CONMEBOL",
   "continent": "america_sul",
   "flag_colors": [
    "#009c3b",
@@ -10,19 +11,1401 @@
    "#002776"
   ],
   "name_pool": "pt_br",
-  "national_team_rating": 85
+  "name_pools": [
+   {
+    "pool": "pt_br",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 85,
+  "has_league": true
  },
  {
   "id": "ARG",
   "name": "Argentina",
   "adjective": "argentino",
+  "confederation": "CONMEBOL",
   "continent": "america_sul",
   "flag_colors": [
    "#74acdf",
    "#ffffff",
    "#f6b40e"
   ],
-  "name_pool": "es_ar",
-  "national_team_rating": 86
+  "name_pool": "es_rio",
+  "name_pools": [
+   {
+    "pool": "es_rio",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 86,
+  "has_league": true
+ },
+ {
+  "id": "URU",
+  "name": "Uruguai",
+  "adjective": "uruguaio",
+  "confederation": "CONMEBOL",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#7b9fd4",
+   "#ffffff",
+   "#fcd116"
+  ],
+  "name_pool": "es_rio",
+  "name_pools": [
+   {
+    "pool": "es_rio",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 80,
+  "has_league": true,
+  "skin_tone_weights": [
+   20,
+   26,
+   22,
+   13,
+   7,
+   4,
+   3,
+   3,
+   1,
+   1
+  ]
+ },
+ {
+  "id": "COL",
+  "name": "Colômbia",
+  "adjective": "colombiano",
+  "confederation": "CONMEBOL",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#fcd116",
+   "#003893",
+   "#ce1126"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 80,
+  "has_league": true,
+  "skin_tone_weights": [
+   2,
+   5,
+   10,
+   14,
+   17,
+   16,
+   13,
+   11,
+   7,
+   5
+  ]
+ },
+ {
+  "id": "CHI",
+  "name": "Chile",
+  "adjective": "chileno",
+  "confederation": "CONMEBOL",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#d52b1e",
+   "#ffffff",
+   "#0039a6"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 73,
+  "has_league": true,
+  "skin_tone_weights": [
+   10,
+   18,
+   24,
+   22,
+   14,
+   7,
+   3,
+   1,
+   1,
+   0
+  ]
+ },
+ {
+  "id": "MEX",
+  "name": "México",
+  "adjective": "mexicano",
+  "confederation": "CONCACAF",
+  "continent": "america_norte",
+  "flag_colors": [
+   "#006847",
+   "#ffffff",
+   "#ce1126"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 76,
+  "has_league": true
+ },
+ {
+  "id": "USA",
+  "name": "Estados Unidos",
+  "adjective": "norte-americano",
+  "confederation": "CONCACAF",
+  "continent": "america_norte",
+  "flag_colors": [
+   "#b22234",
+   "#ffffff",
+   "#3c3b6e"
+  ],
+  "name_pool": "en",
+  "name_pools": [
+   {
+    "pool": "en",
+    "weight": 0.65
+   },
+   {
+    "pool": "es_latam",
+    "weight": 0.22
+   },
+   {
+    "pool": "ng",
+    "weight": 0.13
+   }
+  ],
+  "national_team_rating": 76,
+  "has_league": true
+ },
+ {
+  "id": "ENG",
+  "name": "Inglaterra",
+  "adjective": "inglês",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#ffffff",
+   "#ce1124",
+   "#ffffff"
+  ],
+  "name_pool": "en",
+  "name_pools": [
+   {
+    "pool": "en",
+    "weight": 0.82
+   },
+   {
+    "pool": "ng",
+    "weight": 0.12
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.06
+   }
+  ],
+  "national_team_rating": 85,
+  "has_league": true
+ },
+ {
+  "id": "ESP",
+  "name": "Espanha",
+  "adjective": "espanhol",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#aa151b",
+   "#f1bf00",
+   "#aa151b"
+  ],
+  "name_pool": "es_es",
+  "name_pools": [
+   {
+    "pool": "es_es",
+    "weight": 0.88
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.06
+   },
+   {
+    "pool": "es_latam",
+    "weight": 0.06
+   }
+  ],
+  "national_team_rating": 87,
+  "has_league": true
+ },
+ {
+  "id": "ITA",
+  "name": "Itália",
+  "adjective": "italiano",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#009246",
+   "#ffffff",
+   "#ce2b37"
+  ],
+  "name_pool": "it",
+  "name_pools": [
+   {
+    "pool": "it",
+    "weight": 0.9
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.05
+   },
+   {
+    "pool": "ng",
+    "weight": 0.05
+   }
+  ],
+  "national_team_rating": 82,
+  "has_league": true
+ },
+ {
+  "id": "GER",
+  "name": "Alemanha",
+  "adjective": "alemão",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#000000",
+   "#dd0000",
+   "#ffce00"
+  ],
+  "name_pool": "de",
+  "name_pools": [
+   {
+    "pool": "de",
+    "weight": 0.78
+   },
+   {
+    "pool": "tr",
+    "weight": 0.08
+   },
+   {
+    "pool": "ng",
+    "weight": 0.07
+   },
+   {
+    "pool": "balcas",
+    "weight": 0.07
+   }
+  ],
+  "national_team_rating": 83,
+  "has_league": true
+ },
+ {
+  "id": "FRA",
+  "name": "França",
+  "adjective": "francês",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#0055a4",
+   "#ffffff",
+   "#ef4135"
+  ],
+  "name_pool": "fr",
+  "name_pools": [
+   {
+    "pool": "fr",
+    "weight": 0.62
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.28
+   },
+   {
+    "pool": "ar_magreb",
+    "weight": 0.1
+   }
+  ],
+  "national_team_rating": 86,
+  "has_league": true
+ },
+ {
+  "id": "POR",
+  "name": "Portugal",
+  "adjective": "português",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#006600",
+   "#ff0000",
+   "#ffcc00"
+  ],
+  "name_pool": "pt_pt",
+  "name_pools": [
+   {
+    "pool": "pt_pt",
+    "weight": 0.86
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.08
+   },
+   {
+    "pool": "pt_br",
+    "weight": 0.06
+   }
+  ],
+  "national_team_rating": 84,
+  "has_league": true
+ },
+ {
+  "id": "NED",
+  "name": "Holanda",
+  "adjective": "holandês",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#ae1c28",
+   "#ffffff",
+   "#21468b"
+  ],
+  "name_pool": "nl",
+  "name_pools": [
+   {
+    "pool": "nl",
+    "weight": 0.8
+   },
+   {
+    "pool": "ng",
+    "weight": 0.12
+   },
+   {
+    "pool": "ar_magreb",
+    "weight": 0.08
+   }
+  ],
+  "national_team_rating": 82,
+  "has_league": true
+ },
+ {
+  "id": "BEL",
+  "name": "Bélgica",
+  "adjective": "belga",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#000000",
+   "#fae042",
+   "#ed2939"
+  ],
+  "name_pool": "nl",
+  "name_pools": [
+   {
+    "pool": "nl",
+    "weight": 0.45
+   },
+   {
+    "pool": "fr",
+    "weight": 0.3
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.15
+   },
+   {
+    "pool": "ar_magreb",
+    "weight": 0.1
+   }
+  ],
+  "national_team_rating": 80,
+  "has_league": true
+ },
+ {
+  "id": "JPN",
+  "name": "Japão",
+  "adjective": "japonês",
+  "confederation": "AFC",
+  "continent": "asia",
+  "flag_colors": [
+   "#ffffff",
+   "#bc002d",
+   "#ffffff"
+  ],
+  "name_pool": "ja",
+  "name_pools": [
+   {
+    "pool": "ja",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 77,
+  "has_league": true
+ },
+ {
+  "id": "KOR",
+  "name": "Coreia do Sul",
+  "adjective": "sul-coreano",
+  "confederation": "AFC",
+  "continent": "asia",
+  "flag_colors": [
+   "#ffffff",
+   "#cd2e3a",
+   "#0047a0"
+  ],
+  "name_pool": "ko",
+  "name_pools": [
+   {
+    "pool": "ko",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 75,
+  "has_league": true
+ },
+ {
+  "id": "KSA",
+  "name": "Arábia Saudita",
+  "adjective": "saudita",
+  "confederation": "AFC",
+  "continent": "asia",
+  "flag_colors": [
+   "#006c35",
+   "#ffffff",
+   "#006c35"
+  ],
+  "name_pool": "ar_golfo",
+  "name_pools": [
+   {
+    "pool": "ar_golfo",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 70,
+  "has_league": true
+ },
+ {
+  "id": "MAR",
+  "name": "Marrocos",
+  "adjective": "marroquino",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#c1272d",
+   "#006233",
+   "#c1272d"
+  ],
+  "name_pool": "ar_magreb",
+  "name_pools": [
+   {
+    "pool": "ar_magreb",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 79,
+  "has_league": true
+ },
+ {
+  "id": "NGA",
+  "name": "Nigéria",
+  "adjective": "nigeriano",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#008751",
+   "#ffffff",
+   "#008751"
+  ],
+  "name_pool": "ng",
+  "name_pools": [
+   {
+    "pool": "ng",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 76,
+  "has_league": true
+ },
+ {
+  "id": "ECU",
+  "name": "Equador",
+  "adjective": "equatoriano",
+  "confederation": "CONMEBOL",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#ffd100",
+   "#034ea2",
+   "#ef3340"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 76,
+  "has_league": false,
+  "skin_tone_weights": [
+   1,
+   3,
+   7,
+   12,
+   15,
+   16,
+   15,
+   13,
+   10,
+   8
+  ]
+ },
+ {
+  "id": "PAR",
+  "name": "Paraguai",
+  "adjective": "paraguaio",
+  "confederation": "CONMEBOL",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#d52b1e",
+   "#ffffff",
+   "#0038a8"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 74,
+  "has_league": false
+ },
+ {
+  "id": "PER",
+  "name": "Peru",
+  "adjective": "peruano",
+  "confederation": "CONMEBOL",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#d91023",
+   "#ffffff",
+   "#d91023"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 71,
+  "has_league": false
+ },
+ {
+  "id": "VEN",
+  "name": "Venezuela",
+  "adjective": "venezuelano",
+  "confederation": "CONMEBOL",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#ffcc00",
+   "#00247d",
+   "#cf142b"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 70,
+  "has_league": false
+ },
+ {
+  "id": "BOL",
+  "name": "Bolívia",
+  "adjective": "boliviano",
+  "confederation": "CONMEBOL",
+  "continent": "america_sul",
+  "flag_colors": [
+   "#d52b1e",
+   "#f9e300",
+   "#007934"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 64,
+  "has_league": false
+ },
+ {
+  "id": "CAN",
+  "name": "Canadá",
+  "adjective": "canadense",
+  "confederation": "CONCACAF",
+  "continent": "america_norte",
+  "flag_colors": [
+   "#ff0000",
+   "#ffffff",
+   "#ff0000"
+  ],
+  "name_pool": "en",
+  "name_pools": [
+   {
+    "pool": "en",
+    "weight": 0.72
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.12
+   },
+   {
+    "pool": "ng",
+    "weight": 0.1
+   },
+   {
+    "pool": "fr",
+    "weight": 0.06
+   }
+  ],
+  "national_team_rating": 74,
+  "has_league": false
+ },
+ {
+  "id": "CRC",
+  "name": "Costa Rica",
+  "adjective": "costarriquenho",
+  "confederation": "CONCACAF",
+  "continent": "america_norte",
+  "flag_colors": [
+   "#002b7f",
+   "#ffffff",
+   "#ce1126"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 68,
+  "has_league": false
+ },
+ {
+  "id": "PAN",
+  "name": "Panamá",
+  "adjective": "panamenho",
+  "confederation": "CONCACAF",
+  "continent": "america_norte",
+  "flag_colors": [
+   "#da121a",
+   "#ffffff",
+   "#072357"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 68,
+  "has_league": false,
+  "skin_tone_weights": [
+   0,
+   1,
+   3,
+   6,
+   10,
+   14,
+   18,
+   20,
+   16,
+   12
+  ]
+ },
+ {
+  "id": "JAM",
+  "name": "Jamaica",
+  "adjective": "jamaicano",
+  "confederation": "CONCACAF",
+  "continent": "america_norte",
+  "flag_colors": [
+   "#009b3a",
+   "#fed100",
+   "#000000"
+  ],
+  "name_pool": "en",
+  "name_pools": [
+   {
+    "pool": "en",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 66,
+  "has_league": false,
+  "skin_tone_weights": [
+   0,
+   0,
+   0,
+   1,
+   2,
+   4,
+   10,
+   25,
+   32,
+   26
+  ],
+  "hair_texture_weights": {
+   "liso": 2,
+   "ondulado": 3,
+   "cacheado": 10,
+   "crespo": 85
+  }
+ },
+ {
+  "id": "HON",
+  "name": "Honduras",
+  "adjective": "hondurenho",
+  "confederation": "CONCACAF",
+  "continent": "america_norte",
+  "flag_colors": [
+   "#0073cf",
+   "#ffffff",
+   "#0073cf"
+  ],
+  "name_pool": "es_latam",
+  "name_pools": [
+   {
+    "pool": "es_latam",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 65,
+  "has_league": false,
+  "skin_tone_weights": [
+   0,
+   2,
+   6,
+   12,
+   16,
+   18,
+   16,
+   14,
+   10,
+   6
+  ]
+ },
+ {
+  "id": "CRO",
+  "name": "Croácia",
+  "adjective": "croata",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#ff0000",
+   "#ffffff",
+   "#171796"
+  ],
+  "name_pool": "balcas",
+  "name_pools": [
+   {
+    "pool": "balcas",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 80,
+  "has_league": false
+ },
+ {
+  "id": "SRB",
+  "name": "Sérvia",
+  "adjective": "sérvio",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#c6363c",
+   "#0c4076",
+   "#ffffff"
+  ],
+  "name_pool": "balcas",
+  "name_pools": [
+   {
+    "pool": "balcas",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 75,
+  "has_league": false
+ },
+ {
+  "id": "SUI",
+  "name": "Suíça",
+  "adjective": "suíço",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#ff0000",
+   "#ffffff",
+   "#ff0000"
+  ],
+  "name_pool": "de",
+  "name_pools": [
+   {
+    "pool": "de",
+    "weight": 0.55
+   },
+   {
+    "pool": "fr",
+    "weight": 0.2
+   },
+   {
+    "pool": "balcas",
+    "weight": 0.15
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.1
+   }
+  ],
+  "national_team_rating": 77,
+  "has_league": false
+ },
+ {
+  "id": "DEN",
+  "name": "Dinamarca",
+  "adjective": "dinamarquês",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#c60c30",
+   "#ffffff",
+   "#c60c30"
+  ],
+  "name_pool": "nordico",
+  "name_pools": [
+   {
+    "pool": "nordico",
+    "weight": 0.92
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.08
+   }
+  ],
+  "national_team_rating": 78,
+  "has_league": false
+ },
+ {
+  "id": "POL",
+  "name": "Polônia",
+  "adjective": "polonês",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#ffffff",
+   "#dc143c",
+   "#ffffff"
+  ],
+  "name_pool": "eslavo",
+  "name_pools": [
+   {
+    "pool": "eslavo",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 75,
+  "has_league": false
+ },
+ {
+  "id": "AUT",
+  "name": "Áustria",
+  "adjective": "austríaco",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#ed2939",
+   "#ffffff",
+   "#ed2939"
+  ],
+  "name_pool": "de",
+  "name_pools": [
+   {
+    "pool": "de",
+    "weight": 0.82
+   },
+   {
+    "pool": "balcas",
+    "weight": 0.12
+   },
+   {
+    "pool": "tr",
+    "weight": 0.06
+   }
+  ],
+  "national_team_rating": 77,
+  "has_league": false
+ },
+ {
+  "id": "SWE",
+  "name": "Suécia",
+  "adjective": "sueco",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#006aa7",
+   "#fecc00",
+   "#006aa7"
+  ],
+  "name_pool": "nordico",
+  "name_pools": [
+   {
+    "pool": "nordico",
+    "weight": 0.82
+   },
+   {
+    "pool": "balcas",
+    "weight": 0.1
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.08
+   }
+  ],
+  "national_team_rating": 75,
+  "has_league": false
+ },
+ {
+  "id": "NOR",
+  "name": "Noruega",
+  "adjective": "norueguês",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#ba0c2f",
+   "#ffffff",
+   "#00205b"
+  ],
+  "name_pool": "nordico",
+  "name_pools": [
+   {
+    "pool": "nordico",
+    "weight": 0.9
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.1
+   }
+  ],
+  "national_team_rating": 77,
+  "has_league": false
+ },
+ {
+  "id": "TUR",
+  "name": "Turquia",
+  "adjective": "turco",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#e30a17",
+   "#ffffff",
+   "#e30a17"
+  ],
+  "name_pool": "tr",
+  "name_pools": [
+   {
+    "pool": "tr",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 77,
+  "has_league": false
+ },
+ {
+  "id": "SCO",
+  "name": "Escócia",
+  "adjective": "escocês",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#005eb8",
+   "#ffffff",
+   "#005eb8"
+  ],
+  "name_pool": "en",
+  "name_pools": [
+   {
+    "pool": "en",
+    "weight": 0.95
+   },
+   {
+    "pool": "ng",
+    "weight": 0.05
+   }
+  ],
+  "national_team_rating": 72,
+  "has_league": false,
+  "hair_color_weights": {
+   "castanho": 24,
+   "castanho_claro": 20,
+   "ruivo": 14,
+   "loiro": 14,
+   "castanho_escuro": 20,
+   "preto": 8
+  }
+ },
+ {
+  "id": "UKR",
+  "name": "Ucrânia",
+  "adjective": "ucraniano",
+  "confederation": "UEFA",
+  "continent": "europa",
+  "flag_colors": [
+   "#0057b7",
+   "#ffd700",
+   "#0057b7"
+  ],
+  "name_pool": "eslavo",
+  "name_pools": [
+   {
+    "pool": "eslavo",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 74,
+  "has_league": false
+ },
+ {
+  "id": "IRN",
+  "name": "Irã",
+  "adjective": "iraniano",
+  "confederation": "AFC",
+  "continent": "asia",
+  "flag_colors": [
+   "#239f40",
+   "#ffffff",
+   "#da0000"
+  ],
+  "name_pool": "fa",
+  "name_pools": [
+   {
+    "pool": "fa",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 73,
+  "has_league": false
+ },
+ {
+  "id": "AUS",
+  "name": "Austrália",
+  "adjective": "australiano",
+  "confederation": "AFC",
+  "continent": "oceania",
+  "flag_colors": [
+   "#00008b",
+   "#ffffff",
+   "#ff0000"
+  ],
+  "name_pool": "en",
+  "name_pools": [
+   {
+    "pool": "en",
+    "weight": 0.82
+   },
+   {
+    "pool": "balcas",
+    "weight": 0.12
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.06
+   }
+  ],
+  "national_team_rating": 72,
+  "has_league": false
+ },
+ {
+  "id": "QAT",
+  "name": "Catar",
+  "adjective": "catariano",
+  "confederation": "AFC",
+  "continent": "asia",
+  "flag_colors": [
+   "#8a1538",
+   "#ffffff",
+   "#8a1538"
+  ],
+  "name_pool": "ar_golfo",
+  "name_pools": [
+   {
+    "pool": "ar_golfo",
+    "weight": 0.85
+   },
+   {
+    "pool": "af_fr",
+    "weight": 0.15
+   }
+  ],
+  "national_team_rating": 67,
+  "has_league": false
+ },
+ {
+  "id": "IRQ",
+  "name": "Iraque",
+  "adjective": "iraquiano",
+  "confederation": "AFC",
+  "continent": "asia",
+  "flag_colors": [
+   "#ce1126",
+   "#ffffff",
+   "#000000"
+  ],
+  "name_pool": "ar_golfo",
+  "name_pools": [
+   {
+    "pool": "ar_golfo",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 67,
+  "has_league": false
+ },
+ {
+  "id": "UZB",
+  "name": "Uzbequistão",
+  "adjective": "uzbeque",
+  "confederation": "AFC",
+  "continent": "asia",
+  "flag_colors": [
+   "#0099b5",
+   "#ffffff",
+   "#1eb53a"
+  ],
+  "name_pool": "fa",
+  "name_pools": [
+   {
+    "pool": "fa",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 69,
+  "has_league": false
+ },
+ {
+  "id": "UAE",
+  "name": "Emirados Árabes",
+  "adjective": "emiradense",
+  "confederation": "AFC",
+  "continent": "asia",
+  "flag_colors": [
+   "#00732f",
+   "#ffffff",
+   "#ff0000"
+  ],
+  "name_pool": "ar_golfo",
+  "name_pools": [
+   {
+    "pool": "ar_golfo",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 65,
+  "has_league": false
+ },
+ {
+  "id": "SEN",
+  "name": "Senegal",
+  "adjective": "senegalês",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#00853f",
+   "#fdef42",
+   "#e31b23"
+  ],
+  "name_pool": "af_fr",
+  "name_pools": [
+   {
+    "pool": "af_fr",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 77,
+  "has_league": false
+ },
+ {
+  "id": "EGY",
+  "name": "Egito",
+  "adjective": "egípcio",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#ce1126",
+   "#ffffff",
+   "#000000"
+  ],
+  "name_pool": "ar_golfo",
+  "name_pools": [
+   {
+    "pool": "ar_golfo",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 74,
+  "has_league": false,
+  "skin_tone_weights": [
+   0,
+   2,
+   6,
+   14,
+   20,
+   22,
+   16,
+   11,
+   6,
+   3
+  ]
+ },
+ {
+  "id": "CIV",
+  "name": "Costa do Marfim",
+  "adjective": "marfinense",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#f77f00",
+   "#ffffff",
+   "#009e60"
+  ],
+  "name_pool": "af_fr",
+  "name_pools": [
+   {
+    "pool": "af_fr",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 75,
+  "has_league": false
+ },
+ {
+  "id": "CMR",
+  "name": "Camarões",
+  "adjective": "camaronês",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#007a5e",
+   "#ce1126",
+   "#fcd116"
+  ],
+  "name_pool": "af_fr",
+  "name_pools": [
+   {
+    "pool": "af_fr",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 73,
+  "has_league": false
+ },
+ {
+  "id": "GHA",
+  "name": "Gana",
+  "adjective": "ganês",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#ce1126",
+   "#fcd116",
+   "#006b3f"
+  ],
+  "name_pool": "ng",
+  "name_pools": [
+   {
+    "pool": "ng",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 72,
+  "has_league": false
+ },
+ {
+  "id": "ALG",
+  "name": "Argélia",
+  "adjective": "argelino",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#006233",
+   "#ffffff",
+   "#d21034"
+  ],
+  "name_pool": "ar_magreb",
+  "name_pools": [
+   {
+    "pool": "ar_magreb",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 74,
+  "has_league": false
+ },
+ {
+  "id": "TUN",
+  "name": "Tunísia",
+  "adjective": "tunisiano",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#e70013",
+   "#ffffff",
+   "#e70013"
+  ],
+  "name_pool": "ar_magreb",
+  "name_pools": [
+   {
+    "pool": "ar_magreb",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 71,
+  "has_league": false
+ },
+ {
+  "id": "RSA",
+  "name": "África do Sul",
+  "adjective": "sul-africano",
+  "confederation": "CAF",
+  "continent": "africa",
+  "flag_colors": [
+   "#007749",
+   "#ffb612",
+   "#de3831"
+  ],
+  "name_pool": "af_sul",
+  "name_pools": [
+   {
+    "pool": "af_sul",
+    "weight": 1
+   }
+  ],
+  "national_team_rating": 69,
+  "has_league": false
  }
 ]

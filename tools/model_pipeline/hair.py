@@ -139,8 +139,8 @@ def style_params(style):
     S = dict(shell=0.0025, shell_tex=0, cards=[])
     top = lambda P, a: ss(1.50, 1.53, P[:, 1]) * (np.abs(P[:, 0]) < 0.06)  # noqa: E731
     if style == "militar":
-        S.update(shell=0.0045)
-        S["cards"] = [dict(n=700, length=(0.012, 0.02), width=0.011, cols=(0, 8), dirf=dir_back, lift=0.15,
+        S.update(shell=0.002)
+        S["cards"] = [dict(n=900, length=(0.010, 0.016), width=0.010, cols=(0, 8), dirf=dir_back, lift=0.1,
                            gravity=0.0, zone=lambda P, a: 0.4 + 0.6 * ss(1.47, 1.52, P[:, 1]), off=0.0025, segs=2)]
     elif style == "moicano":
         S.update(shell=0.0035, zone=lambda P, a: (np.abs(P[:, 0]) < 0.026).astype(float))
@@ -260,7 +260,8 @@ def build_shell(M, scalp, S, zone_w, lod, rng):
     for k in range(3):
         np.add.at(Vn, F[:, k], fn)
     Vn /= np.linalg.norm(Vn, axis=1, keepdims=True) + 1e-12
-    th = S["shell"] * np.clip(w, 0, 1) ** 0.7
+    shell = S["shell"] if S.get("shell_round") else min(S["shell"], 0.0028)
+    th = shell * np.clip(w, 0, 1) ** 1.2
     if S.get("shell_round"):
         # volume (afro/cacheado): empurra para um elipsoide arredondado
         th = th * (0.75 + 0.25 * ss(1.40, 1.52, V[:, 1]))
@@ -399,6 +400,8 @@ def build_style(style, lod, scalp):
             margin = P[:, 1] - hairline_y(a)
             thr = np.where(margin < 0.045, np.clip(margin / np.maximum(recede_need(a), 1e-3), 0, 9), 9.0)
             for i in range(len(P)):
+                if margin[i] < 0.003:
+                    continue
                 L = rng.uniform(*C["length"]) * (1 - 0.25 * layer)
                 d0 = D[i] + rng.normal(size=3) * 0.12
                 d0 /= np.linalg.norm(d0)

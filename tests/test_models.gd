@@ -205,7 +205,7 @@ func _test_age_and_lod(root: Node3D) -> void:
 	check(absf(w165 - 0.5) < 0.01, "idade: interpolação 16,5")
 	av.set_age(26.0)
 	var bulk: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"bulk"))
-	check(bulk > 0.4, "idade: adulto ganha massa (%.2f)" % bulk)
+	check(bulk > 0.25, "idade: adulto ganha massa (%.2f)" % bulk)
 	av.set_age(38.0)
 	var ap: Vector4 = av.body.get_instance_shader_parameter("age_params")
 	check(ap.x > 0.3 and ap.y > 0.5, "idade: veterano grisalho e com rugas")

@@ -34,14 +34,14 @@ func _lights() -> void:
 	e.background_color = BG_BOT
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.55, 0.6, 0.75)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.45
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 1.05
 	we.environment = e
 	add_child(we)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-35, -40, 0)
-	key.light_energy = 1.7
+	key.light_energy = 1.35
 	key.light_color = Color(1.0, 0.96, 0.9)
 	key.shadow_enabled = true
 	add_child(key)
@@ -144,13 +144,15 @@ func _view_rostos() -> void:
 	var beards: Array = ["nenhuma", "rala", "cavanhaque", "bigode", "barba_curta", "barba_cheia", "nenhuma", "contorno",
 		"nenhuma", "costeletas", "barba_lenhador", "nenhuma"]
 	var noses: Array = AvatarCatalog.ids("noses")
-	for i: int in faces.size():
-		var x: float = -0.9 + float(i % 6) * 0.36
-		var y: float = 0.0 if i < 6 else -0.42
+	var row: int = int(args.get("row", 0))
+	for k: int in 6:
+		var i: int = row * 6 + k
+		var x: float = -0.9 + float(k) * 0.36
+		var y: float = 0.0
 		_add(_app({"face": faces[i], "skin_tone": (i * 7) % 10, "beard": beards[i % beards.size()],
 			"nose": noses[i % noses.size()], "hair_style": ["militar", "raspado", "cacheado_curto", "topete"][i % 4],
 			"brows": ["fina", "media", "grossa", "arqueada", "reta"][i % 5]}), _kit(), Vector3(x, y, 0), -0.3, 26.0)
-	_look(Vector3(0, 1.22, 3.3), Vector3(0, 1.22, 0), 30.0)
+	_look(Vector3(0, 1.62, 2.5), Vector3(0, 1.6, 0), 30.0)
 
 
 func _view_uniformes() -> void:
@@ -178,8 +180,8 @@ func _view_chuteiras() -> void:
 func _view_menu() -> void:
 	var a: PlayerAvatar = _add(_app(), _kit(), Vector3.ZERO, -0.15, 19.0)
 	# pose de menu: braços relaxados atrás/ao lado do corpo
-	a.set_bone_rotation("UpperArmL", Quaternion(Vector3.BACK, 0.28) * Quaternion(Vector3.RIGHT, -0.12))
-	a.set_bone_rotation("UpperArmR", Quaternion(Vector3.BACK, -0.28) * Quaternion(Vector3.RIGHT, -0.12))
+	a.set_bone_rotation("UpperArmL", Quaternion(Vector3.BACK, -0.32) * Quaternion(Vector3.RIGHT, -0.18))
+	a.set_bone_rotation("UpperArmR", Quaternion(Vector3.BACK, 0.32) * Quaternion(Vector3.RIGHT, -0.18))
 	a.set_bone_rotation("ForearmL", Quaternion(Vector3.RIGHT, 0.25))
 	a.set_bone_rotation("ForearmR", Quaternion(Vector3.RIGHT, 0.25))
 	a.set_bone_rotation("ThighL", Quaternion(Vector3.BACK, 0.05))
@@ -197,7 +199,7 @@ func _view_poses() -> void:
 			av.debug_pose()
 			continue
 		var an := PlayerAnimator.new()
-		av.add_child(an)
+		content.add_child(an)
 		an.setup(av)
 		if names[i] == "run":
 			an.set_locomotion(Vector3(0, 0, -6.0), false, false)
@@ -206,11 +208,10 @@ func _view_poses() -> void:
 		an.set_meta("t", float(args.get("t", 0.45)))
 	_look(Vector3(0, 1.0, 6.6), Vector3(0, 0.75, 0), 32.0)
 	await get_tree().create_timer(0.05).timeout
-	for av: Node in content.get_children():
-		for c: Node in av.get_children():
-			if c is PlayerAnimator:
-				c.set_process(false)
-				var t: float = float(c.get_meta("t"))
-				var steps: int = int(t / (1.0 / 60.0))
-				for s: int in steps:
-					c._process(1.0 / 60.0)
+	for c: Node in content.get_children():
+		if c is PlayerAnimator:
+			c.set_process(false)
+			var t: float = float(c.get_meta("t"))
+			var steps: int = int(t / (1.0 / 60.0))
+			for s: int in steps:
+				c._process(1.0 / 60.0)

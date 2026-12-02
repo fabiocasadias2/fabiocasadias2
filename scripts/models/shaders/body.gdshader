@@ -158,7 +158,9 @@ void fragment() {
 	float sock_top = kit_params.w;
 	float grey = age_params.x;
 	vec3 hc = mix(hair_color, vec3(0.62, 0.61, 0.6), grey);
-	vec3 col = skin_color;
+	// albedo realista da pele (a paleta do catálogo é "cor percebida"; sem isto a pele clara estoura na luz)
+	vec3 skin_alb = skin_color * 0.84;
+	vec3 col = skin_alb;
 	float rough = 0.55;
 	float spec = 0.35;
 	bool is_arm = arm_t > -0.2;
@@ -296,7 +298,7 @@ void fragment() {
 		if (is_leg && leg_t > 0.4 && leg_t < 0.55) { bl += 0.25; }
 		col = mix(col, blush, clamp(bl, 0.0, 1.0));
 		// lábios
-		vec3 lipc = skin_color * vec3(0.86, 0.56, 0.54) + vec3(0.05, 0.0, 0.0);
+		vec3 lipc = skin_alb * vec3(0.86, 0.56, 0.54) + vec3(0.05, 0.0, 0.0);
 		col = mix(col, lipc, lips * 0.85);
 		rough = mix(0.5, 0.38, lips) - extra_params.z * 0.2;
 		spec = 0.32;

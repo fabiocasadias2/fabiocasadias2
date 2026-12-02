@@ -34,17 +34,18 @@ void fragment() {
 		ROUGHNESS = 0.8;
 	} else if (v_shell > 0.5) {
 		// casca base: escura, com fios finos procedurais
-		float g = hash(floor(VERTEX.xz * 900.0) + floor(VERTEX.y * 2500.0));
-		vec3 c = hc * (0.42 + 0.22 * g) * mix(0.6, 1.0, COLOR.r);
+		float g = hash(floor(VERTEX.xz * 1800.0) + floor(VERTEX.y * 600.0));
+		float g2 = hash(floor(VERTEX.xy * 700.0));
+		vec3 c = hc * (0.38 + 0.3 * g * g2 + 0.1 * g) * mix(0.6, 1.0, COLOR.r);
 		c = mix(c, vec3(0.5, 0.49, 0.48) * (0.6 + 0.3 * g), grey * step(0.55 - grey * 0.3, g));
 		ALBEDO = c;
 		// borda da linha do cabelo irregular (fios), sem degrau de polígono
 		float edge = clamp((COLOR.r - 0.6) / 0.4, 0.0, 1.0);
 		float hn = hash(floor(VERTEX.xy * 1400.0));
-		ALPHA = smoothstep(0.0, 1.0, edge * 1.6 - hn * 0.6);
+		ALPHA = smoothstep(0.0, 1.0, edge * 1.4 - hn * 0.8);
 		ALPHA_SCISSOR_THRESHOLD = 0.4;
-		ROUGHNESS = 0.75;
-		SPECULAR = 0.25;
+		ROUGHNESS = 0.9;
+		SPECULAR = 0.12;
 	} else {
 		vec4 tx = texture(cards_tex, UV);
 		float v = UV.y;

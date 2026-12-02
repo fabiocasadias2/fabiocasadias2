@@ -311,9 +311,9 @@ func _shape_weights() -> Dictionary:
 	var y: float = age
 	w["age_adult"] = _t
 	var build: String = str(appearance.get("body_build", "atletico"))
-	var bulk: float = {"magro": 0.0, "atletico": 0.2, "forte": 0.7}.get(build, 0.2)
+	var bulk: float = {"magro": 0.0, "atletico": 0.05, "forte": 0.55}.get(build, 0.05)
 	var slim: float = {"magro": 0.75, "atletico": 0.0, "forte": 0.0}.get(build, 0.0)
-	bulk += smoothstep(18.0, 25.0, y) * 0.4 - smoothstep(33.0, 40.0, y) * 0.2
+	bulk += smoothstep(18.0, 25.0, y) * 0.3 - smoothstep(33.0, 40.0, y) * 0.15
 	# 15–17: corpo ainda de adolescente (mais magro); < 15 (criança) mais ainda
 	slim += (1.0 - smoothstep(15.0, 18.5, y)) * 0.55
 	bulk -= (1.0 - smoothstep(15.0, 18.5, y)) * 0.2

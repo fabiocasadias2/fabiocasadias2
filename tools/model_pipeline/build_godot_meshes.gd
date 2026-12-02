@@ -56,8 +56,16 @@ func _convert(lod: int) -> bool:
 		mesh.add_blend_shape(nm)
 		var sa: Array = []
 		sa.resize(Mesh.ARRAY_MAX)
-		sa[Mesh.ARRAY_VERTEX] = _v3(chunks["shape:%s:pos" % nm])
-		sa[Mesh.ARRAY_NORMAL] = _v3(chunks["shape:%s:nrm" % nm])
+		# Godot (BLEND_SHAPE_MODE_RELATIVE) soma DELTAS: base + peso * delta
+		var pv: PackedVector3Array = _v3(chunks["shape:%s:pos" % nm])
+		var pn: PackedVector3Array = _v3(chunks["shape:%s:nrm" % nm])
+		var bv: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bn: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for i: int in pv.size():
+			pv[i] -= bv[i]
+			pn[i] -= bn[i]
+		sa[Mesh.ARRAY_VERTEX] = pv
+		sa[Mesh.ARRAY_NORMAL] = pn
 		shapes.append(sa)
 	var flags: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, {}, flags)

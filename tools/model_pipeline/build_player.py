@@ -51,6 +51,25 @@ def bary_transfer(Vsrc, Fsrc, Q, fields):
     return out, dist
 
 
+def fix_folds(V, F, iters=12):
+    """Relaxa vértices de triângulos dobrados (normal oposta à dos vizinhos) — restos de decimação."""
+    V = V.copy()
+    A = rig.adjacency(len(V), F)
+    deg = np.asarray(A.sum(1)).ravel()
+    for _ in range(iters):
+        m = trimesh.Trimesh(V, F, process=False)
+        fn = m.face_normals
+        vn = m.vertex_normals
+        bad_f = (fn * vn[F].mean(1)).sum(1) < 0.2
+        if not bad_f.any():
+            break
+        bad = np.zeros(len(V), bool)
+        bad[F[bad_f].ravel()] = True
+        avg = (A @ V) / deg[:, None]
+        V[bad] = V[bad] + 0.7 * (avg[bad] - V[bad])
+    return V
+
+
 def vnormals(V, F):
     return np.asarray(trimesh.Trimesh(V, F, process=False).vertex_normals)
 
@@ -66,7 +85,7 @@ def fit_ellipsoid_axis(P):
     return np.array([cx, cy, cz]), np.sqrt(k / np.array([a, b, c]))
 
 
-def ambient_occlusion(V, F, N, rays=24, dist=0.12):
+def ambient_occlusion(V, F, N, rays=64, dist=0.10):
     m = trimesh.Trimesh(V, F, process=False)
     rng = np.random.default_rng(1)
     d = rng.normal(size=(rays, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True)
@@ -84,7 +103,8 @@ def ambient_occlusion(V, F, N, rays=24, dist=0.12):
             hit = ri[hd < dist]
             occ[hit] += 1
     ao = 1 - occ / rays
-    return np.clip(ao * 1.15, 0, 1)
+    ao = rig.laplacian_smooth(ao, rig.adjacency(len(V), F), iters=3, lam=0.5)
+    return np.clip(ao * 1.2, 0.35, 1)
 
 
 # ------------------------------------------------------------------------------------------------- campos
@@ -133,9 +153,13 @@ def build():
     face[hm] = head.youth_to_adult(Vy[hm]) - fit.EAR_A
     face[~hm] = np.c_[np.zeros((~hm).sum()), np.full((~hm).sum(), -0.3), np.zeros((~hm).sum())]
     # crânios (para os cabelos): ajusta elipsoides ao couro cabeludo
-    sc = hairw > 0.9
-    cy, ry = fit_ellipsoid_axis(Vy[sc])
-    ca, ra = fit_ellipsoid_axis(Va[sc])
+    # crânio do adulto em repouso = elipsoide da "careca" + translação da cabeça; jovem = youthify dele
+    P = rig.ADULT_POSED_J
+    ca = SKULL_ADULT_POSED["center"] + (R["head"] - P["head"])
+    ra = SKULL_ADULT_POSED["radii"].copy()
+    cpos = SKULL_ADULT_POSED["center"]
+    cy = head.youthify(cpos[None])[0]
+    ry = np.array([(head.youthify((cpos + np.eye(3)[k] * ra[k])[None])[0] - head.youthify((cpos - np.eye(3)[k] * ra[k])[None])[0])[k] / 2 for k in range(3)])
     log(f"  crânio jovem c={cy.round(3)} r={ry.round(3)} | adulto c={ca.round(3)} r={ra.round(3)}")
     np.savez(os.path.join(CACHE, "dense.npz"), vy=Vy, va=Va, f=F, head=is_head, hair=hairw, face=face)
     # marcos do jovem final (cabeça trocada): topo da cabeça
@@ -167,6 +191,8 @@ def build():
         rm = -np.ones(len(Vl), int); rm[used] = np.arange(len(used))
         Vl = Vl[used]; Fl = rm[Fl]
         (Val, hl, hwl, fl), _ = bary_transfer(Vy, F, Vl, [Va, is_head.astype(float), hairw, face])
+        Vl = fix_folds(Vl, Fl)
+        Val = fix_folds(Val, Fl)
         export_lod(lod, Vl, Fl, Val, hl, hwl, fl, JY, JA, meta_common)
     log("pronto")
 
@@ -214,10 +240,10 @@ def export_lod(lod, Vy, F, Va, is_head, hairw, face, JY, JA, meta_common):
     Na = vnormals(Va, F)
     idx, w, prim = rig.compute_weights(Vy, F, JY)
     arm_t, leg_t, collar, waist = region_fields(Vy, prim, JY)
-    front = smoothstep(-0.02, -0.06, face[:, 2]) * (is_head > 0.5)
+    front = smoothstep(0.05, -0.03, face[:, 2]) * (is_head > 0.5)
     ao = ambient_occlusion(Vy, F, Ny) if lod < 2 else np.ones(n)
     # corrige AO do adulto/jovem: usa o mesmo
-    scalp = np.clip(hairw, 0, 1)
+    scalp = rig.laplacian_smooth(np.clip(hairw, 0, 1), rig.adjacency(n, F), iters=3, lam=0.5)
     # UV = posição de repouso do jovem (padrões da camisa); UV2 = rosto (m, relativo à orelha do adulto)
     uv = np.c_[Vy[:, 0], Vy[:, 1]]
     uv2 = np.c_[face[:, 0], face[:, 1]]

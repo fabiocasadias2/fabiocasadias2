@@ -18,7 +18,7 @@ def hair_weight_adult(V):
     back = smoothstep(0.028, 0.045, z)
     mid = np.clip(1 - front - back, 0, 1)
     line = 1.712 * front + 1.598 * back + 1.69 * mid
-    w = smoothstep(line - 0.006, line + 0.010, y)
+    w = smoothstep(line - 0.006, line + 0.010 + 0.03 * back, y)
     # cabelo que "sobra" para fora do crânio acima da linha dos olhos (franja, mechas atrás da orelha)
     r = SKULL_ADULT_POSED["radii"]
     q = np.linalg.norm((V - c) / r, axis=1)
@@ -31,7 +31,7 @@ def hair_weight_adult(V):
     return w
 
 
-def make_bald_adult(V, F, iters=60):
+def make_bald_adult(V, F, iters=400):
     V = V.copy()
     w = hair_weight_adult(V)
     m = w > 0
@@ -41,12 +41,21 @@ def make_bald_adult(V, F, iters=60):
     tgt = to_ellipsoid(V, sk)
     # só puxa para dentro/para fora até o elipsoide
     V[m] = V[m] * (1 - w[m, None]) + tgt[m] * w[m, None]
-    for _ in range(iters):
+    # região relaxada: cabelo + um anel de vizinhos (desfaz dobras na transição)
+    grow = (w > 0.01).astype(float)
+    for _ in range(3):
+        grow = np.maximum(grow, (A @ grow) / deg > 0)
+    m2 = grow > 0
+    for it in range(iters):
         avg = (A @ V) / deg[:, None]
         Vn = V.copy()
-        Vn[m] = V[m] + 0.6 * (avg[m] - V[m])
+        lam = 0.6 if it < iters - 40 else 0.3
+        Vn[m2] = V[m2] + lam * (avg[m2] - V[m2])
         proj = to_ellipsoid(Vn, sk)
         Vn[m] = Vn[m] * (1 - w[m, None]) + proj[m] * w[m, None]
+        # anel externo (w=0) só relaxa de leve, preso à forma original
+        ring = m2 & ~m
+        Vn[ring] = V[ring] * 0.5 + Vn[ring] * 0.5
         V = Vn
     return V, w
 
@@ -76,6 +85,29 @@ def youth_to_adult(Vy):
     x = np.where(y < -0.02, d[:, 0] / 0.97, d[:, 0])
     z = np.where(d[:, 2] < -0.09, -0.09 + (d[:, 2] + 0.09) / 0.75, d[:, 2])
     return fit.EAR_A + np.c_[x, y, z]
+
+
+def taubin(V, F, ref, iters=8, lam=0.5, mu=-0.53):
+    """Suavização de Taubin (remove ruído sem encolher). Mais forte nas laterais/nuca que no rosto;
+    a borda do pescoço fica fixa para a costura."""
+    A = adjacency(len(V), F)
+    deg = np.asarray(A.sum(1)).ravel()
+    c = SKULL_ADULT_POSED["center"]
+    z = ref[:, 2] - c[2]
+    face = smoothstep(-0.03, -0.07, z) * smoothstep(1.57, 1.6, ref[:, 1])
+    k = (1.0 - 0.65 * face)[:, None]
+    loops = boundary_loops(F)
+    fixed = np.zeros(len(V), bool)
+    for l in loops:
+        fixed[l] = True
+    V = V.copy()
+    for _ in range(iters):
+        for f in (lam, mu):
+            avg = (A @ V) / deg[:, None]
+            Vn = V + f * k * (avg - V)
+            Vn[fixed] = V[fixed]
+            V = Vn
+    return V
 
 
 def boundary_loops(F):
@@ -156,6 +188,7 @@ def assemble(young_V, young_F, adult_rest_V, adult_mesh, R_rest, log=print):
     remap = -np.ones(len(av), int); remap[used] = np.arange(len(used))
     Vh = av[used]; Fh = remap[Fh]
     Vh, hw = make_bald_adult(Vh, Fh)
+    Vh = taubin(Vh, Fh, Vh, iters=8)
     # reduz a cabeça (preservando a borda do pescoço)
     Vh, Fh = decimate_ml(Vh, Fh, 16000, preserve_boundary=True)
     log(f"  cabeça adulta: {len(Fh)} triângulos")

@@ -26,6 +26,9 @@ func _run() -> void:
 		m.fast_steps = steps
 		var t0: int = Time.get_ticks_msec()
 		add_child(m)
+		m.goal_scored.connect(func(sd: String, _id: String) -> void:
+			var gk: Footballer = m.teams[m.other(sd)].goalkeeper()
+			print("   GOL %s %s kind=%s carrier=%s gk=(%.1f,%.1f) act=%s mode=%d ball=(%.1f,%.1f,%.1f)" % [sd, m.rules.minute_display(), m.ball.last_kick_kind, (m.ball.carrier as Footballer).display_name if m.ball.carrier else "-", gk.pos.x, gk.pos.z, gk.act_name, gk.brain.mode, m.ball.pos.x, m.ball.pos.y, m.ball.pos.z]))
 		var bot: MatchBot = null
 		if args.has("bot"):
 			bot = MatchBot.new()

@@ -891,9 +891,9 @@ func _do_header() -> void:
 func _start_tackle(params: Dictionary) -> bool:
 	if tackle_cool > 0.0 or has_ball:
 		return false
-	var dur: float = _play("tackle", {"contact_time": 0.2})
+	var dur: float = _play("tackle", {"contact_time": 0.13})
 	if contact_times.is_empty():
-		contact_times = PackedFloat32Array([0.2])
+		contact_times = PackedFloat32Array([0.13])
 	_begin(Act.TACKLE, "tackle", dur, params)
 	lock_t = 0.45
 	lock_scale = 0.5

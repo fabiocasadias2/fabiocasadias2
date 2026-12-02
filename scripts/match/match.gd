@@ -485,6 +485,8 @@ func _ball_interactions() -> void:
 		return
 	if ball.carrier != null:
 		_gk_smother(ball.carrier as Footballer)
+		if ball.carrier != null:
+			_auto_poke(ball.carrier as Footballer)
 		return
 	# goleiros (mãos)
 	for side: String in ["home", "away"]:
@@ -516,6 +518,47 @@ func _ball_interactions() -> void:
 			best = p
 	if best != null:
 		_try_control(best)
+
+
+## Defensor com a bola nos pés (o condutor a empurrou para perto dele) pode roubá-la sem dar o bote:
+## chance por passo pelos atributos (desarme × drible/controle do condutor, proteção).
+func _auto_poke(c: Footballer) -> void:
+	for o: Footballer in all_players:
+		if o.side == c.side or o.stun_t > 0.0 or o.down_t > 0.0 or o.no_touch_t > 0.0:
+			continue
+		var gk_hands: bool = o.is_goalkeeper and Consts.in_penalty_area(o.pos, -attack_dir(o.side))
+		if o.is_goalkeeper and not gk_hands:
+			continue
+		if not gk_hands and (not o.can_play_ball() or o.busy()):
+			continue
+		var fp: Vector3 = o.pos + o.facing * 0.3
+		var dx: float = ball.pos.x - fp.x
+		var dz: float = ball.pos.z - fp.z
+		if dx * dx + dz * dz > (0.42 if not gk_hands else 0.9):
+			continue
+		var k: float = (teams[o.side] as TeamAI).ai_skill if not is_human(o) else 1.0
+		var p: float = 0.05 + 0.11 * o.a_tackle * o.trait_mod("tackle_success") * k \
+			- 0.06 * c.a_dribble * c.trait_mod("dribble_control") - (0.05 * c.a_strength if c.protecting else 0.0)
+		if gk_hands:
+			p = (0.1 + 0.12 * o.gk_reflex * o.trait_mod("gk_rush")) * k - 0.04 * c.a_dribble
+		if gk_hands and rng.randf() < clampf(p, 0.04, 0.25):
+			ball.carrier = null
+			ball.holder = o
+			o.hold_t = 0.0
+			ball.last_touch = o
+			c.stun_t = 0.3
+			stats.add_player(o, "saves", 1)
+			_touch(o)
+			_set_possession(o.side)
+			return
+		if not gk_hands and rng.randf() < clampf(p, 0.015, 0.18):
+			var dir: Vector3 = (o.facing + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))).normalized()
+			ball.kick(dir * rng.randf_range(2.5, 5.0), Vector3.ZERO, o, "tackle")
+			o.no_touch_t = 0.08
+			c.stun_t = 0.25
+			stats.add_player(o, "tackles", 1)
+			_touch(o)
+			return
 
 
 ## Goleiro que mergulha/sai nos pés do atacante pode ficar com a bola.
@@ -795,7 +838,8 @@ func resolve_tackle(t: Footballer, _slide: bool) -> void:
 		return
 	var d: float = Vector2(ball.pos.x - foot.x, ball.pos.z - foot.z).length()
 	var dbody: float = t.pos.distance_to(c.pos)
-	if d > 1.25 and dbody > 1.5:
+	var reach: float = 1.25 + 0.35 * t.a_tackle
+	if d > reach and dbody > 1.6:
 		stats.add_player(t, "tackles_failed", 1)
 		t.lock_t = 0.45
 		t.lock_scale = 0.2

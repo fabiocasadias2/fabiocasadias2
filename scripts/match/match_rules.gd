@@ -353,11 +353,11 @@ func _card_for(info: Dictionary) -> void:
 	var sev: float = float(info.get("severity", 0.3))
 	var fouler: Footballer = info["fouler"]
 	var color: String = ""
-	if bool(info.get("last_man", false)) and sev > 0.55:
+	if bool(info.get("last_man", false)) and sev > 0.65:
 		color = "vermelho"
 	elif sev > 1.08:
 		color = "vermelho"
-	elif sev > 0.68:
+	elif sev > 0.8:
 		color = "amarelo"
 	if color != "":
 		pending_cards.append({"player": fouler, "color": color})

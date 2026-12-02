@@ -192,7 +192,13 @@ def style_params(style):
             dict(n=45, length=(0.035, 0.05), width=0.03, cols=(8, 12), root=tgt, rootspread=0.008, dirf=None,
                  lift=0.0, gravity=0.0, off=0.0, bun=True),
         ]
-    elif style in ("cacheado_curto", "descolorido"):
+    elif style == "descolorido":
+        # curto torcido/espetado, pontas descoloridas (shader `tips`)
+        S.update(shell=0.008, shell_tex=8, shell_round=True)
+        S["cards"] = [dict(n=850, length=(0.024, 0.04), width=0.012, cols=(8, 12), dirf=dir_back, lift=1.0,
+                           gravity=0.1, zone=lambda P, a: 0.4 + 0.6 * ss(1.47, 1.52, P[:, 1]), off=0.006, curl=0.4,
+                           segs=3)]
+    elif style == "cacheado_curto":
         S.update(shell=0.011, shell_tex=8, shell_round=True)
         S["cards"] = [dict(n=1000, length=(0.018, 0.03), width=0.013, cols=(8, 12), dirf=dir_back, lift=0.6,
                            gravity=0.2, zone=lambda P, a: 0.5 + 0.5 * ss(1.47, 1.52, P[:, 1]), off=0.008, curl=0.7,
@@ -334,7 +340,7 @@ def add_card(M, pts, normals_out, width, col, ao0, thr, rng, taper=0.35, cross=F
             M.f.extend([a0, b0, a1, a1, b0, b1])
 
 
-LOD_SCALE = [1.0, 0.35, 0.0]
+LOD_SCALE = [0.8, 0.22, 0.0]
 LOD_SEGS = [5, 3, 2]
 
 

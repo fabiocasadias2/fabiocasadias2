@@ -6,8 +6,8 @@ extends RefCounted
 var failures: Array[String] = []
 var passed: int = 0
 
-const BODY_BUDGET: Array[int] = [6000, 2000, 650]      # triângulos do corpo por LOD
-const AVATAR_BUDGET: Array[int] = [7600, 2700, 900]    # corpo + cabelo + extras
+const BODY_BUDGET: Array[int] = [16500, 5200, 1600]    # triângulos do corpo por LOD (3B, docs/ORCAMENTO.md)
+const AVATAR_BUDGET: Array[int] = [23000, 7300, 2300]  # corpo + cabelo (hair cards) + extras
 const STADIUM_BUDGET := 150000                          # sem a torcida
 
 
@@ -155,8 +155,19 @@ func _test_catalog_combinations(root: Node3D) -> void:
 			av.free()
 	print("    triângulos máx. por avatar (LOD0/1/2): %s" % [max_tris])
 	print("    memória compartilhada das malhas do corpo: %.1f KB; por instância ~%.1f KB" % [
-		PlayerAvatar.shared_memory_bytes() / 1024.0, 2555 * 48 / 1024.0 + 6.0])
-	check(PlayerAvatar.shared_memory_bytes() < 4 * 1024 * 1024, "memória das malhas do corpo < 4 MB")
+		PlayerAvatar.shared_memory_bytes() / 1024.0, PlayerAvatar.body_mesh(0).surface_get_array_len(0) * 48 / 1024.0 + 6.0])
+	check(PlayerAvatar.shared_memory_bytes() < 16 * 1024 * 1024, "memória das malhas do corpo < 16 MB")
+	# texturas compartilhadas do corpo (bake 2048²) e tangentes exportadas (normal map)
+	var mat: ShaderMaterial = PlayerAvatar.body_material()
+	for tp: String in ["nrm_tex", "mask_tex", "detail_skin", "detail_cloth"]:
+		var tx: Texture2D = mat.get_shader_parameter(tp)
+		check(tx != null, "textura do corpo: " + tp)
+	check((mat.get_shader_parameter("nrm_tex") as Texture2D).get_width() == 2048, "normal map 2048²")
+	var fmt: int = PlayerAvatar.body_mesh(0).surface_get_format(0)
+	check((fmt & Mesh.ARRAY_FORMAT_TANGENT) != 0, "corpo exporta tangentes (bake)")
+	for sn: String in ["age_adult", "mature", "aged", "bulk", "slim", "jaw_wide", "nose_big", "ears_big"]:
+		check(_has_shape(PlayerAvatar.body_mesh(0), sn), "blend shape: " + sn)
+	check(PlayerAvatar.hair_material().get_shader_parameter("cards_tex") != null, "textura de mechas dos cabelos")
 	# cabelos todos diferentes entre si
 	var sigs: Dictionary = {}
 	for st: String in HairBuilder.STYLES:
@@ -165,6 +176,13 @@ func _test_catalog_combinations(root: Node3D) -> void:
 			var aabb: AABB = m.get_aabb()
 			sigs["%d|%s" % [MeshUtil.triangle_count(m), aabb.size.snappedf(0.01)]] = st
 	check(sigs.size() == 14, "14 cortes com malha distintos entre si (%d)" % sigs.size())
+
+
+func _has_shape(m: ArrayMesh, sn: String) -> bool:
+	for i: int in m.get_blend_shape_count():
+		if str(m.get_blend_shape_name(i)) == sn:
+			return true
+	return false
 
 
 func _test_age_and_lod(root: Node3D) -> void:

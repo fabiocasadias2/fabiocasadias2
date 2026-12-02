@@ -2378,18 +2378,27 @@ static func set_user(world: Dictionary, team_id: String, player_id: String = "")
 		world["players"][player_id]["is_user"] = true
 
 
-## Salva o world em binário comprimido (zstd): ~2 MB e < 0,5 s (JSON puro passaria de 20 MB).
+## Salva o world em binário comprimido: var_to_bytes do Dictionary inteiro + zstd num bloco só (bem melhor que os
+## blocos pequenos do FileAccess.open_compressed). Formato: "RAEW" + versão(u32) + tamanho original(u64) + dados.
 ## Recomendado para a Carreira: guardar o world em user://saves/world_<slot>.bin e só o resto no JSON do slot.
+const SAVE_MAGIC := "RAEW"
+
+
 static func save_world(world: Dictionary, path: String) -> bool:
 	var dir: String = path.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir):
 		DirAccess.make_dir_recursive_absolute(dir)
+	var raw: PackedByteArray = var_to_bytes(world)
+	var packed: PackedByteArray = raw.compress(FileAccess.COMPRESSION_ZSTD)
 	var tmp: String = path + ".tmp"
-	var f: FileAccess = FileAccess.open_compressed(tmp, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		push_warning("save_world: não abriu %s" % tmp)
 		return false
-	f.store_var(world)
+	f.store_buffer(SAVE_MAGIC.to_ascii_buffer())
+	f.store_32(WORLD_VERSION)
+	f.store_64(raw.size())
+	f.store_buffer(packed)
 	f.close()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -2400,11 +2409,20 @@ static func save_world(world: Dictionary, path: String) -> bool:
 static func load_world(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var f: FileAccess = FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
-	if f == null:
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if f == null or f.get_length() < 16:
 		return {}
-	var v: Variant = f.get_var()
+	if f.get_buffer(4).get_string_from_ascii() != SAVE_MAGIC:
+		f.close()
+		return {}
+	f.get_32()
+	var size: int = f.get_64()
+	var packed: PackedByteArray = f.get_buffer(f.get_length() - 16)
 	f.close()
+	var raw: PackedByteArray = packed.decompress(size, FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != size:
+		return {}
+	var v: Variant = bytes_to_var(raw)
 	if v is Dictionary and int((v as Dictionary).get("version", 0)) >= 1:
 		return v
 	return {}

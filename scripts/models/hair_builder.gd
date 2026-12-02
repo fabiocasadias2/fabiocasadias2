@@ -47,7 +47,7 @@ static func hairline(a: float, recede: float) -> float:
 	elif aa < 1.85:
 		e = lerpf(0.34, 0.2, smoothstep(1.0, 1.4, aa))
 	else:
-		e = lerpf(0.2, -0.85, smoothstep(1.85, 2.65, aa))
+		e = lerpf(0.2, -0.6, smoothstep(1.95, 2.75, aa))
 	return e
 
 
@@ -72,7 +72,7 @@ static func _thickness(style: String, a: float, e: float, below: float) -> float
 			var ft: float = smoothstep(0.9, 0.0, aa) * smoothstep(0.25, 0.9, e)
 			return 0.05 + 0.1 * top + 0.42 * ft * (0.9 + 0.1 * sin(a * 20.0))
 		"black_power":
-			return 0.36 + 0.14 * top + 0.08 * _noise(a, e, 7.0) - 0.12 * smoothstep(0.9, 0.0, aa) * smoothstep(0.9, 0.3, e)
+			return 0.5 + 0.2 * top + 0.08 * _noise(a, e, 7.0) - 0.28 * smoothstep(0.9, 0.0, aa) * smoothstep(0.8, 0.4, e)
 		"dreads":
 			return 0.08 + 0.03 * _noise(a, e, 9.0)
 		"trancas_nago":
@@ -182,7 +182,7 @@ static func build_data(style: String, lod: int, recede: float) -> MeshUtil.MeshD
 			if pole_w > 0.0:
 				th = lerpf(th, _pole_thickness(style), pole_w)
 			if j == 0:
-				th = minf(th, 0.0) - 0.03     # borda recolhida para dentro do couro cabeludo
+				th = minf(th, 0.0) - (0.03 if e > 0.0 else 0.09)     # borda recolhida para dentro da cabeça
 			elif below <= 0.0:
 				# afina perto da linha do cabelo (sem "aba de capacete")
 				th *= lerpf(0.25, 1.0, smoothstep(eh, eh + 0.35, e))

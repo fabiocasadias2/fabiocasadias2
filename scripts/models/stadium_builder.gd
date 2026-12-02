@@ -38,9 +38,15 @@ static func build(cfg: Dictionary = {}, quality: int = 1) -> Node3D:
 		kind = "ct_treino"
 	var pitch: Node3D = PitchBuilder.build({"kind": kind, "quality": quality})
 	root.add_child(pitch)
+	if type in ["arena_moderna", "estadio_classico", "estadio_pequeno"]:
+		# entorno (asfalto/grama) para não aparecer o "chão" do céu atrás das arquibancadas
+		var g := MeshUtil.new_data()
+		MeshUtil.plane(g, Vector3(0, -0.05, 0), Vector2(700, 700), Color(0.3, 0.33, 0.28))
+		root.add_child(_mesh_node("Surroundings", g, MaterialCache.vertex_color(1.0), false))
 	var ctx := {"quality": quality, "seats": PackedVector3Array(), "facings": PackedVector3Array(),
 		"home": cfg.get("home_colors", ["#c8102e", "#ffffff"]), "away": cfg.get("away_colors", ["#1f5fd1", "#ffffff"]),
-		"night": tod == "noite"}
+		"night": tod == "noite",
+		"fill": clampf(float(cfg.get("crowd_density", 1.0)) * clampf(float(cfg.get("capacity", 30000)) / 50000.0, 0.35, 1.0), 0.0, 0.95)}
 	match type:
 		"arena_moderna":
 			_arena(root, ctx)
@@ -99,9 +105,9 @@ static func make_environment(tod: String = "tarde", stadium: bool = true, weathe
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if tod != "noite" else Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.3, 0.33, 0.4)
-	e.ambient_light_energy = 0.75 if tod != "noite" else 0.55
-	e.ambient_light_sky_contribution = 0.8
+	e.ambient_light_color = Color(0.42, 0.42, 0.42) if tod != "noite" else Color(0.3, 0.32, 0.38)
+	e.ambient_light_energy = 0.8 if tod != "noite" else 0.55
+	e.ambient_light_sky_contribution = 0.45
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_white = 6.0
 	e.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
@@ -204,6 +210,7 @@ static func _extrude(d: MeshUtil.MeshData, path: Array, closed: bool, prof: Dict
 			if k > 1 and k < pts.size() - 2 and k % 2 == 0:
 				var band: int = int(float(k) / 2.0)
 				c = Color(str(seat_cols[(band / 6) % seat_cols.size()])).darkened(0.12)
+				c.a = 0.0
 			row.append(d.add_vertex((path[i] as Vector3) + outs[i] * pr.x + Vector3.UP * pr.y, c))
 		grid.append(row)
 	var segs: int = n if closed else n - 1
@@ -314,7 +321,7 @@ static func _arena(root: Node3D, ctx: Dictionary) -> void:
 	var prof: Dictionary = _profile(20, 0.85, 0.45, 1.4, [[16, 0.85, 0.6]])
 	var seat_cols: Array = [ctx["home"][0], "#2a2d33", ctx["home"][0], "#3a3d44"]
 	_extrude(d, path, true, prof, ctx, seat_cols, Color(0.62, 0.63, 0.66))
-	root.add_child(_mesh_node("Stands", d, MaterialCache.vertex_color(0.9)))
+	root.add_child(_mesh_node("Stands", d, stands_material(ctx)))
 	# cobertura em anel + faixa de refletores na borda interna
 	var roof := MeshUtil.new_data()
 	var lights := MeshUtil.new_data()
@@ -377,7 +384,7 @@ static func _classic(root: Node3D, ctx: Dictionary) -> void:
 		for i: int in 5:
 			pe.append(Vector3(x, 0, lerpf(-28.0, 28.0, float(i) / 4.0)))
 		_extrude(d, pe, false, end_prof, ctx, ["#5a5f66", seat_side[0]], conc, func(_p: Vector3) -> Vector3: return Vector3(s, 0, 0))
-	root.add_child(_mesh_node("Stands", d, MaterialCache.vertex_color(0.92)))
+	root.add_child(_mesh_node("Stands", d, stands_material(ctx)))
 	# cobertura só nas laterais (com pilares)
 	var roof := MeshUtil.new_data()
 	var back: float = side_prof["back"]
@@ -417,7 +424,7 @@ static func _small(root: Node3D, ctx: Dictionary) -> void:
 	for i: int in 5:
 		path2.append(Vector3(lerpf(-30.0, 30.0, float(i) / 4.0), 0, HALF.y + 5.5))
 	_extrude(d, path2, false, opp_prof, ctx, ["#6a6f76", cols[0]], conc, func(_p: Vector3) -> Vector3: return Vector3(0, 0, 1))
-	root.add_child(_mesh_node("Stands", d, MaterialCache.vertex_color(0.92)))
+	root.add_child(_mesh_node("Stands", d, stands_material(ctx)))
 	# cobertura pequena sobre a tribuna principal
 	var roof := MeshUtil.new_data()
 	var back: float = main_prof["back"]
@@ -455,7 +462,7 @@ static func _varzea(root: Node3D, ctx: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 42
 	# chão em volta (terra/grama alta) e casinhas de bairro ao fundo
-	MeshUtil.plane(d, Vector3(0, -0.02, 0), Vector2(220, 180), Color(0.42, 0.36, 0.24))
+	MeshUtil.plane(d, Vector3(0, -0.02, 0), Vector2(600, 600), Color(0.42, 0.36, 0.24))
 	var wall_cols: Array[Color] = [Color(0.85, 0.75, 0.55), Color(0.75, 0.45, 0.35), Color(0.6, 0.7, 0.75),
 		Color(0.9, 0.88, 0.8), Color(0.7, 0.6, 0.45), Color(0.55, 0.65, 0.5)]
 	for i: int in 26:
@@ -512,7 +519,7 @@ static func _varzea(root: Node3D, ctx: Dictionary) -> void:
 
 static func _training(root: Node3D, ctx: Dictionary) -> void:
 	var d := MeshUtil.new_data(true)
-	MeshUtil.plane(d, Vector3(0, -0.02, 0), Vector2(200, 160), Color(0.24, 0.42, 0.2))
+	MeshUtil.plane(d, Vector3(0, -0.02, 0), Vector2(600, 600), Color(0.24, 0.42, 0.2))
 	# prédio do CT (vestiários) e cobertura
 	MeshUtil.box(d, Vector3(0, 3.0, -(HALF.y + 22.0)), Vector3(22, 3.0, 6), Color(0.88, 0.88, 0.86))
 	MeshUtil.box(d, Vector3(0, 6.3, -(HALF.y + 22.0)), Vector3(23, 0.3, 7), Color(0.25, 0.3, 0.38))
@@ -539,6 +546,19 @@ static func _training(root: Node3D, ctx: Dictionary) -> void:
 	root.add_child(_benches())
 	ctx["seats"] = PackedVector3Array()
 	ctx["facings"] = PackedVector3Array()
+
+
+## Material das arquibancadas com torcida pintada (cores do mandante/visitante, ocupação).
+static func stands_material(ctx: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/models/shaders/stands.gdshader")
+	var h: Array = ctx["home"]
+	var a: Array = ctx["away"]
+	m.set_shader_parameter("home_a", Color(str(h[0])))
+	m.set_shader_parameter("home_b", Color(str(h[1 % h.size()])))
+	m.set_shader_parameter("away_a", Color(str(a[0])))
+	m.set_shader_parameter("fill", float(ctx.get("fill", 0.75)))
+	return m
 
 
 # --------------------------------------------------------------------------------------------- detalhes

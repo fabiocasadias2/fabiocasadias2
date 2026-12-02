@@ -4,10 +4,10 @@ extends RefCounted
 ##   var crowd := CrowdBuilder.build(seats, facings, {"home_colors": [...], "away_colors": [...],
 ##                                    "density": 0.7, "quality": 1, "away_sector": func(pos) -> bool})
 ##   crowd.set_excitement(1.0)   # gol! (volta sozinho para o nível base em ~6 s; use hold=true para manter)
-## A densidade final = density * Settings.graphics.crowd_density; teto por qualidade: 2500/5000/9000 pessoas.
+## A densidade final = density * Settings.graphics.crowd_density; teto por qualidade: 5000/10000/18000 pessoas.
 
-const MAX_BY_QUALITY: Array[int] = [2500, 5000, 9000]
-const PERSON_SIZE := Vector2(0.55, 0.95)
+const MAX_BY_QUALITY: Array[int] = [5000, 10000, 18000]
+const PERSON_SIZE := Vector2(0.6, 1.0)
 static var _quad: QuadMesh
 
 

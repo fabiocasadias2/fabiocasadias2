@@ -434,7 +434,17 @@ def _cut(V, F, keep_above, y):
     m = trimesh.Trimesh(V, F, process=False)
     n = np.array([0, 1.0 if keep_above else -1.0, 0])
     c = trimesh.intersections.slice_mesh_plane(m, n, [0, y, 0], cap=False)
-    c.merge_vertices()
+    # funde só os vértices criados NO plano (não pode fundir superfícies coincidentes do original: bota/meião)
+    V2 = np.asarray(c.vertices).copy()
+    F2 = np.asarray(c.faces).copy()
+    on = np.flatnonzero(np.abs(V2[:, 1] - y) < 1e-7)
+    key = np.round(V2[on] / 1e-7).astype(np.int64)
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    rep = np.arange(len(V2))
+    rep[on] = on[first[inv.ravel()]]
+    F2 = rep[F2]
+    F2 = F2[(F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 0] != F2[:, 2])]
+    c = trimesh.Trimesh(V2, F2, process=False)
     c.remove_unreferenced_vertices()
     # fica só o maior componente
     parts = c.split(only_watertight=False)
@@ -517,7 +527,6 @@ def build():
     import pymeshlab
     ms = pymeshlab.MeshSet()
     ms.add_mesh(pymeshlab.Mesh(V, Fo))
-    ms.meshing_merge_close_vertices(threshold=pymeshlab.PureValue(1e-6))
     ms.meshing_remove_duplicate_faces()
     ms.meshing_remove_null_faces()
     ms.meshing_repair_non_manifold_edges()
@@ -526,8 +535,12 @@ def build():
     ms.compute_selection_by_condition_per_face(condselect=f"(y0>{NECK_CUT - 0.02}) && (y0<{NECK_CUT + 0.02})")
     ms.meshing_isotropic_explicit_remeshing(iterations=5, targetlen=pymeshlab.PureValue(0.0012), selectedonly=True,
                                             featuredeg=70, checksurfdist=False)
+    ms.meshing_repair_non_manifold_edges()
+    ms.meshing_repair_non_manifold_vertices()
+    ms.meshing_close_holes(maxholesize=200)
+    ms.meshing_re_orient_faces_coherently()
     mm = ms.current_mesh()
-    m = trimesh.Trimesh(mm.vertex_matrix(), mm.face_matrix(), process=True)
+    m = trimesh.Trimesh(mm.vertex_matrix(), mm.face_matrix(), process=False)
     trimesh.repair.fix_winding(m)
     log(f"high-poly: {len(m.vertices)} vértices, {len(m.faces)} triângulos, fechado={m.is_watertight}, "
         f"orientação={m.is_winding_consistent}")

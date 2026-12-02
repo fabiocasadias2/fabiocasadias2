@@ -131,13 +131,12 @@ func _view_lods() -> void:
 func _view_cabelos() -> void:
 	var styles: Array = HairBuilder.STYLES
 	var colors: Array = ["#1a120c", "#3b2416", "#6b4a2b", "#c9a15c", "#151515", "#8a3b1c", "#2a1a10", "#e8d6a0"]
-	for i: int in styles.size():
-		var x: float = -1.05 + float(i % 8) * 0.3
-		var y: float = 0.0 if i < 8 else -0.36
-		var av: PlayerAvatar = _add(_app({"hair_style": styles[i], "hair_color": colors[i % colors.size()],
-			"skin_tone": (i * 3) % 10}), _kit(), Vector3(x, y, 0), -0.35 + 0.1 * float(i % 3), 24.0)
-		av.scale = Vector3.ONE
-	_look(Vector3(0, 1.3, 3.1), Vector3(0, 1.29, 0), 30.0)
+	var row: int = int(args.get("row", 0))
+	for k: int in 8:
+		var i: int = row * 8 + k
+		_add(_app({"hair_style": styles[i], "hair_color": colors[i % colors.size()], "skin_tone": (i * 3) % 10}),
+			_kit(), Vector3(-1.05 + float(k) * 0.3, 0, 0), -0.35 + 0.1 * float(k % 3), 22.0)
+	_look(Vector3(0, 1.62, 2.9), Vector3(0, 1.58, 0), 28.0)
 
 
 func _view_rostos() -> void:

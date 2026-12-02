@@ -97,8 +97,7 @@ static func hair_material() -> ShaderMaterial:
 		_hair_mat = ShaderMaterial.new()
 		_hair_mat.shader = HAIR_SHADER
 		_hair_mat.resource_name = "player_hair"
-		# cabelo comprido é uma "cortina": desenha os dois lados
-		_hair_mat.render_priority = 0
+		_hair_mat.set_shader_parameter("cards_tex", load(TEX_DIR + "hair_cards.png"))
 	return _hair_mat
 
 
@@ -315,6 +314,9 @@ func _shape_weights() -> Dictionary:
 	var bulk: float = {"magro": 0.0, "atletico": 0.2, "forte": 0.7}.get(build, 0.2)
 	var slim: float = {"magro": 0.75, "atletico": 0.0, "forte": 0.0}.get(build, 0.0)
 	bulk += smoothstep(18.0, 25.0, y) * 0.4 - smoothstep(33.0, 40.0, y) * 0.2
+	# 15–17: corpo ainda de adolescente (mais magro); < 15 (criança) mais ainda
+	slim += (1.0 - smoothstep(15.0, 18.5, y)) * 0.55
+	bulk -= (1.0 - smoothstep(15.0, 18.5, y)) * 0.2
 	if y < 15.0:
 		slim += clampf((15.0 - y) / 6.0, 0.0, 1.0) * 0.5
 	w["bulk"] = clampf(bulk, 0.0, 1.5)
@@ -346,7 +348,11 @@ func _update_hair() -> void:
 	var sk: Dictionary = skull(_t)
 	var j: PackedVector3Array = joints(_t)
 	var xf := Transform3D(Basis.from_scale(sk["radii"]), sk["center"] - j[4])
-	hair.transform = xf
+	# os cards foram gerados no espaço local do osso Head (jovem); com a idade a cabeça encolhe em volta da junta
+	var r: Dictionary = rig_data()
+	var hs: float = lerpf(1.0, float(r.get("head_scale_adult", 0.95)), _t)
+	var hp: Vector3 = Vector3(0.0, float(r.get("head_scale_pivot_dy", 0.0035)), 0.0)
+	hair.transform = Transform3D(Basis.from_scale(Vector3.ONE * hs), hp * (1.0 - hs))
 	if headband:
 		headband.transform = xf
 
@@ -443,6 +449,7 @@ func _apply_colors() -> void:
 		hair.set_instance_shader_parameter("hair_color", hc)
 		hair.set_instance_shader_parameter("grey", grey)
 		hair.set_instance_shader_parameter("tips", HairBuilder.tips(style))
+		hair.set_instance_shader_parameter("recede", _recede)
 	if headband:
 		headband.set_instance_shader_parameter("accent_color", Color(str(kit.get("headband_color", acc.to_html()))))
 	if number_label:

@@ -14,7 +14,53 @@ func _init() -> void:
 	for lod: int in 3:
 		if not _convert(lod):
 			ok = false
+	# cabelos (hair cards) — tools/model_pipeline/hair.py
+	var idx_txt: String = FileAccess.get_file_as_string("res://tools/model_pipeline/_cache/hair_index.json")
+	if not idx_txt.is_empty():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/models/player/hair"))
+		var idx: Dictionary = JSON.parse_string(idx_txt)
+		var n: int = 0
+		for st: String in idx["styles"]:
+			for lod: int in 3:
+				if _convert_hair(st, lod):
+					n += 1
+		print("cabelos: %d malhas" % n)
 	quit(0 if ok else 1)
+
+
+func _load_chunks(base: String) -> Array:
+	var meta_txt: String = FileAccess.get_file_as_string(base + ".json")
+	if meta_txt.is_empty():
+		return []
+	var meta: Dictionary = JSON.parse_string(meta_txt)
+	var blob: PackedByteArray = FileAccess.get_file_as_bytes(base + ".bin")
+	var chunks: Dictionary = {}
+	for e: Dictionary in meta["layout"]:
+		var off: int = int(e["offset"])
+		var cnt: int = int(e["count"])
+		var bytes: PackedByteArray = blob.slice(off, off + cnt * 4)
+		chunks[e["name"]] = bytes.to_int32_array() if bool(e.get("int", false)) else bytes.to_float32_array()
+	return [meta, chunks]
+
+
+func _convert_hair(style: String, lod: int) -> bool:
+	var r: Array = _load_chunks("res://tools/model_pipeline/_cache/hair_%s_lod%d" % [style, lod])
+	if r.is_empty():
+		return false
+	var chunks: Dictionary = r[1]
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _v3(chunks["vertex"])
+	arrays[Mesh.ARRAY_NORMAL] = _v3(chunks["normal"])
+	arrays[Mesh.ARRAY_TANGENT] = chunks["tangent"] as PackedFloat32Array
+	arrays[Mesh.ARRAY_TEX_UV] = _v2(chunks["uv"])
+	arrays[Mesh.ARRAY_TEX_UV2] = _v2(chunks["uv2"])
+	arrays[Mesh.ARRAY_COLOR] = _col(chunks["color"])
+	arrays[Mesh.ARRAY_INDEX] = chunks["index"] as PackedInt32Array
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.resource_name = "hair_%s_lod%d" % [style, lod]
+	return ResourceSaver.save(mesh, "res://assets/models/player/hair/%s_lod%d.res" % [style, lod], ResourceSaver.FLAG_COMPRESS) == OK
 
 
 func _convert(lod: int) -> bool:
@@ -80,7 +126,7 @@ func _convert(lod: int) -> bool:
 	mesh.resource_name = "player_body_lod%d" % lod
 	var rig: Dictionary = {}
 	for k: String in ["bones", "parents", "joints_young", "joints_adult", "head_top_young", "head_top_adult",
-			"skull_young", "skull_adult", "height_young", "height_adult", "eye_y", "texture_size", "triangles",
+			"skull_young", "skull_adult", "height_young", "height_adult", "eye_y", "texture_size", "head_scale_adult", "head_scale_pivot_dy", "triangles",
 			"vertex_count", "shapes"]:
 		if meta.has(k):
 			rig[k] = meta[k]

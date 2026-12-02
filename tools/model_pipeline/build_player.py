@@ -37,6 +37,7 @@ import face  # noqa: E402
 LOD_TRIS = [16000, 5000, 1500]
 TEX = 2048
 EYE_Y = face.E["ey"]
+HEAD_ADULT = 0.93            # cabeça aos 18 relativa aos 15 (mesmo modelo): proporção cabeça/corpo
 OUT_TEX = os.path.join(ROOT, "assets", "models", "player")
 T0 = time.time()
 
@@ -134,19 +135,19 @@ def age_adult_field(V, J):
         x, y, z = P[:, 0], P[:, 1], P[:, 2]
         out = P.copy()
         # pescoço mais longo: tudo acima de 1,30 sobe 1,2 cm (gradual 1,29–1,34)
-        out[:, 1] += 0.012 * ss(1.29, 1.34, y)
+        out[:, 1] += 0.014 * ss(1.29, 1.34, y)
         # cabeça 5 % menor em torno da base do crânio
         hc = np.array([0.0, 1.37, 0.02])
         hk = ss(1.33, 1.37, y)
-        out = out + ((hc - P) * 0.05) * hk[:, None]
+        out = out + ((hc - P) * (1 - HEAD_ADULT)) * hk[:, None]
         # rosto: terço inferior mais longo e mandíbula mais marcada (menos "bebê")
         low = ss(1.43, 1.38, y) * hk * ss(0.02, -0.04, z)
         out[:, 1] -= 0.004 * low
         # ombros e tórax mais largos (braços inteiros deslocados para fora)
         arm = ss(0.15, 0.20, np.abs(x)) * ss(0.70, 0.75, y)   # braço/mão (x além do ombro)
         tor = ss(0.95, 1.22, y) * (1 - hk) * (1 - arm)
-        out[:, 0] += x * 0.07 * tor
-        out[:, 0] += np.sign(x) * 0.016 * arm * ss(0.9, 1.1, y)
+        out[:, 0] += x * 0.09 * tor
+        out[:, 0] += np.sign(x) * 0.02 * arm * ss(0.9, 1.1, y)
         # peito mais profundo
         out[:, 2] -= 0.008 * ss(1.0, 1.15, y) * (1 - ss(1.25, 1.32, y)) * ss(0.0, -0.05, z - 0.035) * (1 - arm)
         # pernas 2,5 % mais longas (abaixo do quadril), resto sobe junto
@@ -369,9 +370,10 @@ def build():
         "joints_adult": [JA[rig.SEG[n][0]].tolist() for n in rig.NAMES],
         "head_top_young": JY["head_top"].tolist(), "head_top_adult": JA["head_top"].tolist(),
         "skull_young": {"center": sk_c.tolist(), "radii": sk_r.tolist()},
-        "skull_adult": {"center": skull_a_c.tolist(), "radii": (sk_r * 0.95).tolist()},
+        "skull_adult": {"center": skull_a_c.tolist(), "radii": (sk_r * HEAD_ADULT).tolist()},
         "height_young": float(Vh[:, 1].max()), "height_adult": float((V0 + d_age)[:, 1].max()),
-        "eye_y": EYE_Y, "texture_size": TEX,
+        "eye_y": EYE_Y, "texture_size": TEX, "head_scale_adult": HEAD_ADULT,
+        "head_scale_pivot_dy": float(1.37 - J["head"][1]),
     }
     for l, (Vw, Fw, vmap, Fs, UV) in enumerate(lods):
         if l == 0:

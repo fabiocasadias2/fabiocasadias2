@@ -1745,19 +1745,15 @@ static func _fx(world: Dictionary, ref: String) -> Dictionary:
 
 
 ## Gols anteriores do confronto (para o 2º jogo de ida e volta), do ponto de vista do mandante deste jogo.
+## Procura os outros jogos da mesma fase/rodada/confronto (funciona também para rodadas já encerradas).
 static func _agg_before(comp: Dictionary, fx: Dictionary) -> Array:
 	var t: int = int(fx["t"])
-	if t < 0:
-		return [0, 0]
-	var st: Dictionary = comp["stages"][int(fx["s"])]
-	var ties: Array = st.get("ties", [])
-	if t >= ties.size():
+	if t < 0 or int(fx["l"]) <= 1:
 		return [0, 0]
 	var gh: int = 0
 	var ga: int = 0
-	for fi: Variant in ties[t]["fx"]:
-		var f: Dictionary = comp["fixtures"][int(fi)]
-		if f == fx or int(f["hg"]) < 0:
+	for f: Dictionary in _tie_fixtures(comp, fx):
+		if int(f["l"]) >= int(fx["l"]) or int(f["hg"]) < 0:
 			continue
 		if str(f["h"]) == str(fx["h"]):
 			gh += int(f["hg"])
@@ -1768,12 +1764,34 @@ static func _agg_before(comp: Dictionary, fx: Dictionary) -> Array:
 	return [gh, ga]
 
 
+## Jogos do mesmo confronto de mata-mata (mesma fase, rodada e índice de confronto).
+static func _tie_fixtures(comp: Dictionary, fx: Dictionary) -> Array:
+	var st: Dictionary = comp["stages"][int(fx["s"])]
+	var t: int = int(fx["t"])
+	var out: Array = []
+	if int(fx["r"]) == int(st.get("round", -1)) and t < (st.get("ties", []) as Array).size():
+		for fi: Variant in st["ties"][t]["fx"]:
+			out.append(comp["fixtures"][int(fi)])
+		return out
+	for f: Dictionary in comp["fixtures"]:
+		if int(f["s"]) == int(fx["s"]) and int(f["r"]) == int(fx["r"]) and int(f["t"]) == t:
+			out.append(f)
+	return out
+
+
 static func _tie_rule(comp: Dictionary, fx: Dictionary) -> String:
 	var t: int = int(fx["t"])
 	if t < 0:
 		return ""
-	var ties: Array = comp["stages"][int(fx["s"])].get("ties", [])
-	return str(ties[t].get("rule", "penalties")) if t < ties.size() else "penalties"
+	var st: Dictionary = comp["stages"][int(fx["s"])]
+	if int(fx["r"]) == int(st.get("round", -1)) and t < (st.get("ties", []) as Array).size():
+		return str(st["ties"][t].get("rule", "penalties"))
+	for lg: Dictionary in st.get("log", []):
+		var ties: Array = lg["ties"]
+		for tie: Dictionary in ties:
+			if (str(tie["a"]) == str(fx["h"]) and str(tie["b"]) == str(fx["a"])) or (str(tie["a"]) == str(fx["a"]) and str(tie["b"]) == str(fx["h"])):
+				return str(tie.get("rule", "penalties"))
+	return "penalties"
 
 
 static func _play_ref(world: Dictionary, ref: String, result: Dictionary) -> bool:

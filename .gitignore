@@ -7,3 +7,4 @@ export_credentials.cfg
 # Temporários
 *.tmp
 *.TMP
+__pycache__/

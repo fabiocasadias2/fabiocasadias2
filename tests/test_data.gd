@@ -286,12 +286,13 @@ func _test_stage_engine() -> void:
 	var table: Dictionary = {}
 	StageEngine.add_result(table, "A", "B", 2, 0)
 	StageEngine.add_result(table, "B", "A", 1, 0)
-	StageEngine.add_result(table, "A", "C", 0, 3)
-	StageEngine.add_result(table, "B", "C", 5, 0)
-	var res: Array = [["A", "B", 2, 0], ["B", "A", 1, 0], ["A", "C", 0, 3], ["B", "C", 5, 0]]
+	StageEngine.add_result(table, "A", "C", 0, 4)
+	StageEngine.add_result(table, "B", "C", 0, 1)
+	# A e B: 3 pts; B tem saldo melhor (-2 x -3), A venceu o confronto direto (2-1 no agregado)
+	var res: Array = [["A", "B", 2, 0], ["B", "A", 1, 0], ["A", "C", 0, 4], ["B", "C", 0, 1]]
 	var by_h2h: Array = StageEngine.rank(["A", "B", "C"], table, ["points", "h2h", "goal_diff"], res)
 	var by_gd: Array = StageEngine.rank(["A", "B", "C"], table, ["points", "goal_diff", "h2h"], res)
-	check(by_h2h[0] == "A" and by_gd[0] == "B", "desempate: confronto direto x saldo de gols")
+	check(by_h2h[0] == "C" and by_h2h[1] == "A" and by_gd[1] == "B", "desempate: confronto direto x saldo de gols")
 	check(StageEngine.bracket_order(8) == [1, 8, 4, 5, 2, 7, 3, 6], "chave: ordem dos cabeças de chave")
 	var slots: Array = StageEngine.group_cross_slots(["A1", "B1", "C1", "D1", "A2", "B2", "C2", "D2"], 4)
 	check(slots == ["A1", "B2", "C1", "D2", "B1", "A2", "D1", "C2"], "chave: cruzamento de grupos")

@@ -161,6 +161,7 @@ var _scale: float = 1.0
 var _ankle_h: float = 0.1
 var _ankle_z: float = 0.07
 var _rest_key: Vector3 = Vector3.ZERO
+var _bidx: PackedInt32Array = PackedInt32Array()
 var _leg_a: PackedFloat32Array = PackedFloat32Array([0.4, 0.4])
 var _leg_b: PackedFloat32Array = PackedFloat32Array([0.42, 0.42])
 var _thigh_b0i: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
@@ -204,7 +205,15 @@ func _on_rebuilt() -> void:
 	skeleton = avatar.skeleton if avatar else null
 	_props.clear()
 	_prop = null
-	_ready_ok = skeleton != null and skeleton.get_bone_count() == AnimLibrary.BONE_COUNT
+	_ready_ok = skeleton != null
+	if _ready_ok:
+		# ossos resolvidos por NOME (contrato do rig), independente da ordem interna do Skeleton3D
+		_bidx.resize(AnimLibrary.BONE_COUNT)
+		for i: int in AnimLibrary.BONE_COUNT:
+			_bidx[i] = skeleton.find_bone(AnimLibrary.BONES[i])
+			if _bidx[i] < 0:
+				push_warning("PlayerAnimator: osso '%s' ausente no esqueleto" % AnimLibrary.BONES[i])
+				_ready_ok = false
 	_rest_key = Vector3.INF
 	if _ready_ok:
 		_refresh_rest()
@@ -428,17 +437,17 @@ func advance(dt: float) -> void:
 			return
 		eval_dt = _accum
 		_accum = fmod(_accum, step)
-	if not is_equal_approx(skeleton.get_bone_rest(0).origin.y, _rest_key.y) or \
-			not is_equal_approx(avatar.rig_root.scale.x, _scale):
+	if not is_equal_approx(skeleton.get_bone_rest(_bidx[0]).origin.y, _rest_key.y) or \
+			not is_equal_approx(_rig_scale(), _scale):
 		_refresh_rest()
 	_evaluate(eval_dt)
 
 
 func _refresh_rest() -> void:
 	for i: int in AnimLibrary.BONE_COUNT:
-		_rest[i] = skeleton.get_bone_rest(i).origin
+		_rest[i] = skeleton.get_bone_rest(_bidx[i]).origin
 	_rest_key = _rest[0]
-	_scale = avatar.rig_root.scale.x if avatar.rig_root else 1.0
+	_scale = _rig_scale()
 	_ankle_h = _rest[0].y + _rest[THIGH_R].y + _rest[SHIN_R].y + _rest[FOOT_R].y
 	_ankle_z = _rest[0].z + _rest[THIGH_R].z + _rest[SHIN_R].z + _rest[FOOT_R].z
 	for s: int in 2:
@@ -449,6 +458,13 @@ func _refresh_rest() -> void:
 		_leg_b[s] = b_off.length()
 		_thigh_b0i[s] = _frame(a_off.normalized()).transposed()
 		_shin_b0i[s] = _frame(b_off.normalized()).transposed()
+
+
+## Escala uniforme entre o avatar e o esqueleto (altura do personagem). Só depende do esqueleto estar sob o avatar.
+func _rig_scale() -> float:
+	var s: float = skeleton.global_basis.get_scale().x / maxf(avatar.global_basis.get_scale().x, 0.0001) \
+		if skeleton.is_inside_tree() and avatar.is_inside_tree() else 1.0
+	return s if s > 0.01 else 1.0
 
 
 static func _frame(u: Vector3) -> Basis:
@@ -585,8 +601,8 @@ func _evaluate(dt: float) -> void:
 		_out_hips = _out_hips.lerp(_snap_hips, sw)
 	_apply_look(dt)
 	for i: int in AnimLibrary.BONE_COUNT:
-		skeleton.set_bone_pose_rotation(i, _out[i])
-	skeleton.set_bone_pose_position(0, _out_hips)
+		skeleton.set_bone_pose_rotation(_bidx[i], _out[i])
+	skeleton.set_bone_pose_position(_bidx[0], _out_hips)
 
 
 static func _table(tab: Array[float], v: float) -> float:

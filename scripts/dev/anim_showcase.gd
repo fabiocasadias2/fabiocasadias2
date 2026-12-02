@@ -4,7 +4,8 @@ extends Node3D
 ##     --cat=<categoria>   locomocao | jogador | goleiro | drible | comemoracao | arbitro | banco | tecnico | outros
 ##     ←/→ trocam a categoria; ↑/↓ trocam a animação em destaque (modo --anim).
 ##   --anim=<nome>         uma animação só, em laço, câmera próxima (nome de ação ou de locomoção).
-##   --strip=<nome>        tira de quadros: N cópias congeladas ao longo da animação (--frames=8, --view=34|side|front).
+##   --strip=<nome>        tira de quadros: N cópias congeladas ao longo da animação (--frames=8, --view=34|side|front,
+##                         --from=0 --to=1 (fração), --spacing=1.15, --root = aplica o deslocamento do clip).
 ## Nomes de locomoção: idle, walk, trot, run, sprint, backpedal, strafe, dribble, dribble_sprint, jockey, curve, brake.
 ## Ex.: tools/screenshot.sh res://scenes/dev/anim_showcase.tscn /tmp/s.png 3 1600x500 --strip=shoot --frames=8
 
@@ -60,7 +61,8 @@ func _ready() -> void:
 	ui.add_child(label)
 	if args.has("strip"):
 		_build_strip(str(args["strip"]), int(args.get("frames", 8)), str(args.get("view", "34")),
-			float(args.get("from", 0.0)), float(args.get("to", 1.0)))
+			float(args.get("from", 0.0)), float(args.get("to", 1.0)), float(args.get("spacing", 1.15)),
+			args.has("root"))
 	elif args.has("anim"):
 		_build_single(str(args["anim"]), str(args.get("view", "34")))
 	else:
@@ -239,7 +241,8 @@ func _place_camera(view: String, width: float, dist: float) -> void:
 
 
 ## Tira de quadros: N avatares lado a lado, cada um congelado num instante (sem deslocamento horizontal).
-func _build_strip(name: String, frames: int, view: String, from: float, to: float) -> void:
+func _build_strip(name: String, frames: int, view: String, from: float, to: float, spacing: float = 1.15,
+		root_motion: bool = false) -> void:
 	mode = "strip"
 	_clear()
 	var is_loco: bool = LOCO.has(name)
@@ -248,7 +251,6 @@ func _build_strip(name: String, frames: int, view: String, from: float, to: floa
 		label.text = "animação desconhecida: " + name
 		return
 	frames = clampi(frames, 2, 16)
-	var spacing: float = 1.15
 	var axis := Vector3(0, 0, -1) if view == "side" else Vector3(-1, 0, 0)
 	var dur: float = 1.0
 	if not is_loco:
@@ -260,7 +262,7 @@ func _build_strip(name: String, frames: int, view: String, from: float, to: floa
 		av.position = axis * ((i - (frames - 1) * 0.5) * spacing)
 		var an: PlayerAnimator = _attach_animator(av)
 		an.manual_update = true
-		an.extract_root_motion = true
+		an.extract_root_motion = not root_motion
 		_start(an, n)
 		if is_loco:
 			an.set_phase(f)
@@ -276,6 +278,18 @@ func _build_strip(name: String, frames: int, view: String, from: float, to: floa
 		lb.position = av.position + Vector3(0, 2.05, 0)
 		content.add_child(lb)
 	var width: float = frames * spacing
+	var center := Vector3.ZERO
+	if root_motion and not is_loco:
+		var clip: AnimLibrary.Clip = AnimLibrary.get_clip(n)
+		var lo := Vector3(1e9, 0, 1e9)
+		var hi := Vector3(-1e9, 0, -1e9)
+		for i: int in frames:
+			var f: float = lerpf(from, to, float(i) / float(frames - 1))
+			var p: Vector3 = axis * ((i - (frames - 1) * 0.5) * spacing) + clip.sample_hips(f * dur)
+			lo = Vector3(minf(lo.x, p.x), 0, minf(lo.z, p.z))
+			hi = Vector3(maxf(hi.x, p.x), 0, maxf(hi.z, p.z))
+		center = (lo + hi) * 0.5
+		width = maxf(hi.x - lo.x, hi.z - lo.z) + spacing + 1.6
 	cam.fov = 30.0
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = vp.x / maxf(vp.y, 1.0)
@@ -283,10 +297,10 @@ func _build_strip(name: String, frames: int, view: String, from: float, to: floa
 	var dist: float = maxf((width * 0.5 + 0.3) / tan(half_h), 2.2 / tan(deg_to_rad(cam.fov * 0.5)) * 0.5)
 	match view:
 		"side":
-			cam.position = Vector3(dist, 1.05, 0.0)
+			cam.position = center + Vector3(dist, 1.05, 0.0)
 		"front":
-			cam.position = Vector3(0.0, 1.05, -dist)
+			cam.position = center + Vector3(0.0, 1.05, -dist)
 		_:
-			cam.position = Vector3(dist * 0.25, 1.4, -dist)
-	cam.look_at(Vector3(0, 0.95, 0), Vector3.UP)
+			cam.position = center + Vector3(dist * 0.25, 1.4, -dist)
+	cam.look_at(center + Vector3(0, 0.95, 0), Vector3.UP)
 	label.text = "%s — tira de %d quadros (%s)" % [n, frames, "ciclo" if is_loco else "%.2f s" % dur]

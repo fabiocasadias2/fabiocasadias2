@@ -40,7 +40,7 @@ static func defs() -> Dictionary:
 			[0.14, {"Hips": [-12, -4, -10], "Spine": [-8, 0, -6], "Chest": [-4, 0, 0], "Head": [10, -10, 0],
 				"ThighL": [30, 8, -2], "ShinL": [-45, 0, 0], "FootL": [10, 0, 0],
 				"ThighR": [60, -12, 14], "ShinR": [-90, 0, 0], "FootR": [30, 0, 0],
-				"UpperArmL": [50, 0, -40], "ForearmL": [25, 0, 0], "UpperArmR": [50, 0, 60], "ForearmR": [20, 0, 0],
+				"UpperArmL": [45, 0, -5], "ForearmL": [35, 0, 0], "UpperArmR": [50, 0, 40], "ForearmR": [25, 0, 0],
 				"hips": [0.12, 0, 0]}],
 			[0.42, _merge(_DIVE_AIR, {"_e": "out", "hips": [0.95, 0.55, 0]})],
 			[0.62, _merge(_DIVE_AIR, {"Hips": [0, 0, -86], "UpperArmL": [20, 0, -140], "UpperArmR": [20, 0, 145],

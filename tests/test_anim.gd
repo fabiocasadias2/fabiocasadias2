@@ -206,7 +206,7 @@ func _foot_to_ball(an: PlayerAnimator, action: String, ball: Vector3, use_ik: bo
 	var c: AnimLibrary.Clip = AnimLibrary.get_clip(action)
 	an.seek(c.contacts[0])
 	an._fk(an.get_pose(), an.get_hips_position())
-	var foot: Vector3 = an._gp[PlayerAnimator.FOOT_R] * an.avatar.rig_root.scale.x
+	var foot: Vector3 = an._gp[PlayerAnimator.FOOT_R] * an._scale
 	an.stop(0.01)
 	an.advance(0.05)
 	return Vector2(foot.x - ball.x, foot.z - ball.z).length()
@@ -229,7 +229,7 @@ func _test_locomotion(root: Node3D) -> void:
 			var slip_n: int = 0
 			var prev: Array[Vector3] = [Vector3.INF, Vector3.INF]
 			var bad: String = ""
-			var s: float = av.rig_root.scale.x
+			var s: float = an._scale
 			for i: int in 240:
 				av.position += dir * v * dt
 				an.advance(dt)

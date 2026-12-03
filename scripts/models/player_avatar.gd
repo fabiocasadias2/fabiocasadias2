@@ -206,8 +206,7 @@ func _outfit_spec() -> Array[String]:
 	var long_sleeve: bool = gk or str(kit.get("sleeve", "")) == "long"
 	var collar: String = str(kit.get("collar", ""))
 	if not collar in CgOutfit.COLLARS:
-		var h: int = absi(hash(str(kit.get("primary", "")) + str(kit.get("secondary", "")) + str(kit.get("pattern", ""))))
-		collar = CgOutfit.COLLARS[h % CgOutfit.COLLARS.size()]
+		collar = "v"   # modelo-alvo do dono: gola V (kit.collar escolhe outra)
 	var accs: Array = appearance.get("accessories", [])
 	var parts: Array[String] = []
 	match o:
@@ -314,9 +313,8 @@ func set_age(years: float) -> void:
 	_slim = clampf(slim, 0.0, 1.2)
 	_apply_rest()
 	_apply_shapes()
-	var style: String = str(appearance.get("hair_style", "militar"))
 	var gene: float = float(_seed() % 100) / 100.0
-	_recede = smoothstep(33.0, 40.0, years) * (0.35 + 0.65 * gene) if style != "careca" else 0.0
+	_recede = smoothstep(33.0, 40.0, years) * (0.35 + 0.65 * gene)
 	_update_hair()
 	_place_attachments()
 	_apply_colors()

@@ -40,7 +40,7 @@ func run(host: Node) -> Array[String]:
 
 
 func _test_catalog() -> void:
-	check(AvatarCatalog.HAIR_STYLES.size() >= 16, "catálogo: >= 16 cortes")
+	check(AvatarCatalog.HAIR_STYLES.size() == 1, "catálogo: 1 corte (decisão do dono)")
 	check(AvatarCatalog.FACES.size() >= 12, "catálogo: >= 12 rostos")
 	check(AvatarCatalog.BEARDS.size() >= 9, "catálogo: >= 9 barbas")
 	check(AvatarCatalog.BOOTS.size() >= 12, "catálogo: >= 12 chuteiras")
@@ -63,7 +63,8 @@ func _test_catalog() -> void:
 		check(AvatarCatalog.BOOT_STYLES.has(id), "chuteira implementada: " + id)
 	for p: String in ["liso", "listras_verticais", "listras_horizontais", "faixa_diagonal", "meio_a_meio", "aros"]:
 		check(AvatarCatalog.KIT_PATTERNS.has(p), "padrão de camisa: " + p)
-	check(AvatarCatalog.display_name("hair_styles", "trancas_nago") == "Tranças nagô", "catálogo: nome PT-BR")
+	check(AvatarCatalog.display_name("hair_styles", "curto") == "Curto texturizado", "catálogo: nome PT-BR")
+	check(AvatarCatalog.normalized({"hair_style": "trancas_nago"})["hair_style"] == "curto", "catálogo: corte antigo vira o único")
 	# nomes de blend shapes usados pelo catálogo existem na malha
 	var m: ArrayMesh = PlayerAvatar.body_mesh(0)
 	check(m != null, "malha do corpo carregada")
@@ -173,7 +174,7 @@ func _test_catalog_combinations(root: Node3D) -> void:
 		nstyles += 1
 		var aabb: AABB = m.get_aabb()
 		sigs["%d|%s" % [MeshUtil.triangle_count(m), aabb.size.snappedf(0.005)]] = id
-	check(nstyles == 15 and sigs.size() == 15, "15 cortes com malha distintos entre si (%d/%d)" % [sigs.size(), nstyles])
+	check(nstyles >= 1 and sigs.size() == 1, "corte único: todos os ids mapeiam para a mesma malha (%d/%d)" % [sigs.size(), nstyles])
 
 
 func _has_shape(m: ArrayMesh, sn: String) -> bool:

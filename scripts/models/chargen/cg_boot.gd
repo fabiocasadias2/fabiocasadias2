@@ -16,18 +16,19 @@ const KINDS: Array[String] = [BOOT_KIND, "shoes_tenis", "shoes_sapato"]
 
 ## Seções-chave (espaço do pé: x lateral, y cima, z para o bico; origem no chão sob o tornozelo):
 ## [centro, eixo, raio frente(dorso), lateral, trás(sola/calcanhar), medial]
+## Perfil baixo e afilado (chuteira de velocidade): colarinho baixo, dorso rente ao pé e bico longo e fino.
 const SECTIONS: Array = [
-	[Vector3(0.0, 0.108, 0.004), Vector3(0, -1, 0.02), 0.046, 0.044, 0.049, 0.042],
-	[Vector3(0.0, 0.086, 0.004), Vector3(0, -1, 0.10), 0.047, 0.046, 0.055, 0.044],
-	[Vector3(0.0, 0.062, 0.012), Vector3(0, -0.74, 0.67), 0.044, 0.051, 0.064, 0.048],
-	[Vector3(0.0, 0.048, 0.048), Vector3(0, -0.26, 0.97), 0.040, 0.053, 0.045, 0.049],
-	[Vector3(0.003, 0.041, 0.098), Vector3(0, -0.12, 0.99), 0.032, 0.055, 0.038, 0.048],
-	[Vector3(0.005, 0.037, 0.146), Vector3(0, -0.07, 1.0), 0.025, 0.057, 0.033, 0.049],
-	[Vector3(0.004, 0.034, 0.186), Vector3(0, -0.03, 1.0), 0.019, 0.051, 0.029, 0.046],
-	[Vector3(0.002, 0.032, 0.214), Vector3(0, 0.06, 1.0), 0.014, 0.038, 0.025, 0.036],
-	[Vector3(0.0, 0.031, 0.230), Vector3(0, 0.18, 1.0), 0.009, 0.021, 0.019, 0.021],
+	[Vector3(0.0, 0.091, 0.004), Vector3(0, -1, 0.02), 0.043, 0.041, 0.047, 0.039],
+	[Vector3(0.0, 0.073, 0.004), Vector3(0, -1, 0.10), 0.044, 0.043, 0.052, 0.041],
+	[Vector3(0.0, 0.055, 0.013), Vector3(0, -0.74, 0.67), 0.040, 0.047, 0.059, 0.044],
+	[Vector3(0.0, 0.043, 0.050), Vector3(0, -0.26, 0.97), 0.034, 0.049, 0.041, 0.045],
+	[Vector3(0.003, 0.037, 0.098), Vector3(0, -0.12, 0.99), 0.027, 0.051, 0.034, 0.045],
+	[Vector3(0.005, 0.033, 0.146), Vector3(0, -0.07, 1.0), 0.020, 0.052, 0.029, 0.045],
+	[Vector3(0.004, 0.030, 0.187), Vector3(0, -0.03, 1.0), 0.015, 0.046, 0.025, 0.041],
+	[Vector3(0.002, 0.028, 0.217), Vector3(0, 0.06, 1.0), 0.011, 0.032, 0.021, 0.030],
+	[Vector3(0.0, 0.027, 0.237), Vector3(0, 0.18, 1.0), 0.007, 0.016, 0.015, 0.016],
 ]
-const TIP := Vector3(0.0, 0.030, 0.240)
+const TIP := Vector3(0.0, 0.026, 0.247)
 
 var kind: String
 var lod: int

@@ -18,7 +18,7 @@ extends RefCounted
 
 const SLEEVE_T := 0.36
 const LONG_T := 0.962
-const SHORTS_T := 0.29
+const SHORTS_T := 0.355
 const PANTS_T := 0.985
 const SOCK_TOP := 0.565
 const SOCK_TOP_HIGH := 0.43
@@ -158,7 +158,7 @@ static func _thickness(piece: String, y: float, arm_t: float, leg_t: float, arou
 		if arm_t > -0.5:
 			var sl: float = LONG_T if piece.ends_with("longa") else SLEEVE_T
 			d += 0.004 * (1.0 - smoothstep(0.0, 0.08, arm_t))           # axila: o tecido não entra na concavidade
-			d += 0.0045 * smoothstep(0.05, sl, arm_t) * (1.0 if sl < 0.5 else 0.3)  # boca da manga abre
+			d += 0.0028 * smoothstep(0.05, sl, arm_t) * (1.0 if sl < 0.5 else 0.3)  # boca da manga abre
 			d += 0.0016 * sin(around * TAU * 3.0 + arm_t * 9.0) * smoothstep(0.1, sl, arm_t)
 		else:
 			var waist: float = smoothstep(1.30, 1.08, y) * smoothstep(0.88, 0.97, y)
@@ -170,7 +170,7 @@ static func _thickness(piece: String, y: float, arm_t: float, leg_t: float, arou
 		d = 0.0085
 		if leg_t > -0.5:
 			if piece == "shorts":
-				d += 0.016 * smoothstep(0.02, lt, leg_t)
+				d += 0.011 * smoothstep(0.02, lt, leg_t)
 				d += 0.0035 * sin(around * TAU * 5.0) * smoothstep(0.08, lt, leg_t)
 			else:
 				d += 0.008 + 0.006 * leg_t

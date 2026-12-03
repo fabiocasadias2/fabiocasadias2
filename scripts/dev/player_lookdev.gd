@@ -173,14 +173,12 @@ func _view_lods() -> void:
 	_look(Vector3(0, 1.0, 5.0), Vector3(0, 0.88, 0), 30.0)
 
 
+## Corte único em 8 cores/tons de pele (a última cabeça é o veterano: entradas e grisalho).
 func _view_cabelos() -> void:
-	var styles: Array = AvatarCatalog.ids("hair_styles")
-	var colors: Array = ["#1a120c", "#3b2416", "#6b4a2b", "#c9a15c", "#151515", "#8a3b1c", "#2a1a10", "#e8d6a0"]
-	var row: int = int(args.get("row", 0))
+	var colors: Array = ["#16110d", "#3b2416", "#5c3a21", "#8a5a35", "#c9a25a", "#a4421f", "#efe9d8", "#3b2416"]
 	for k: int in 8:
-		var i: int = row * 8 + k
-		_add(_app({"hair_style": styles[i], "hair_color": colors[i % colors.size()], "skin_tone": (i * 3) % 10}),
-			_kit(), Vector3(-1.05 + float(k) * 0.3, 0, 0), -0.35 + 0.1 * float(k % 3), 22.0)
+		_add(_app({"hair_style": "curto", "hair_color": colors[k], "skin_tone": (k * 3) % 10, "seed": 7}),
+			_kit(), Vector3(-1.05 + float(k) * 0.3, 0, 0), -0.35 + 0.1 * float(k % 3), 40.0 if k == 7 else 22.0)
 	_look(Vector3(0, 1.62, 2.9), Vector3(0, 1.58, 0), 28.0)
 
 
@@ -224,9 +222,11 @@ func _view_chuteiras() -> void:
 
 ## Calçados de perto (sem o corpo): os 6 modelos de lado (--sola=0) ou a sola de frente para a câmera (--sola=1).
 func _view_calcados() -> void:
-	var kinds: Array = CgBoot.KINDS
+	# chuteira única em 6 cores (decisão do dono: só a cor/pintura muda)
+	var kinds: Array = [CgBoot.BOOT_KIND, CgBoot.BOOT_KIND, CgBoot.BOOT_KIND, CgBoot.BOOT_KIND, CgBoot.BOOT_KIND,
+		CgBoot.BOOT_KIND]
 	var cols: Array = [["#111111", "#f2c200"], ["#e8e8e8", "#c8102e"], ["#ff5a00", "#111111"], ["#1d3fbf", "#ffffff"],
-		["#f4f4f4", "#9a9a9a"], ["#2a1a10", "#1a120c"]]
+		["#c9b8f0", "#f4f4f4"], ["#d7ff3a", "#111111"]]
 	var sole: bool = int(args.get("sola", 0)) == 1
 	for c: Node in get_children():
 		if c is MeshInstance3D and (c as MeshInstance3D).mesh is PlaneMesh:
@@ -250,12 +250,12 @@ func _view_calcados() -> void:
 		else:
 			mi.transform = Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(x - 0.02, y - 0.05, 0.0))
 		var l := Label3D.new()
-		l.text = str(kinds[i]).replace("boots_", "chuteira ").replace("shoes_", "")
+		l.text = "chuteira " + str(cols[i][0])
 		l.font_size = 30
 		l.pixel_size = 0.0009
 		l.position = Vector3(x, y + 0.13, 0.05)
 		content.add_child(l)
-	_look(Vector3(0, 0.27, 1.45), Vector3(0, 0.25, 0), 36.0)
+	_look(Vector3(0.05, 0.27, 1.7), Vector3(0.05, 0.25, 0), 36.0)
 
 
 ## Peças de roupa cruas (sem corpo/esqueleto), lado a lado: --pecas=shorts,socks,socks_high
@@ -284,6 +284,24 @@ func _view_menu() -> void:
 	a.set_bone_rotation("ThighL", Quaternion(Vector3.BACK, 0.05))
 	a.set_bone_rotation("ThighR", Quaternion(Vector3.BACK, -0.05))
 	_look(Vector3(0, 1.0, 4.4), Vector3(0, 0.88, 0), 30.0)
+
+
+## Comparação com o modelo-alvo do dono (referencias/telas/modelo_jogador_alvo.jpg): em pé, braços para trás,
+## camisa amarela gola V com frisos pretos, calção e meiões pretos, chuteira lilás. --ax/--az ajustam os braços.
+func _view_alvo() -> void:
+	var kit: Dictionary = _kit({"primary": "#eab600", "secondary": "#111111", "accent": "#111111", "number": 11,
+		"shorts": "#141414", "socks": "#141414", "collar": "v"})
+	var a: PlayerAvatar = _add(_app({"boots": "roxa_galaxia", "boots_color": "#9d8fd6", "hair_color": "#1d1410",
+		"skin_tone": int(args.get("skin", 3)), "brows": "grossa"}), kit, Vector3.ZERO, 0.0, float(args.get("age", 20)))
+	var ax: float = float(args.get("ax", -0.35))
+	var az: float = float(args.get("az", 0.86))
+	a.set_bone_rotation("UpperArmL", Quaternion(Vector3.BACK, az) * Quaternion(Vector3.RIGHT, ax))
+	a.set_bone_rotation("UpperArmR", Quaternion(Vector3.BACK, -az) * Quaternion(Vector3.RIGHT, ax))
+	a.set_bone_rotation("ForearmL", Quaternion(Vector3.UP, float(args.get("fy", 0.9))) * Quaternion(Vector3.RIGHT, float(args.get("fx", -0.6))))
+	a.set_bone_rotation("ForearmR", Quaternion(Vector3.UP, -float(args.get("fy", 0.9))) * Quaternion(Vector3.RIGHT, float(args.get("fx", -0.6))))
+	a.set_bone_rotation("ThighL", Quaternion(Vector3.BACK, 0.11))
+	a.set_bone_rotation("ThighR", Quaternion(Vector3.BACK, -0.11))
+	_look(Vector3(0, 1.2, 5.6), Vector3(0, 0.86, 0), 25.0)
 
 
 func _view_poses() -> void:

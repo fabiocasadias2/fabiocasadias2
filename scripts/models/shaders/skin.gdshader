@@ -48,6 +48,7 @@ void vertex() {
 	float arm_t = UV2.x;
 	float leg_t = UV2.y;
 	float cov = 0.0;
+	float extra_in = 0.0;   // pé dentro da chuteira de perfil baixo: recua mais (o cabedal fica rente ao pé)
 	if (CUSTOM0.x < 0.5) {
 		if (CUSTOM0.z > 0.5 && leg_t < -0.5) {
 			cov = 1.0;   // tronco
@@ -59,10 +60,11 @@ void vertex() {
 			float shorts = 1.0 - smoothstep(cover_params.y - 0.05, cover_params.y - 0.005, leg_t);
 			float sock = smoothstep(cover_params.z + 0.005, cover_params.z + 0.04, leg_t);
 			float foot = smoothstep(0.93, 0.97, leg_t) * cover_params.w;
+			extra_in = foot * 0.007;
 			cov = max(max(shorts, sock), foot);
 		}
 	}
-	VERTEX -= NORMAL * 0.004 * cov;
+	VERTEX -= NORMAL * (0.004 * cov + extra_in);
 }
 
 // sobrancelha (0 fina, 1 média, 2 grossa, 3 arqueada, 4 reta) no espaço do rosto (x, y − olhos)
@@ -123,6 +125,11 @@ void fragment() {
 	float grey = age_params.x;
 	vec3 hc = mix(hair_color, vec3(0.62, 0.61, 0.6), grey);
 	vec3 skin_alb = skin_color * 0.74;   // paleta "percebida" → albedo um pouco mais escuro
+	// tons muito claros: comprime a luminância (o tom 0 estourava sob a luz principal) e devolve um pouco de
+	// saturação quente (pele clara real é rosada, não cinza-clara)
+	float sl = dot(skin_alb, vec3(0.30, 0.59, 0.11));
+	skin_alb *= mix(1.0, 0.50 / max(sl, 1e-3), smoothstep(0.46, 0.66, sl));
+	skin_alb = mix(skin_alb, skin_alb * vec3(1.04, 0.95, 0.92), smoothstep(0.42, 0.6, sl));
 	vec3 col = skin_alb;
 	float rough = 0.66;
 	float spec = 0.20;

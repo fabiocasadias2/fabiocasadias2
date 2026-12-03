@@ -48,7 +48,7 @@ static func scales(p: Dictionary) -> Dictionary:
 	var s: float = f(p, "slim")
 	return {
 		"hy": lerpf(1.0, 0.934, y),
-		"sx": 1.0 - 0.10 * y + 0.055 * b - 0.05 * s,
+		"sx": 1.0 - 0.14 * y + 0.055 * b - 0.05 * s,
 		"girth": 1.0 - 0.15 * y + 0.13 * b - 0.10 * s,
 		"chest": 1.0 - 0.11 * y + 0.10 * b - 0.07 * s,
 		"waist": 1.0 - 0.05 * y + 0.035 * b - 0.075 * s,

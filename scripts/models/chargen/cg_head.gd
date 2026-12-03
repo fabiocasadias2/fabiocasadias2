@@ -93,18 +93,19 @@ func _setup() -> void:
 	var young: float = _f("young")
 	var mature: float = _f("mature")
 	var aged: float = _f("aged")
-	var jw: float = _f("jaw_wide") + 0.35 * mature - 0.45 * young
-	var fl: float = _f("face_long") - 0.3 * young
+	# 15 anos: rosto mais redondo e mais curto, mandíbula e queixo menores (a diferença para 18+ tem de ler)
+	var jw: float = _f("jaw_wide") + 0.35 * mature - 0.95 * young
+	var fl: float = _f("face_long") - 0.75 * young
 	var fn: float = _f("face_narrow")
 	var cp: float = _f("chin_point")
-	var cf: float = _f("cheeks_full") + 0.6 * young - 0.4 * mature + 0.3 * aged
-	var cb: float = _f("cheekbones") + 0.3 * mature
+	var cf: float = _f("cheeks_full") + 0.9 * young - 0.4 * mature + 0.3 * aged
+	var cb: float = _f("cheekbones") + 0.3 * mature - 0.4 * young
 	var br: float = _f("brow_ridge") + 0.4 * mature - 0.5 * young
 	var nb: float = _f("nose_big") - 0.5 * young + 0.25 * aged
 	var hl: float = _f("head_long")
 	var hw: float = _f("head_wide")
 	var fh: float = _f("forehead_high")
-	var cl: float = _f("chin_long")
+	var cl: float = _f("chin_long") - 0.5 * young
 	var lw: float = 1.0 - 0.045 * fn
 	# crânio
 	cr_c = Vector3(0, 0.030, 0.014 + 0.004 * hl)
@@ -120,7 +121,7 @@ func _setup() -> void:
 	zy_c = Vector3(0.050 * lw, -0.008, -0.044)
 	zy_r = Vector3(0.021 + 0.004 * cb, 0.014 + 0.002 * cb, 0.028)
 	cheek_c = Vector3(0.037 * lw, -0.036 - 0.004 * fl, -0.058)
-	cheek_r = Vector3(0.015 + 0.006 * cf, 0.017 + 0.004 * cf, 0.012 + 0.005 * cf)
+	cheek_r = Vector3(0.018 + 0.006 * cf, 0.020 + 0.004 * cf, 0.0145 + 0.005 * cf)
 	# mandíbula
 	ramus_a = Vector3(0.050 * lw, -0.008, 0.020)
 	gonion = Vector3((0.0370 + 0.008 * jw) * lw, -0.073 - 0.006 * fl - 0.004 * aged, 0.012)
@@ -261,7 +262,7 @@ func sdf(q: Vector3) -> float:
 	# lados da boca afundam em diagonal e a boca vira um "bico")
 	var qo := Vector3(q.x, q.y, q.z - 9.0 * q.x * q.x)
 	d = smin(d, sd_ell(qo - Vector3(0, stomion_y - 0.004, -0.060), Vector3(0.034, 0.024, 0.026)), 0.012)
-	d = smin(d, sd_ell(qa - Vector3(0.027, stomion_y - 0.001, -0.060), Vector3(0.013, 0.017, 0.014)), 0.012)
+	d = smin(d, sd_ell(qa - Vector3(0.029, stomion_y - 0.001, -0.058), Vector3(0.016, 0.019, 0.016)), 0.012)
 	# lábios e sulcos
 	# lábios curvados ao redor da arcada (cantos para trás) + tubérculo
 	var ql := Vector3(q.x, q.y, q.z - 22.0 * q.x * q.x)

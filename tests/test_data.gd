@@ -122,7 +122,7 @@ func _test_static_data() -> void:
 
 
 func _test_names_and_appearance() -> void:
-	check(AppearanceIds.HAIR_STYLES.size() >= 16, "aparência: >= 16 cortes")
+	check(AppearanceIds.HAIR_STYLES.size() == 1, "aparência: 1 corte (decisão do dono)")
 	check(AppearanceIds.FACES.size() >= 12, "aparência: >= 12 rostos")
 	check(AppearanceIds.BEARDS.size() >= 9 and AppearanceIds.ids(AppearanceIds.BEARDS).has("nenhuma"), "aparência: barbas + nenhuma")
 	check(AppearanceIds.BOOTS.size() >= 12, "aparência: >= 12 chuteiras")
@@ -130,7 +130,9 @@ func _test_names_and_appearance() -> void:
 	var styles: Array[String] = AppearanceIds.ids(AppearanceIds.HAIR_STYLES)
 	for sid: String in ["careca", "raspado", "militar", "moicano", "topete", "black_power", "dreads", "trancas_nago", "rabo_cavalo",
 			"coque_samurai", "cacheado_curto", "liso_longo", "franja", "undercut", "descolorido", "ondulado_medio"]:
-		check(sid in styles, "aparência: corte " + sid)
+		var old: Dictionary = AppearanceIds.default_appearance()
+		old["hair_style"] = sid
+		check(AppearanceIds.is_valid(old) and AppearanceIds.hair_style_id(sid) in styles, "aparência: corte antigo aceito " + sid)
 	for tex: String in AppearanceIds.HAIR_STYLE_WEIGHTS:
 		for st: Variant in AppearanceIds.HAIR_STYLE_WEIGHTS[tex]:
 			check(str(st) in styles, "aparência: peso de corte válido " + str(st))

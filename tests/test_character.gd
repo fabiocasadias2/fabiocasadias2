@@ -66,12 +66,18 @@ func _test_triangles(root: Node3D) -> void:
 		check(_in(t, HAIR_LOD0), "cabelo %s (%s) LOD0 entre 3k e 6k tri (%d)" % [id, st, t])
 		check(_tris(CgAssets.hair(id, 1)) < t and _tris(CgAssets.hair(id, 2)) < _tris(CgAssets.hair(id, 1)),
 			"cabelo %s: LODs decrescentes" % id)
-	check(styles.size() >= 14, "pelo menos 14 estilos de cabelo distintos (%d)" % styles.size())
+	check(styles.size() == 1, "um único corte de cabelo (decisão do dono) (%d)" % styles.size())
+	check(CgHair.engine_style("black_power") == CgHair.STYLE and CgHair.engine_style("id_desconhecido") == CgHair.STYLE,
+		"ids antigos/desconhecidos de corte viram o corte único")
+	var boot_kinds: int = 0
+	for k: String in CgBoot.KINDS:
+		boot_kinds += 1 if k.begins_with("boots") else 0
+	check(boot_kinds == 1, "um único modelo de chuteira (decisão do dono) (%d)" % boot_kinds)
 	for k: String in CgBoot.KINDS:
 		var t: int = _tris(CgAssets.piece(k, 0))
 		check(_in(t, BOOTS_LOD0), "par %s LOD0 entre 10k e 20k tri (%d)" % [k, t])
 	# calçado tem as partes pedidas (regiões na malha: solado, travas/sola, cadarço, língua, pesponto, painel)
-	var regs: Dictionary = _regions(CgAssets.piece("boots_redondas", 0))
+	var regs: Dictionary = _regions(CgAssets.piece(CgBoot.BOOT_KIND, 0))
 	for r: int in [50, 51, 52, 53, 54, 55, 56, 57, 58]:
 		check(regs.has(r), "chuteira LOD0 com região %d" % r)
 	# camisa: golas diferentes têm geometria diferente
@@ -146,7 +152,7 @@ func _test_weights() -> void:
 		if lod > 0:
 			meshes["corpo_kit LOD%d" % lod] = CgAssets.body_kit(lod)
 		for p: String in [CgOutfit.shirt_id("v", false), CgOutfit.shirt_id("polo", true), "shorts", "pants", "socks",
-			"boots_laminas", "shoes_sapato"]:
+			CgBoot.BOOT_KIND, "shoes_sapato"]:
 			meshes["%s LOD%d" % [p, lod]] = CgAssets.piece(p, lod)
 	for nm: String in meshes:
 		var m: ArrayMesh = meshes[nm]
@@ -266,7 +272,7 @@ func _test_lods(root: Node3D) -> void:
 	av.free()
 	# as malhas são compartilhadas (cache) e gravadas em .res
 	check(CgAssets.body(1) == CgAssets.body(1), "malhas compartilhadas (cache)")
-	check(ResourceLoader.exists(CgAssets.body_path(0)) and ResourceLoader.exists(CgAssets.hair_path("afro", 0)),
+	check(ResourceLoader.exists(CgAssets.body_path(0)) and ResourceLoader.exists(CgAssets.hair_path(CgHair.STYLE, 0)),
 		"malhas gravadas em res://assets/characters/")
 
 
@@ -275,7 +281,7 @@ func _test_lods(root: Node3D) -> void:
 ## pode mexer na normal do corpo.
 func _test_shape_normals() -> void:
 	for m: ArrayMesh in [CgAssets.body(0), CgAssets.body(1), CgAssets.outfit([CgOutfit.shirt_id("v", false), "shorts",
-			"socks_high", "boots_redondas"], 0)]:
+			"socks_high", CgBoot.BOOT_KIND], 0)]:
 		check(m.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED, "%s: blend shapes NORMALIZED" % m.resource_name)
 	var m: ArrayMesh = CgAssets.body(0)
 	var a: Array = m.surface_get_arrays(0)

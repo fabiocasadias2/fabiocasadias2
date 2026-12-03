@@ -305,7 +305,7 @@ static func _tan(n: Vector3, dir: Vector3) -> Vector3:
 # ------------------------------------------------------------------------------------------ estilos
 
 func _density(n0: int) -> int:
-	return [n0, int(n0 * 0.38), int(n0 * 0.12)][lod]
+	return [n0, int(n0 * 0.33), int(n0 * 0.12)][lod]
 
 
 func _segs(s0: int) -> int:

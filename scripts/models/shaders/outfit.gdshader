@@ -87,6 +87,17 @@ void fragment() {
 		if (region > 11.5 && region < 12.5) {
 			col = (pt == 8) ? shirt2 : shirt3;   // gola/punho
 		}
+		// três frisos finos sobre os ombros (da gola até a cava), paralelos à linha do ombro (pose de repouso)
+		if (!arm && region < 10.5 && pt < 6) {
+			float ax = abs(p.x);
+			float yc = ax < 0.13 ? mix(1.522, 1.480, smoothstep(0.058, 0.13, ax)) : mix(1.480, 1.440, smoothstep(0.13, 0.185, ax));
+			float dd = yc - p.y;
+			float st = 0.0;
+			for (int k = 0; k < 3; k++) {
+				st = max(st, 1.0 - smoothstep(0.0012, 0.0024, abs(dd - (0.012 + float(k) * 0.008))));
+			}
+			col = mix(col, shirt3, st * smoothstep(0.085, 0.10, ax) * (1.0 - smoothstep(0.18, 0.195, ax)));
+		}
 		if (pt == 6) {
 			// terno: paletó escuro; camisa/gravata no decote em V (gola) e punhos
 			col = shirt1;

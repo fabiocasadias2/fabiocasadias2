@@ -31,6 +31,10 @@ const LOD_COUNT := 3
 static var _cache: Dictionary = {}
 
 
+## Margem (m) para a pele contar como coberta pelo uniforme mínimo (variante body_kit, LOD1/LOD2).
+const KIT_COVER_MARGIN := 0.03
+
+
 static func body_path(lod: int) -> String:
 	return DIR + "body_lod%d.res" % lod
 
@@ -46,6 +50,25 @@ static func body(lod: int) -> ArrayMesh:
 	if m == null:
 		push_warning("CgAssets: %s ausente — gerando em memória (rode tools/build_characters.gd)" % body_path(lod))
 		m = bake_body(lod, false)["mesh"]
+	_cache[key] = m
+	return m
+
+
+## Corpo sem a pele que o uniforme de jogo sempre cobre (só LOD1/LOD2; no LOD0 devolve o corpo inteiro).
+static func body_kit(lod: int) -> ArrayMesh:
+	lod = clampi(lod, 0, LOD_COUNT - 1)
+	if lod == 0:
+		return body(0)
+	var key: String = "body_kit%d" % lod
+	if _cache.has(key):
+		return _cache[key]
+	var path: String = DIR + "body_kit_lod%d.res" % lod
+	var m: ArrayMesh = null
+	if ResourceLoader.exists(path):
+		m = load(path) as ArrayMesh
+	if m == null:
+		push_warning("CgAssets: %s ausente — gerando em memória (rode tools/build_characters.gd)" % path)
+		m = bake_body(lod, false)["kit_mesh"]
 	_cache[key] = m
 	return m
 
@@ -109,7 +132,89 @@ static func bake_body(lod: int, verbose: bool = true) -> Dictionary:
 	if verbose:
 		print("body lod%d: %d vértices, %d tri, %d shapes, %d ms" % [lod, pos0.size(), idx.size() / 3,
 			mesh.get_blend_shape_count(), Time.get_ticks_msec() - t0])
-	return {"mesh": mesh, "runs": runs}
+	var out: Dictionary = {"mesh": mesh, "runs": runs}
+	if lod >= 1:
+		out["kit_mesh"] = _strip_covered(mesh, _kit_covered(res), lod)
+		if verbose:
+			print("body_kit lod%d: %d tri" % [lod, MeshUtil.triangle_count(out["kit_mesh"])])
+	return out
+
+
+## Pele sempre coberta pelo uniforme de jogo MÍNIMO (camisa de manga curta com a gola mais aberta, calção,
+## meião baixo): no LOD1/LOD2 da partida esses triângulos nunca aparecem e são removidos (variante body_kit).
+static func _kit_covered(res: Dictionary) -> PackedByteArray:
+	var ctx: Dictionary = CgOutfit.body_ctx(res)
+	var n: int = (ctx["pos"] as PackedVector3Array).size()
+	var out := PackedByteArray()
+	out.resize(n)
+	for v: int in n:
+		var fs: float = 1e9
+		for c: String in CgOutfit.COLLARS:
+			fs = minf(fs, CgOutfit._field(CgOutfit.shirt_id(c, false), ctx, v))
+		var f: float = maxf(fs, maxf(CgOutfit._field("shorts", ctx, v), CgOutfit._field("socks", ctx, v)))
+		# pé dentro da chuteira (o uniforme completo sempre tem calçado)
+		var poly: CgPoly = ctx["poly"]
+		if poly.get_attr(v, CgPoly.A_REGION) < 0.5 and poly.get_attr(v, CgPoly.A_LEG) > 1.05:
+			f = 1.0
+		out[v] = 1 if f > KIT_COVER_MARGIN else 0
+	return out
+
+
+## Cópia da malha sem os triângulos totalmente cobertos (e sem os vértices que sobram), com os mesmos blend shapes.
+static func _strip_covered(mesh: ArrayMesh, covered: PackedByteArray, lod: int) -> ArrayMesh:
+	var arr: Array = mesh.surface_get_arrays(0)
+	var shapes: Array = mesh.surface_get_blend_shape_arrays(0)
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var n: int = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var remap := PackedInt32Array()
+	remap.resize(n)
+	remap.fill(-1)
+	var keep := PackedInt32Array()
+	var nidx := PackedInt32Array()
+	for t: int in range(0, idx.size(), 3):
+		if covered[idx[t]] == 1 and covered[idx[t + 1]] == 1 and covered[idx[t + 2]] == 1:
+			continue
+		for k: int in 3:
+			var v: int = idx[t + k]
+			if remap[v] < 0:
+				remap[v] = keep.size()
+				keep.append(v)
+			nidx.append(remap[v])
+	var narr: Array = []
+	narr.resize(Mesh.ARRAY_MAX)
+	for a: int in Mesh.ARRAY_MAX:
+		if a != Mesh.ARRAY_INDEX:
+			narr[a] = _gather(arr[a], keep, n)
+	narr[Mesh.ARRAY_INDEX] = nidx
+	var nshapes: Array = []
+	for sa: Array in shapes:
+		var ns: Array = []
+		ns.resize(Mesh.ARRAY_MAX)
+		for a: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT]:
+			ns[a] = _gather(sa[a], keep, n)
+		nshapes.append(ns)
+	var m := ArrayMesh.new()
+	m.blend_shape_mode = mesh.blend_shape_mode
+	for i: int in mesh.get_blend_shape_count():
+		m.add_blend_shape(mesh.get_blend_shape_name(i))
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, narr, nshapes, {}, CgBuild.SURFACE_FLAGS)
+	m.resource_name = "player_body_kit_lod%d" % lod
+	for k: StringName in mesh.get_meta_list():
+		m.set_meta(k, mesh.get_meta(k))
+	return m
+
+
+## Seleciona os vértices `keep` de um array de atributo (n vértices; k componentes por vértice, ex. ossos = 4).
+static func _gather(src: Variant, keep: PackedInt32Array, n: int) -> Variant:
+	if src == null or (src as Variant).size() == 0:
+		return src
+	var per: int = (src as Variant).size() / n
+	var out: Variant = (src as Variant).duplicate()
+	out.resize(keep.size() * per)
+	for i: int in keep.size():
+		for k: int in per:
+			out[i * per + k] = src[keep[i] * per + k]
+	return out
 
 
 static func _shape_arrays(pp: PackedVector3Array, pos0: PackedVector3Array, idx: PackedInt32Array) -> Array:
@@ -357,6 +462,8 @@ static func bake_all(only: String = "") -> void:
 			var res: Dictionary = bake_body(lod, true)
 			if only != "outfit":
 				_save(res["mesh"], body_path(lod))
+				if res.has("kit_mesh"):
+					_save(res["kit_mesh"], DIR + "body_kit_lod%d.res" % lod)
 			for pc: String in CgOutfit.all_pieces():
 				var m: ArrayMesh = CgOutfit.piece_mesh(pc, res["runs"], lod)
 				_save(m, piece_path(pc, lod))

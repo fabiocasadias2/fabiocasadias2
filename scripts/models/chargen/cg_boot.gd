@@ -124,8 +124,8 @@ func _ring_point(c: Vector3, fv: Vector3, ov: Vector3, r: Vector4, g: float, s: 
 
 
 func _build_upper() -> void:
-	var nseg: int = [34, 12, 6][lod]
-	_nr = [48, 18, 8][lod]
+	var nseg: int = [34, 10, 5][lod]
+	_nr = [48, 14, 6][lod]
 	var smax: float = float(SECTIONS.size() - 1)
 	var fv := Vector3(0, 0, 1)
 	var prev_ax := Vector3(0, -1, 0)
@@ -320,8 +320,8 @@ func _tongue_and_laces() -> void:
 	elif lod == 1:
 		_raised_patch(s_b, s_a, func(_s: float) -> float: return -0.42 + lat, func(_s: float) -> float: return 0.42 + lat,
 			4, 2, 0.0025, 55.0)
-	if lod >= 2:
-		return
+	if lod >= 1:
+		return   # LOD1/2: cadarços só pintados (a 10+ m não se distinguem)
 	# cadarços em X
 	var rungs: int = 6 if lod == 0 else 4
 	var sides: int = 6 if lod == 0 else 4
@@ -462,7 +462,7 @@ func _details() -> void:
 
 func _sole() -> void:
 	var shoe: String = opts["shoe"]
-	var nb: int = [64, 24, 12][lod]
+	var nb: int = [64, 20, 10][lod]
 	var c2 := Vector2(0.0, 0.085)
 	var R := PackedFloat32Array()
 	R.resize(nb)
@@ -544,11 +544,13 @@ func _sole() -> void:
 
 func _studs(c2: Vector2, R: PackedFloat32Array, nb: int, thick: float) -> void:
 	var st: String = opts["studs"]
-	var segs: int = [12, 6, 4][lod]
+	if lod >= 2:
+		return   # LOD2 (30+ m): travas invisíveis
+	var segs: int = [12, 4, 4][lod]
 	var front: Array = [Vector2(-0.031, 0.128), Vector2(0.035, 0.122), Vector2(-0.030, 0.185), Vector2(0.031, 0.188),
 		Vector2(0.002, 0.216), Vector2(0.004, 0.156)]
 	var heel: Array = [Vector2(-0.024, -0.012), Vector2(0.026, -0.012), Vector2(-0.020, -0.042), Vector2(0.022, -0.042)]
-	if lod == 2:
+	if lod >= 1:
 		front = [front[0], front[1], front[3], front[4]]
 		heel = [heel[0], heel[1]]
 	var all: Array = []
@@ -567,7 +569,7 @@ func _studs(c2: Vector2, R: PackedFloat32Array, nb: int, thick: float) -> void:
 			for p: Vector2 in heel:
 				all.append(["round", p, 0.0])
 		_:
-			if lod == 2:
+			if lod >= 1:
 				return
 			var step: float = 0.024 if lod == 0 else 0.034
 			for zi: int in 14:

@@ -9,7 +9,7 @@ const FIT_ITERS := 2
 
 ## Uma execução do gerador. `lock` trava escolhas topológicas (fenda dos olhos, boca) entre a base e os shapes.
 static func run(p: Dictionary, lod: int, lock: Dictionary = {}) -> Dictionary:
-	var dens: Dictionary = CgBody.DENS_LOW if lod >= 2 else CgBody.DENS_HIGH
+	var dens: Dictionary = [CgBody.DENS_HIGH, CgBody.DENS_MID, CgBody.DENS_LOW][clampi(lod, 0, 2)]
 	var body := CgBody.new(p, dens)
 	body.set_meta("lock", lock)
 	var cage: CgPoly = body.build_cage()

@@ -84,7 +84,7 @@ float beard_mask(vec2 f, int bd, float lips) {
 	float ax = abs(f.x);
 	float y = f.y;
 	float cheek = -0.050 - 0.014 * smoothstep(0.015, 0.05, ax);
-	float full = smoothstep(cheek + 0.004, cheek - 0.004, y) * step(-0.175, y);
+	float full = smoothstep(cheek + 0.004, cheek - 0.004, y) * smoothstep(-0.165, -0.135, y);
 	float must = (1.0 - smoothstep(0.022, 0.028, ax)) * smoothstep(-0.0735, -0.0705, y) * (1.0 - smoothstep(-0.064, -0.060, y));
 	float chin = (1.0 - smoothstep(0.016, 0.022, ax)) * smoothstep(-0.088, -0.092, y) * step(-0.15, y);
 	float side = smoothstep(0.055, 0.060, ax) * smoothstep(-0.065, -0.050, y) * (1.0 - smoothstep(-0.005, 0.002, y));
@@ -160,8 +160,8 @@ void fragment() {
 		float er = length(e);
 		col *= 1.0 - 0.10 * exp(-pow(er - 1.3, 2.0) * 1.5) * step(0.0, e.y);
 		// lábios
-		vec3 lipc = skin_alb * vec3(0.84, 0.56, 0.54) + vec3(0.045, 0.0, 0.0);
-		col = mix(col, lipc, lips * 0.8);
+		vec3 lipc = skin_alb * vec3(0.90, 0.66, 0.62) + vec3(0.03, 0.0, 0.0);
+		col = mix(col, lipc, lips * 0.65);
 		rough = mix(0.5, 0.36, lips);
 		// margem da pálpebra: cílios e borda úmida (região interpolada 1 → 3)
 		if (region > 1.05 && region < 3.5) {
@@ -185,7 +185,7 @@ void fragment() {
 		h += bm * 0.0002;
 		// barba (pintura sobre o volume) e sombra de barba
 		int bd = int(face_params.x + 0.5);
-		float shadow = extra_params.y * beard_mask(f, 5, lips) * smoothstep(-0.150, -0.125, f.y) * (0.75 + 0.25 * vnoise(f * 700.0)) * 0.30;
+		float shadow = extra_params.y * beard_mask(f, 5, lips) * smoothstep(-0.128, -0.110, f.y) * (0.85 + 0.15 * vnoise(f * 300.0)) * 0.26;
 		float dm = 0.0;
 		if (bd > 0) {
 			dm = beard_mask(f, bd, lips);

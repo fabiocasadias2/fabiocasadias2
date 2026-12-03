@@ -341,9 +341,10 @@ func build_style(st: String) -> void:
 			shell(func(t: float, _th: float) -> float: return lerpf(0.0002, 0.0011, smoothstep(0.0, 0.2, t)),
 				[72, 30, 12][lod], [22, 8, 3][lod], 1.0)
 		"curto":
-			_cap(0.0018)
-			_tufts(_density(190), 0.018, 0.030, 4, 0.0085, 0.0022, 3, func(th: float, ph: float) -> bool: return true,
-				comb_back, 0.22, 0.0, 0.0014, 0.0030, {"side_short": 0.5, "taper": 0.55})
+			# corte militar: base densa (casca) + mechas curtas deitadas, sem espetar
+			_cap(0.0032)
+			_tufts(_density(250), 0.011, 0.020, 3, 0.0095, 0.0016, 3, func(th: float, ph: float) -> bool: return true,
+				comb_back, 0.05, 0.0, 0.0026, 0.0010, {"side_short": 0.6, "taper": 0.3})
 		"undercut":
 			var topmask := func(th: float, ph: float) -> bool: return ph > deg_to_rad(28.0) + 0.25 * absf(sin(th)) * 0.0 and absf(th) < 2.2 or ph > deg_to_rad(58.0)
 			_cap(0.0014, 36, 10, func(th: float) -> float: return deg_to_rad(26.0) if absf(th) < 2.3 else deg_to_rad(50.0))

@@ -31,6 +31,7 @@ const ADULT_JOINTS: Array[Vector3] = [
 ]
 
 const DENS_HIGH: Dictionary = {"tm": 24, "fingers": true}
+const DENS_MID: Dictionary = {"tm": 24, "fingers": false}   # LOD1: mesma gaiola, mão sem dedos separados
 const DENS_LOW: Dictionary = {"tm": 12, "fingers": false}
 
 
@@ -54,7 +55,7 @@ static func scales(p: Dictionary) -> Dictionary:
 		"hips": 1.0 - 0.05 * y + 0.01 * b - 0.03 * s,
 		"mus": maxf(0.0, 1.0 - 0.55 * y + 0.7 * b - 0.35 * s),
 		"neck": 1.0 - 0.13 * y + 0.13 * b - 0.06 * s,
-		"head": lerpf(1.0, 0.972, y),
+		"head": lerpf(1.0, 0.99, y),   # a cabeça quase não cresce dos 15 aos 18: proporção cabeça/corpo maior
 		"hand": 1.0 - 0.07 * y,
 		"foot": 1.0 - 0.05 * y,
 	}

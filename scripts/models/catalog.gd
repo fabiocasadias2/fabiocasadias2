@@ -28,7 +28,7 @@ const SKIN_TONE_NAMES: Array[String] = [
 	"Escura", "Muito escura", "Retinta",
 ]
 
-## Pesos de blend shape por formato de rosto (nomes das shapes em assets/models/player/body_lod*.res).
+## Pesos de blend shape por formato de rosto (nomes das blend shapes do corpo gerado por CgAssets).
 const FACE_SHAPES: Dictionary = {
 	"oval": {},
 	"redondo": {"cheeks_full": 1.0, "face_narrow": -0.4, "chin_point": -0.4, "face_long": -0.3},

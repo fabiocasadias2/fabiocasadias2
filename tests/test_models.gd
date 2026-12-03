@@ -6,8 +6,9 @@ extends RefCounted
 var failures: Array[String] = []
 var passed: int = 0
 
-const BODY_BUDGET: Array[int] = [16500, 5200, 1600]    # triângulos do corpo por LOD (3B, docs/ORCAMENTO.md)
-const AVATAR_BUDGET: Array[int] = [23000, 7300, 2300]  # corpo + cabelo (hair cards) + extras
+# Orçamentos por LOD (Agente 3D; detalhes por peça em tests/test_character.gd e docs/ORCAMENTO.md)
+const BODY_BUDGET: Array[int] = [25000, 4400, 1600]    # triângulos do corpo
+const AVATAR_BUDGET: Array[int] = [64000, 8500, 2600]  # corpo + roupa + calçado + cabelo + extras
 const STADIUM_BUDGET := 150000                          # sem a torcida
 
 
@@ -49,7 +50,7 @@ func _test_catalog() -> void:
 		for e: Dictionary in lst:
 			check(not str(e.get("name", "")).is_empty(), "catálogo: %s/%s sem nome" % [cat, e.get("id")])
 	for id: String in AppearanceIds.ids(AppearanceIds.HAIR_STYLES):
-		check(id in HairBuilder.STYLES, "cabelo implementado: " + id)
+		check(CgHair.STYLE_MAP.has(id), "cabelo implementado: " + id)
 	for id: String in AppearanceIds.ids(AppearanceIds.FACES):
 		check(AvatarCatalog.FACE_SHAPES.has(id), "rosto implementado: " + id)
 	for id: String in AppearanceIds.ids(AppearanceIds.NOSES):
@@ -73,7 +74,7 @@ func _test_catalog() -> void:
 		for id: Variant in d:
 			for k: Variant in d[id]:
 				check(str(k) in shapes, "blend shape existe: %s" % k)
-	for k: String in ["age_adult", "bulk", "slim"]:
+	for k: String in ["young", "bulk", "slim"]:
 		check(k in shapes, "blend shape existe: " + k)
 
 
@@ -150,32 +151,29 @@ func _test_catalog_combinations(root: Node3D) -> void:
 			max_tris[lod] = maxi(max_tris[lod], t)
 			check(body_t <= BODY_BUDGET[lod], "orçamento corpo LOD%d: %d" % [lod, body_t])
 			check(t <= AVATAR_BUDGET[lod], "orçamento avatar LOD%d (%s): %d" % [lod, app["hair_style"], t])
-			if HairBuilder.has_mesh(str(app["hair_style"])):
+			if CgHair.engine_style(str(app["hair_style"])) != "":
 				check(av.hair.mesh != null and MeshUtil.triangle_count(av.hair.mesh) > 0, "cabelo gerado: %s" % app["hair_style"])
 			av.free()
 	print("    triângulos máx. por avatar (LOD0/1/2): %s" % [max_tris])
 	print("    memória compartilhada das malhas do corpo: %.1f KB; por instância ~%.1f KB" % [
 		PlayerAvatar.shared_memory_bytes() / 1024.0, PlayerAvatar.body_mesh(0).surface_get_array_len(0) * 48 / 1024.0 + 6.0])
 	check(PlayerAvatar.shared_memory_bytes() < 16 * 1024 * 1024, "memória das malhas do corpo < 16 MB")
-	# texturas compartilhadas do corpo (bake 2048²) e tangentes exportadas (normal map)
-	var mat: ShaderMaterial = PlayerAvatar.body_material()
-	for tp: String in ["nrm_tex", "mask_tex", "detail_skin", "detail_cloth"]:
-		var tx: Texture2D = mat.get_shader_parameter(tp)
-		check(tx != null, "textura do corpo: " + tp)
-	check((mat.get_shader_parameter("nrm_tex") as Texture2D).get_width() == 2048, "normal map 2048²")
+	# sem texturas: tudo é geometria + shader procedural
 	var fmt: int = PlayerAvatar.body_mesh(0).surface_get_format(0)
-	check((fmt & Mesh.ARRAY_FORMAT_TANGENT) != 0, "corpo exporta tangentes (bake)")
-	for sn: String in ["age_adult", "mature", "aged", "bulk", "slim", "jaw_wide", "nose_big", "ears_big"]:
+	check((fmt & Mesh.ARRAY_FORMAT_CUSTOM0) != 0, "corpo exporta regiões (CUSTOM0)")
+	for sn: String in ["young", "mature", "aged", "bulk", "slim", "jaw_wide", "nose_big", "ears_big", "beard_full"]:
 		check(_has_shape(PlayerAvatar.body_mesh(0), sn), "blend shape: " + sn)
-	check(PlayerAvatar.hair_material().get_shader_parameter("cards_tex") != null, "textura de mechas dos cabelos")
 	# cabelos todos diferentes entre si
 	var sigs: Dictionary = {}
-	for st: String in HairBuilder.STYLES:
-		if HairBuilder.has_mesh(st):
-			var m: ArrayMesh = HairBuilder.build(st, 0, 0.0)
-			var aabb: AABB = m.get_aabb()
-			sigs["%d|%s" % [MeshUtil.triangle_count(m), aabb.size.snappedf(0.01)]] = st
-	check(sigs.size() == 14, "14 cortes com malha distintos entre si (%d)" % sigs.size())
+	var nstyles: int = 0
+	for id: String in CgHair.STYLE_MAP:
+		var m: ArrayMesh = CgAssets.hair(id, 0)
+		if m == null:
+			continue
+		nstyles += 1
+		var aabb: AABB = m.get_aabb()
+		sigs["%d|%s" % [MeshUtil.triangle_count(m), aabb.size.snappedf(0.005)]] = id
+	check(nstyles == 15 and sigs.size() == 15, "15 cortes com malha distintos entre si (%d/%d)" % [sigs.size(), nstyles])
 
 
 func _has_shape(m: ArrayMesh, sn: String) -> bool:
@@ -193,15 +191,15 @@ func _test_age_and_lod(root: Node3D) -> void:
 	app["age"] = 15.0
 	av.build(app, {}, 0)
 	var h15: float = av.get_height()
-	var w15: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"age_adult"))
+	var w15: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"young"))
 	av.set_age(18.0)
 	var h18: float = av.get_height()
-	var w18: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"age_adult"))
+	var w18: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"young"))
 	check(absf(h15 - 1.68) < 0.03, "idade: 15 anos ~1,68 m (%.2f)" % h15)
 	check(absf(h18 - 1.80) < 0.03, "idade: 18 anos ~1,80 m (%.2f)" % h18)
-	check(w15 == 0.0 and w18 == 1.0, "idade: blend shape 15->18")
+	check(w15 == 1.0 and w18 == 0.0, "idade: blend shape young 15->18")
 	av.set_age(16.5)
-	var w165: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"age_adult"))
+	var w165: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"young"))
 	check(absf(w165 - 0.5) < 0.01, "idade: interpolação 16,5")
 	av.set_age(26.0)
 	var bulk: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"bulk"))

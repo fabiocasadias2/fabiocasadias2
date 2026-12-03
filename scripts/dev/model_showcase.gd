@@ -96,7 +96,6 @@ func _grid_avatar(app: Dictionary, kit: Dictionary, i: int, cols: int, age: floa
 	var c: int = i % cols
 	var r: int = i / cols
 	var a := _avatar(app, kit, Vector3((float(cols - 1) * 0.5 - c) * 0.62, -r * 0.52, -r * 0.9), age, yaw)
-	a.get_node("Rig/Skeleton/Body").set_instance_shader_parameter("kit_params", Vector4(0, 0.3, 0.24, 0.48))
 	return a
 
 

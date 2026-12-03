@@ -235,8 +235,10 @@ func _outfit_spec() -> Array[String]:
 
 
 func _assign_meshes() -> void:
-	body.mesh = CgAssets.body(lod)
 	_outfit_parts = _outfit_spec()
+	# LOD1/LOD2 com uniforme de jogo completo: corpo sem a pele que fica sempre coberta (menos vértices/triângulos)
+	var full_kit: bool = str(kit.get("outfit", "football")) in ["football", "referee"] and _outfit_parts.size() >= 4
+	body.mesh = CgAssets.body_kit(lod) if full_kit and lod >= 1 else CgAssets.body(lod)
 	outfit.mesh = CgAssets.outfit(_outfit_parts, lod)
 	var style: String = str(appearance.get("hair_style", "militar"))
 	hair.mesh = CgAssets.hair(style, lod)
@@ -533,8 +535,7 @@ func set_kit(kit_in: Dictionary) -> void:
 	if name_label:
 		name_label.text = str(kit.get("name", "")).to_upper()
 	if outfit and _outfit_spec() != old_spec:
-		_outfit_parts = _outfit_spec()
-		outfit.mesh = CgAssets.outfit(_outfit_parts, lod)
+		_assign_meshes()
 		_apply_shapes()
 	_apply_colors()
 

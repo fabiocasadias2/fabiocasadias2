@@ -115,8 +115,8 @@ func _setup() -> void:
 	fr_r = Vector3(0.064 * lw, 0.072 + 0.006 * fh, 0.055 - 0.004 * fh)
 	temple = 0.006
 	# face média
-	mx_c = Vector3(0, -0.038 - 0.004 * fl, -0.040)
-	mx_r = Vector3(0.050 * lw, 0.056 + 0.006 * fl, 0.050)
+	mx_c = Vector3(0, -0.040 - 0.004 * fl, -0.036)
+	mx_r = Vector3(0.054 * lw, 0.056 + 0.006 * fl, 0.049)
 	zy_c = Vector3(0.050 * lw, -0.008, -0.044)
 	zy_r = Vector3(0.021 + 0.004 * cb, 0.014 + 0.002 * cb, 0.028)
 	cheek_c = Vector3(0.036 * lw, -0.040 - 0.004 * fl, -0.061)
@@ -124,10 +124,10 @@ func _setup() -> void:
 	# mandíbula
 	ramus_a = Vector3(0.053 * lw, -0.008, 0.022)
 	gonion = Vector3((0.0425 + 0.008 * jw) * lw, -0.074 - 0.006 * fl - 0.004 * aged, 0.010)
-	ment_t = Vector3(0.020 - 0.004 * cp, -0.101 - 0.008 * fl - 0.006 * cl, -0.070 - 0.002 * cp)
+	ment_t = Vector3(0.021 - 0.004 * cp, -0.104 - 0.008 * fl - 0.006 * cl, -0.071 - 0.002 * cp)
 	jaw_r = 0.0135 + 0.002 * jw
-	chin_c = Vector3(0, -0.097 - 0.008 * fl - 0.007 * cl, -0.079 - 0.004 * cp)
-	chin_r = Vector3(0.0175 - 0.005 * cp + 0.004 * jw, 0.0135 + 0.002 * cl, 0.014 + 0.002 * cp)
+	chin_c = Vector3(0, -0.099 - 0.008 * fl - 0.007 * cl, -0.080 - 0.004 * cp)
+	chin_r = Vector3(0.0185 - 0.005 * cp + 0.004 * jw, 0.0145 + 0.002 * cl, 0.0150 + 0.002 * cp)
 	jowl = 0.004 * aged
 	# sobrancelhas / órbitas / olhos
 	var eb: float = _f("eyes_big") + 0.35 * young
@@ -154,23 +154,23 @@ func _setup() -> void:
 	var nf: float = _f("nose_flat")
 	var nsz: float = 1.0 + 0.12 * nb
 	nasion = Vector3(0, 0.012, -0.0815 + 0.004 * nf)
-	tip = Vector3(0, -0.032 - 0.004 * fl + 0.004 * nu - 0.003 * nh, -0.1005 * lerpf(1.0, nsz, 0.8) + 0.006 * nf + 0.003 * nu)
-	tip_r = Vector3(0.0108 + 0.0025 * nw, 0.0098, 0.0098) * nsz
+	tip = Vector3(0, -0.033 - 0.004 * fl + 0.004 * nu - 0.003 * nh, -0.1045 * lerpf(1.0, nsz, 0.8) + 0.006 * nf + 0.003 * nu)
+	tip_r = Vector3(0.0112 + 0.0025 * nw, 0.0102, 0.0100) * nsz
 	ala_c = Vector3(0.0130 + 0.004 * nw, -0.039 - 0.004 * fl, -0.0895 * lerpf(1.0, nsz, 0.5) + 0.003 * nf)
-	ala_r = Vector3(0.0085 + 0.0018 * nw, 0.0075, 0.0088) * lerpf(1.0, nsz, 0.6)
-	nos_c = Vector3(0.0068 + 0.0015 * nw, -0.0425 - 0.004 * fl + 0.002 * nu, -0.1035 * lerpf(1.0, nsz, 0.7) + 0.004 * nf)
+	ala_r = Vector3(0.0092 + 0.0018 * nw, 0.0080, 0.0095) * lerpf(1.0, nsz, 0.6)
+	nos_c = Vector3(0.0070 + 0.0015 * nw, -0.0435 - 0.004 * fl + 0.002 * nu, -0.1065 * lerpf(1.0, nsz, 0.7) + 0.004 * nf)
 	nos_r = Vector3(0.0034 + 0.001 * nw, 0.0022, 0.0045)
 	set_meta("nose_hook", nh)
 	# boca
 	var lf: float = _f("lips_full") - 0.4 * aged
 	var mw: float = _f("mouth_wide")
 	stomion_y = -0.0665 - 0.006 * fl
-	mouth_w = 0.0245 + 0.0025 * mw
-	ul_c = Vector3(0, stomion_y + 0.0052, -0.0852 - 0.001 * lf)
-	ul_r = Vector3(mouth_w * 0.94, 0.0047 + 0.0010 * lf, 0.0078 + 0.0010 * lf)
-	ll_c = Vector3(0, stomion_y - 0.0060, -0.0832 - 0.001 * lf)
-	ll_r = Vector3(mouth_w * 0.78, 0.0055 + 0.0012 * lf, 0.0080 + 0.0010 * lf)
-	naso = 0.0022 + 0.0028 * aged + 0.0008 * mature
+	mouth_w = 0.0255 + 0.0025 * mw
+	ul_c = Vector3(0, stomion_y + 0.0050, -0.0838 - 0.001 * lf)
+	ul_r = Vector3(mouth_w * 0.96, 0.0042 + 0.0010 * lf, 0.0072 + 0.0010 * lf)
+	ll_c = Vector3(0, stomion_y - 0.0058, -0.0818 - 0.001 * lf)
+	ll_r = Vector3(mouth_w * 0.78, 0.0052 + 0.0012 * lf, 0.0076 + 0.0010 * lf)
+	naso = 0.0014 + 0.0030 * aged + 0.0008 * mature
 	# orelhas
 	ear_c = Vector3(0.0715 * (1.0 + 0.04 * hw), -0.008, 0.012)
 	ear_s = 1.0 + 0.12 * _f("ears_big") + 0.06 * aged + 0.04 * young
@@ -263,7 +263,7 @@ func sdf(q: Vector3) -> float:
 	dk = smin(dk, sd_cap(qa, Vector3(0.030, nk_a.y, 0.052), Vector3(0.022, -0.030, 0.050), 0.018, 0.016), 0.025)
 	if adam > 0.0:
 		dk = smin(dk, sd_ell(q - Vector3(0, nk_a.y + 0.055, -0.052), Vector3(0.008, 0.012, 0.006)) + 0.002 - adam, 0.01)
-	d = smin(d, dk, 0.03)
+	d = smin(d, dk, 0.042)
 	# base das orelhas (raiz)
 	d = smin(d, sd_ell(qa - (ear_c + Vector3(-0.004, 0.0, -0.006)), Vector3(0.006, 0.016, 0.010)), 0.008)
 	return d
@@ -334,7 +334,7 @@ static func hairline(th_deg: float) -> Vector2:
 # ------------------------------------------------------------------------------------------ grade
 
 ## Parâmetros de densidade por LOD: colunas = 2 × anel do pescoço.
-const ROWS_SCALE: Array[float] = [1.0, 0.5, 0.24]
+const ROWS_SCALE: Array[float] = [1.0, 0.45, 0.2]
 const NECK_ROWS: Array[int] = [5, 3, 2]
 
 
@@ -389,18 +389,21 @@ func build(P: CgPoly, ring: Array, lod: int, neck_bone: int, head_bone: int, che
 	_P = P
 	_bones = [neck_bone, head_bone, chest_bone]
 	var nring: int = ring.size()
-	var ncols: int = nring * 2
+	# colunas = 2 × anel do pescoço (LOD0/LOD2) ou 1 × (LOD1: gaiola densa sem subdivisão — economiza ~40%)
+	var mult: int = 1 if lod == 1 else 2
+	var ncols: int = nring * mult
 	var pitches: PackedFloat32Array = row_pitches(ROWS_SCALE[lod])
 	var nrows: int = pitches.size()
 	var th_neck := PackedFloat32Array()
 	th_neck.resize(ncols)
 	for k: int in nring:
 		var a: Vector2 = angles_of(to_local(P.get_pos(ring[k])) - Vector3(0, 0, nk_a.z))
-		th_neck[2 * k] = a.x
-	for k: int in nring:
-		var a0: float = th_neck[2 * k]
-		var a1: float = th_neck[(2 * k + 2) % ncols]
-		th_neck[2 * k + 1] = a0 + wrapf(a1 - a0, -PI, PI) * 0.5
+		th_neck[mult * k] = a.x
+	if mult == 2:
+		for k: int in nring:
+			var a0: float = th_neck[2 * k]
+			var a1: float = th_neck[(2 * k + 2) % ncols]
+			th_neck[2 * k + 1] = a0 + wrapf(a1 - a0, -PI, PI) * 0.5
 	var th_head := PackedFloat32Array()
 	for c: int in ncols:
 		th_head.append(col_theta(c, ncols))
@@ -440,7 +443,9 @@ func build(P: CgPoly, ring: Array, lod: int, neck_bone: int, head_bone: int, che
 		for c: int in ncols:
 			var th: float = lerp_angle(th_neck[c], th_head[c], t * t)
 			var base_q: Vector3
-			if c % 2 == 0:
+			if mult == 1:
+				base_q = to_local(P.get_pos(ring[c]))
+			elif c % 2 == 0:
 				base_q = to_local(P.get_pos(ring[c / 2]))
 			else:
 				base_q = (to_local(P.get_pos(ring[c / 2])) + to_local(P.get_pos(ring[(c / 2 + 1) % nring]))) * 0.5
@@ -471,6 +476,9 @@ func build(P: CgPoly, ring: Array, lod: int, neck_bone: int, head_bone: int, che
 	for k: int in nring:
 		var b0: int = ring[k]
 		var b1: int = ring[(k + 1) % nring]
+		if mult == 1:
+			P.add_face_out([b0, b1, r1[(k + 1) % ncols], r1[k]], _hint_axis(P, [b0, b1, r1[(k + 1) % ncols], r1[k]]), tag)
+			continue
 		var h0: int = r1[2 * k]
 		var h1: int = r1[2 * k + 1]
 		var h2: int = r1[(2 * k + 2) % ncols]
@@ -862,8 +870,8 @@ func _mouth_patch(P: CgPoly, perim: Array, b: Dictionary, lod: int) -> void:
 
 
 func _eyeball(P: CgPoly, side: int, lod: int, head_bone: int) -> void:
-	var seg: int = 16 if lod == 0 else 10
-	var rings: int = 12 if lod == 0 else 7
+	var seg: int = 16 if lod == 0 else 8
+	var rings: int = 12 if lod == 0 else 5
 	var ec := Vector3(eye_c.x * side, eye_c.y, eye_c.z)
 	# eixo do olhar: frente com leve divergência
 	var fwd: Vector3 = Vector3(0.04 * side, 0.0, -1.0).normalized()
@@ -921,7 +929,7 @@ func _ears(P: CgPoly, lod: int, head_bone: int) -> void:
 	if lod >= 2:
 		return
 	var nr: int = 9 if lod == 0 else 4
-	var na: int = 20 if lod == 0 else 10
+	var na: int = 20 if lod == 0 else 8
 	for side: int in [1, -1]:
 		var c := Vector3(ear_c.x * side, ear_c.y, ear_c.z)
 		var tilt: float = deg_to_rad(16.0)

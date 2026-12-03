@@ -1202,3 +1202,65 @@ tem os 5 placeholders e o PONTO DE TROCA para os `.glb` do dono.
 - Glifos de controle são genéricos (A/B/X/Y); não há detecção de marca do controle.
 - Nas capturas headless (lavapipe) o tempo do jogo corre mais devagar: por isso títulos/cartões não usam fade de alfa.
 - Telas de Carreira (player_creation, manager_setup) não existem ainda: os cartões do menu levam a avisos.
+
+## [3E] Agente 3E — Integração dos modelos do dono — 2026-12-03
+### Entregue
+- **Pasta do dono** `assets/jogadores_dono/` com `LEIA-ME.md` (guia em português simples): nomes `jogador_1..5.glb`
+  (GLB preferido, glTF/FBX aceitos), 1 unidade = 1 m, ~1,80 m, origem entre os pés, frente ±Z (detectada pelos
+  ossos), pose T ou A, convenções de esqueleto, nomes de material (Camisa, Camisa_Detalhe, Calcao, Meiao, Chuteira,
+  Luvas; o resto fica intacto) ou um material "Uniforme" + `jogador_N_mascara.png` (R camisa, G calção, B meião,
+  A chuteira), texturas ≤ 2048, tabela de erros e o `jogador_N.json` opcional (nome, apelido, altura_m/escala,
+  rotacao_y, deslocamento, numero_offset, ossos, materiais, offsets_ossos, mascara, textura_max, usar_cor_de_vertice).
+- **Importador/adaptador** (`scripts/models/owner/`):
+  - `OwnerBoneMap` mapeia os 19 ossos do contrato por nome (Mixamo com `:`/`_`, Rigify DEF/ORG, metarig Blender,
+    Unreal, Unity/VRM, Biped, o próprio contrato) e, para o que faltar, por hierarquia/posições (quadril = 2 cadeias
+    descendo + 1 subindo; peito = 1º osso da coluna com 3 filhos; mão = osso com dedos). Ossos extras seguem o pai;
+    osso que deforma vence; pescoço/clavícula/peito ausentes são sintetizados.
+  - `OwnerModelAdapter.adapt()`: normaliza orientação (cima = quadril→cabeça; direita = coxas + braços) e escala
+    (fora de 1,3–2,3 m → 1,80 m, com aviso), alinha cada segmento à pose A do contrato (`PlayerAvatar.joints`) e
+    **assa o repouso**: skinning LBS da malha nessa pose, pesos dos ossos extras somados no ancestral mapeado (top 4)
+    e esqueleto novo com base identidade. Resultado: as 75 ações do Animador rodam sem nenhuma conversão por frame.
+  - LOD1/LOD2 por `ImporterMesh.generate_lods` compactados em ArrayMesh próprios (alvo ~6 mil / ~2 mil tri).
+  - Cores do uniforme em `owner_kit.gdshader` (instance uniforms: shirt/shirt2/shorts/socks/boots/gloves, padrão
+    listras/faixa/aros pelo CUSTOM0 = posição de repouso, sujeira); malhas e materiais compartilhados por todos.
+  - `ModelosDono` (`build`, `owner_data`, `using_owner`, `has_owner_file`, `clear_cache`, `search_dir`): cache por id;
+    arquivo ausente ou com erro → **placeholder procedural + `push_warning`**. `PlayerAvatar.build_owner(data, kit, lod)`
+    e `avatar.owner_model`; o restante da API (bones, set_lod, set_kit, get_head_transform, número/nome nas costas)
+    é igual.
+  - Árbitro (`CharacterFactory.referee`) usa um modelo do dono quando o arquivo existe.
+- **Importação para Android**: `tools/preparar_modelos_dono.gd` ajusta os `.import` da pasta (cena: sem animações do
+  arquivo, LODs, tangentes, texturas embutidas extraídas; texturas `jogador_*`: VRAM ETC2/ASTC + mipmaps, size_limit
+  2048 ou `textura_max`, normal map pelo nome). `tools/check.sh` roda isso antes do `--import` quando há modelos.
+- **`tools/check_modelos_dono.sh [--dir res://…] [--saida pasta] [--sem-capturas]`**: prepara, importa, gera
+  `relatorio.md` (ossos achados/faltando + tabela de mapeamento, altura/escala/orientação, correções, triângulos por
+  LOD, superfícies→uniforme, texturas com compressão, RAM e tamanho no build) e capturas (xvfb-run + lavapipe) via
+  `scenes/dev/modelos_dono_preview.tscn`: repouso, corrida, chute, passe, cabeceio, mergulho do goleiro e 2
+  comemorações, com o placeholder do contrato atrás para comparar; `jogador_N_costas.png` com listras e número.
+- **Fixtures** (gerados sem download, `tools/gerar_fixtures_modelos_dono.gd`): `tests/fixtures/modelos_dono/`
+  `jogador_1.glb` (Mixamo `mixamorig:`, pose T, olhando +Z, metros, eixos Y-ao-longo-do-osso, dedos/Spine1/2,
+  8 materiais nomeados, 52 mil tri) + `.json`; `jogador_2.glb` (Unreal com twist, cm, braços a 45°, olhando +X,
+  eixos X, 1 material "Uniforme" + máscara); `jogador_4.glb` (sem esqueleto → fallback).
+  Capturas e relatório em `docs/capturas/modelos_dono/fixtures/` (1: 52252/7516/3850 tri, adaptação ~115 ms;
+  2: ×0,01 → 1,80 m, 7654/7654/1840 tri; RAM estimada 8,9 / 6,5 MB com 23 jogadores; build 1,2 / 0,4 MB).
+  `docs/capturas/modelos_dono/relatorio.md` = pasta oficial (hoje vazia: 5 sem arquivo).
+- **Sem envelhecimento visual**: `set_age` mantém a API e só guarda `avatar.age`; o corpo é sempre o adulto 1,80 m
+  (exceto kit `outfit:"child"` < 15 anos, para o menino das cinemáticas). Testes de idade em test_character/test_models
+  agora verificam que nada muda. A UI já não tinha personalização (só a escolha entre os 5 modelos, [7]).
+- **Atribuição de modelo**: `model_id = 1 + hash(id) % 5` para todos; o modelo do usuário (`appearance.model_id`,
+  ou `config.user_model_id`) é exclusivo dele no time dele (`ModelosDono.team_model`, `MatchEngine.model_id_for`,
+  usado no spawn dos 22 e no banco); adversários podem repetir. `Footballer.build_visual(kit, lod, model_id)`.
+- **Testes** `tests/test_modelos_dono.gd` (588 checagens): mapeamento Mixamo/Rigify/Blender/Unreal/Unity/VRM/Biped/
+  contrato/hierarquia; fixtures (altura, pés em 0, frente −Z, segmentos na pose A < 2°, cm→m, texturas VRAM);
+  **retarget**: posição final (normalizada pela altura) de cabeça, mãos, antebraços, pés, canelas e peito igual à do
+  placeholder em 8 ações (corrida, chute, passe, cabeceio, mergulho, 2 comemorações, carrinho) < 4,5 % da altura, e
+  skinning na CPU confirmando que a malha acompanha o osso; cores por instância, `set_kit`, slots por nome, malha e
+  material compartilhados, máscara; LOD decrescente e `set_lod`; fallback (sem arquivo, sem esqueleto); exclusividade
+  (helpers e motor da partida). `tools/check.sh`: CHECK OK.
+### Pendências / notas
+- Quando os `.glb` reais chegarem: copiar para `assets/jogadores_dono/`, rodar `tools/check_modelos_dono.sh` e olhar
+  as capturas; ajustes finos vão no `jogador_N.json`.
+- Exportação: excluir `tests/*` e `docs/*` do APK no `export_presets.cfg` (ainda não existe no repositório) — os
+  fixtures somam ~2 MB.
+- Na captura a pele do fixture 1 sai clara (cor de vértice linear do gerador de teste); modelos com textura não têm isso.
+- O retarget alinha direções dos segmentos (não torção do osso); torção do antebraço/mão vem do modelo como está.
+- FBX não foi testado com arquivo real (o importador do Godot 4.7 usa ufbx; o resto do pipeline é o mesmo).

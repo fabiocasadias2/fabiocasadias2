@@ -1,13 +1,13 @@
 # Relatório dos modelos do dono
 
-Pasta: `res://tests/fixtures/modelos_dono/` — gerado por `tools/check_modelos_dono.sh` em 2026-12-03 19:43:11.
+Pasta: `res://tests/fixtures/modelos_dono/` — gerado por `tools/check_modelos_dono.sh` em 2026-12-03 19:52:32.
 
 ## jogador_1
 
 - Arquivo: `res://tests/fixtures/modelos_dono/jogador_1.glb` (2.6 MB) — nome: **Teste Mixamo** ("Mixa")
 - Esqueleto: 33 ossos, padrão **mixamo**; 14 ossos extras seguem o pai (dedos, torção, pontas)
 - Altura final **1.82 m** (no arquivo 1.820 unidades, escala ×1.0000); olhava para +Z no arquivo; pés em y = 0
-- Adaptação: 124 ms (uma vez por partida/menu; depois é compartilhado)
+- Adaptação: 156 ms (uma vez por partida/menu; depois é compartilhado)
 
 | Osso do contrato | Osso no arquivo | Como |
 |---|---|---|
@@ -58,7 +58,7 @@ Pasta: `res://tests/fixtures/modelos_dono/` — gerado por `tools/check_modelos_
 - Arquivo: `res://tests/fixtures/modelos_dono/jogador_2.glb` (0.5 MB) — nome: **Modelo 2**
 - Esqueleto: 29 ossos, padrão **unreal**; 10 ossos extras seguem o pai (dedos, torção, pontas)
 - Altura final **1.80 m** (no arquivo 181.812 unidades, escala ×0.0099); olhava para +X no arquivo; pés em y = 0
-- Adaptação: 24 ms (uma vez por partida/menu; depois é compartilhado)
+- Adaptação: 39 ms (uma vez por partida/menu; depois é compartilhado)
 
 | Osso do contrato | Osso no arquivo | Como |
 |---|---|---|

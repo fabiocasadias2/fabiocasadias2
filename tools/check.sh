@@ -31,6 +31,11 @@ scan_log() { # $1 = nome da etapa, $2 = arquivo de log
 step() { echo; echo "== $1"; }
 
 step "(a) Importando recursos"
+# modelos do dono (assets/jogadores_dono): ajusta os .import (ETC2/ASTC, sem animações do arquivo) antes de importar
+if ls "$ROOT"/assets/jogadores_dono/jogador_*.import >/dev/null 2>&1; then
+  timeout 120 "$GODOT" --headless --path "$ROOT" -s res://tools/preparar_modelos_dono.gd > "$LOG_DIR/preparar.log" 2>&1
+  grep -E "^PREPARAR" "$LOG_DIR/preparar.log" | sed 's/^/  /'
+fi
 timeout 300 "$GODOT" --headless --path "$ROOT" --import > "$LOG_DIR/import.log" 2>&1
 rc=$?
 if [ $rc -ne 0 ]; then echo "  !! import saiu com código $rc"; FAIL=1; fi

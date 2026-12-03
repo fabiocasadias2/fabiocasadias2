@@ -285,9 +285,17 @@ Extras: `pid`, `display_name`, `number`, `is_goalkeeper`, `on_pitch`, `sent_off`
   `hair/<estilo>_lod*.res`, `outfit/<peça>_lod*.res`); regerar com `tools/build_characters.gd` (HANDOFF [3D]).
   `appearance.age` (anos, opcional) define a idade. Extensões opcionais: `kit.collar` ("redonda"|"v"|"polo") e
   `appearance.seed` (identidade do rosto).
-- `func set_age(years: float)` — tudo do MESMO modelo por blend shapes (modo NORMALIZED, formas absolutas): 15 anos
-  = forma `young` (mais baixo, cabeça proporcionalmente maior, ombros estreitos), 18 → adulto, massa até ~27, 33+
-  papada/pálpebras, barba por fazer, grisalho e entradas (shader). `set_lod(l)`, `set_kit(kit)`.
+- `func set_age(years: float)` — **sem efeito visual** desde o [3E] (decisão do dono: não há envelhecimento nem
+  personalização). Guarda `avatar.age` como dado; o corpo é sempre o adulto de 1,80 m (exceção: kit `outfit:"child"`
+  com idade < 15 mantém o perfil de criança). `set_lod(l)`, `set_kit(kit)`.
+- **Modelos do dono** (`ModelosDono`, `scripts/models/modelos_dono.gd`; guia em `assets/jogadores_dono/LEIA-ME.md`):
+  todo jogador/árbitro usa um de 5 modelos, `model_id = 1 + hash(id) % 5` (`ModelosDono.model_for_player`); o modelo
+  escolhido pelo usuário (`appearance.model_id`) é EXCLUSIVO dele no time dele (`ModelosDono.team_model`,
+  `MatchEngine.model_id_for(side, d)`). `ModelosDono.build(id, kit, lod)` → PlayerAvatar: se existir
+  `assets/jogadores_dono/jogador_N.glb|gltf|fbx`, ele é adaptado UMA vez (`OwnerModelAdapter`, cache por id) para este
+  mesmo rig de 19 ossos (repouso "assado" na pose A, base identidade — o Animador não muda nada) e
+  `avatar.owner_model: OwnerModelData` fica preenchido; senão (ou em erro, com aviso no log) usa o placeholder
+  procedural. Cores do uniforme por material/máscara em `owner_kit.gdshader` (instance uniforms).
 - **Rig = `Skeleton3D` (`avatar.skeleton`) com ossos de NOMES FIXOS** (mudança de contrato: não são mais Node3D):
   `Hips` → `Spine` → `Chest` → `Neck` → `Head`; `Chest` → `ShoulderL/R` → `UpperArmL/R` → `ForearmL/R` → `HandL/R`;
   `Hips` → `ThighL/R` → `ShinL/R` → `FootL/R`. Repouso em pose "A" (braços ~25° abaixo da horizontal), base de

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Capturas da PARTIDA pelo tempo de SIMULAÇÃO (independe do tempo de carregamento) — Agente 5.
 # Uso: tools/match_capture.sh <prefixo_saida> <segundos_sim> <N> <intervalo_sim> [args extras...]
-#   args extras: --scenario=corner|penalty|free_kick|throw_in|goal_kick|offside|goal|cross|shot|save|shootout
+#   args extras: --scenario=corner|penalty|free_kick|throw_in|goal_kick|offside|goal|cross|shot|save|shootout|handball
+#                --skip-entrance  (pula a entrada dos times — capturas de cenário)
 #                --cam=tv|dinamica|terceira_pessoa|primeira_pessoa|atras_do_jogador|aerea  --bot  --perf
 #                '--shot-payload={"pending_match":{...},"settings":{...}}'
 # Saída: <prefixo>_000.png, _001.png ... (1280x720). Ex.:

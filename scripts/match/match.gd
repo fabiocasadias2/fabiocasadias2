@@ -101,6 +101,10 @@ var _encounter: Dictionary = {}            # Footballer -> last_kick_time já av
 var _shot_slowmo_t: float = -1.0
 var _tunnel_spawn: bool = true
 var _debug_scenario: String = ""
+## Cena de captura "handball" (Agente 5B): defensor que vai pôr a mão no cruzamento (forçado na chegada da bola).
+var _debug_hb: Footballer = null
+var _debug_hb_spot: Vector3 = Vector3.ZERO
+var _debug_hb_jump: bool = false
 var _input_step: bool = true
 var _perf_on: bool = false
 var _perf_t: float = 0.0
@@ -451,6 +455,8 @@ func sim_step(dt: float) -> void:
 	if _debug_scenario != "" and rules.state == "PLAYING" and sim_time > 2.0:
 		_run_debug_scenario(_debug_scenario)
 		_debug_scenario = ""
+	if _debug_hb != null:
+		_debug_handball_step()
 	if _shot_slowmo_t >= 0.0:
 		_shot_slowmo_t -= dt
 		if _shot_slowmo_t < 0.0:
@@ -1965,7 +1971,8 @@ func break_duration() -> float:
 # ============================================================================================ entrada / comemoração
 
 func _place_for_entrance() -> void:
-	var anim_entrance: bool = visuals and fast_steps == 1 and not bool(config.get("skip_entrance", false))
+	var anim_entrance: bool = visuals and fast_steps == 1 and not bool(config.get("skip_entrance", false)) \
+		and not (DevTools and DevTools.args.has("skip-entrance"))   # capturas de cenário (Agente 5B)
 	_entrance_t = 0.0
 	_entrance_skip = not anim_entrance
 	for side: String in ["home", "away"]:
@@ -2451,6 +2458,29 @@ func _run_debug_scenario(sc: String) -> void:
 				ball.reset_to(w.pos + Vector3(d * 0.5, 0, 0))
 				ball.carrier = w
 				w.request_action("cross", {"target": Vector3(d * 46.0, 0, 0), "power": 0.75, "loft": 0.5})
+		"handball":
+			# cruzamento da direita na direção de um zagueiro visitante que abre o braço na área
+			var w2: Footballer = most_advanced(att)
+			var hb: Footballer = (teams[other(att)] as TeamAI).active_players()[2]
+			if w2 != null and hb != null:
+				w2.place(Vector3(d * 37.0, 0, 22.0), Vector3(d, 0, -0.5).normalized())
+				hb.place(Vector3(d * 46.0, 0, 3.0), Vector3(-d, 0, 0.6).normalized())
+				_debug_hb_spot = hb.pos
+				# abre o caminho do cruzamento (ninguém perto do cruzador nem na trajetória além do zagueiro)
+				var path_mid: Vector3 = (w2.pos + hb.pos) * 0.5
+				for q: Footballer in all_players:
+					if q == w2 or q == hb or q.is_goalkeeper:
+						continue
+					if q.pos.distance_to(w2.pos) < 8.0 or q.pos.distance_to(path_mid) < 7.0 or q.pos.distance_to(hb.pos) < 2.5:
+						q.place(Vector3(d * 30.0 + q.slot * 0.7 * d, 0, -6.0 - q.slot * 1.3), Vector3(d, 0, 0))
+				_set_possession(att)
+				var from := Vector3(w2.pos.x + d * 0.6, Ball.R, w2.pos.z - 0.3)
+				ball.reset_to(from)
+				w2.play_anim("cross", {"contact_time": 0.05})
+				var aim: Vector3 = hb.pos + Vector3(0, 1.75, 0) + (Vector3(-d, 0, 0.6).normalized()).cross(Vector3.UP) * 0.55
+				ball.kick(KickSolver.air_to_point(from, aim, 1.15), Vector3.ZERO, w2, "cross")
+				w2.no_touch_t = 0.6
+				_debug_hb = hb
 		"shootout":
 			rules._begin_shootout()
 		"shot", "save":
@@ -2464,6 +2494,30 @@ func _run_debug_scenario(sc: String) -> void:
 				ball.carrier = sh
 				_set_possession("away")
 				sh.request_action("shoot", {"target": Vector3(gx, 0.6 if sc == "shot" else 1.2, -2.6), "power": 0.75})
+
+
+## Cena "handball": quando o cruzamento chega perto, o zagueiro abre os braços (pulo de cabeceio) e o lance
+## é marcado como mão intencional (o mesmo caminho do jogo: _on_handball → MatchRules.on_handball).
+func _debug_handball_step() -> void:
+	var hb: Footballer = _debug_hb
+	if not is_instance_valid(hb) or rules.state != "PLAYING":
+		_debug_hb = null
+		return
+	if ball.carrier != null or ball.last_kick_kind != "cross":
+		return
+	hb.pos = _debug_hb_spot            # fica na marca esperando o cruzamento
+	hb.face_target = ball.pos
+	var dh: float = Vector2(ball.pos.x - hb.pos.x, ball.pos.z - hb.pos.z).length()
+	if dh < 4.5 and not _debug_hb_jump:
+		_debug_hb_jump = true
+		hb.play_anim("header_jump", {"contact_time": 0.3})
+	if dh < 1.0:
+		hb.arm_spread_override = 1.0
+		hb.update_arms()
+		_debug_hb = null
+		_hb_key[hb] = ball.last_kick_time
+		_on_handball(hb, 1)
+		hb.arm_spread_override = -1.0
 
 
 ## Medição de desempenho (--perf): ms/quadro, FPS, pior quadro, custo da simulação e do render.

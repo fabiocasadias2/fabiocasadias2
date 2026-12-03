@@ -970,3 +970,142 @@ veterano; chuteira: cores e painéis).
   - o cabelo ainda tem pouco volume no topo comparado ao alvo.
 - **Cabelo**: a casca ainda brilha um pouco sob luz rasante, e há fitas soltas na borda lateral.
 - **Chuteira**: falta mais definição da sola e dos cravos em close.
+
+## [5B] Agente Gameplay — ajuste fino (bola fora, mão na bola, replay com ações, carreira) — 2026-12-03
+
+### Entregue
+- **Mais bola fora de jogo, com causa realista**:
+  - **Erros de execução** (`footballer.gd`):
+    - passes, lançamentos, cruzamentos, chutões, chutes e cabeceios erram mais conforme o atributo, a pressão e o
+      cansaço (`fatigue_factor()`: até +60 % de erro com fôlego baixo);
+    - o erro de chute cresce com a distância, e há um piso de erro absoluto (exceto pênalti e falta);
+    - existe a "furada" (`_maybe_mishit`).
+  - **Defesa** (`match.gd`):
+    - desvios, bloqueios de chute e de cruzamento com o corpo (70 % dos bloqueios vão para a linha de fundo);
+    - cortes perto do próprio gol que viram escanteio (`_concede_corner`, sempre por fora das traves);
+    - desarme e cutucada que mandam a bola para fora perto das linhas;
+    - domínio ruim sob pressão espirra para fora perto da lateral.
+  - **IA** (`player_brain.gd`):
+    - chutão de alívio para a lateral sob pressão (`touch_score`);
+    - concessão de escanteio perto da própria linha;
+    - cabeceio defensivo de raspão;
+    - "escoltar" a bola que vai sair (`fb.shepherd`): não tocar a bola do adversário que já está saindo;
+    - pontas abertos (`team_ai.gd`: posições largas em posse, de 27 a 31,5 m);
+    - cruzamentos mais frequentes;
+    - zona de chute e chute de primeira ajustadas.
+  - **Goleiro**:
+    - espalma para escanteio de 50 a 85 % das vezes;
+    - soco quando a área está cheia;
+    - segura menos as bolas fortes (`catch_lim`);
+    - raio de defesa maior (laboratório: `tests/dev/gk_save_lab.tscn`).
+  - **Faltas**: probabilidade por agressividade e por bote por trás; o jogador cai menos dentro da própria área e
+    pendurado com amarelo. Vermelho direto só em lance muito grave.
+- **Mão na bola**:
+  - **Geometria**: ombro→cotovelo→mão pelos ossos UpperArm/Forearm/Hand do esqueleto (`Footballer.update_arms()`).
+    Sem avatar (headless), é aproximada pela pose da ação (`_pose_spread()`: braços abertos no pulo de cabeceio, no
+    carrinho, na disputa de ombro e na marcação).
+  - **Intenção**: abertura (`arm_spread`) acima de 0,5. Bola à queima-roupa só conta com o braço muito aberto.
+    Sem intenção, a bola só desvia e o jogo segue.
+  - **Penalidade** (`MatchRules.on_handball`): dentro da própria área é pênalti, fora dela é tiro livre.
+  - **Cartão**:
+    - vermelho se impediu um chute no alvo;
+    - amarelo se parou um ataque promissor (chute, cruzamento, enfiada ou lançamento) ou com o braço muito aberto.
+  - **Registro**: estatísticas `handballs` (time e jogador), evento `handball` e `free_kick`/`penalty_awarded` com
+    `{"handball": true}`, notificação, sinal `foul_committed` com `handball: true` e reação do banco. O goleiro
+    dentro da própria área pode usar as mãos. `engine.handball_enabled` liga e desliga a regra.
+- **Replay com ações** (`match_replay.gd`):
+  - **Gravação**: cada clip disparado por jogador (`Footballer._play`/`play_anim`) é gravado com carimbo de tempo:
+    chute, passe, drible, carrinho, mergulho, cabeceio, comemoração, domínio de peito ou de primeira, levantar.
+    - Os dados guardados são o clip, o pé, a velocidade, o contact_time, a força, a altura, os laços, a direção e o
+      ball_local.
+    - Ficam em buffers circulares empacotados (256 eventos).
+  - **Reprodução**: os animadores passam para `manual_update` e avançam em câmera lenta (`advance(delta*0.6)`).
+    - Quando o tempo cruza o evento, o clip toca de novo com os mesmos parâmetros, num Dictionary reaproveitado.
+    - A locomoção é reconstruída pela velocidade real gravada.
+  - **Alocação**: nenhuma por quadro.
+  - **API**: `step_playback(delta)` para testes e `actions_recorded`/`actions_replayed`/`last_replayed` para
+    diagnóstico.
+- **Carreira, proteção do `user_player`** (`control_mode == "single_player"` com `user_player_id`):
+  - **Quando o técnico IA pode tirar**: só por lesão, por desempenho muito ruim (nota parcial abaixo de 4,6 depois
+    dos 60') ou por cansaço extremo (fôlego abaixo de 12 % depois dos 70'). Ver `MatchEngine.is_protected_user` e
+    `user_sub_reason`.
+  - **Aviso**: `warn_user_sub(reason)` notifica, emite `user_sub_warning` e fixa um aviso laranja no HUD até a
+    troca.
+  - **Na troca**: sinal `user_substituted(reason)`. O HUD mostra o painel "Você foi substituído (motivo)" com
+    "Assistir do banco" ou "Simular até o fim", que chama `choose_after_sub("watch"|"simulate")`.
+  - **Assistir do banco**: câmera espectador com 1x/2x/4x.
+  - **Simular até o fim**: `skip_to_end()`.
+- **Bugs corrigidos no caminho**:
+  - **Laço infinito de lateral**: o alvo de fallback ficava fora do campo, perto da bandeirinha, e a bola presa na
+    mão ficava fora da linha. Agora as bolas de mão saem de `from` e o alvo é limitado ao campo.
+  - **Intervalo repetido**: a detecção de bola fora depois de `_end_period` sobrescrevia HALF_TIME. Agora há guarda
+    de estado no PLAYING.
+  - **Excessos**: pênaltis (1,25 por jogo) e lesões (2,75 por jogo) caíram.
+- **Ferramentas**:
+  - `tests/dev/match_sim_runner.gd`: opções `--first`, `--seed0` e `--causes` (causa de cada bola fora),
+    médias por partida e `handballs`.
+  - `tests/dev/gk_save_lab.tscn`: laboratório de defesas do goleiro.
+  - Cenário de captura `--scenario=handball`.
+  - `--skip-entrance` (pula a entrada dos times nas capturas de cenário).
+
+### Medição (IA×IA, 10 partidas de 2×5 min, `match_sim_runner -- --n=10 --half=5 --steps=60`, médias por partida)
+| | Antes (4 partidas) | Depois, rodada 1 (seeds 0–9) | Depois, código final | Meta |
+|---|---|---|---|---|
+| Laterais | ~3 | 36,9 | 40,5 | 30–45 |
+| Escanteios | ~0,5 | 5,4 | 5,5 | 8–12 |
+| Faltas | 32 | 17,0 | 17,6 | 15–25 |
+| Finalizações | 28 (64 % no alvo) | 20,2 (9,4 no alvo) | 18,5 (8,8 no alvo) | 20–28 |
+| Gols | ~10 | 3,1 | 3,3 | — |
+| Amarelos / vermelhos | 3,8 / 1 | 3,1 / 0,1 | 3,1 / 0,2 | — |
+| Tiros de meta | ~3 | 8,8 | 7,7 | — |
+| Mãos na bola | 0 | 0,2 | 0,2 | — |
+
+**Causas da bola fora** (`--causes`, total da rodada final):
+- lateral por chutão: 249;
+- lateral por desvio: 98;
+- tiro de meta por chute: 50;
+- furadas: cerca de 150;
+- escanteio por desvio: 30;
+- escanteio por cabeceio: 10;
+- escanteio por espalmada: 9.
+
+**Leitura:**
+- Laterais e faltas estão dentro da meta.
+- As finalizações ficam no limite inferior: 18,5 a 20 por jogo, conforme a rodada.
+- Os escanteios ficaram abaixo da meta, entre 5 e 7,5 por jogo. Tentativas de subir os escanteios, com mais cortes
+  e espalmadas, inflavam os gols de escanteio ou os laterais. O próximo passo seria mais cruzamentos bloqueados na
+  linha de fundo e chutes desviados.
+
+### Testes (tests/test_match.gd)
+- **Bola fora**: as 3 partidas IA×IA curtas precisam ter pelo menos 12 laterais e pelo menos 4 escanteios mais
+  tiros de meta.
+- **Mão na bola forçada** (`arm_spread_override = 1.0` mais a bola no braço):
+  - fora da área: tiro livre com amarelo, estatística de time e de jogador, evento `handball` e `free_kick` com
+    `handball`;
+  - na área: pênalti com cartão;
+  - com o braço junto ao corpo: não marca.
+- **Replay com ações**: ações gravadas, reproduzidas, o replay termina sozinho, não mexe no estado da simulação e os
+  buffers continuam pré-alocados.
+- **Proteção do usuário**:
+  - fôlego de 20 % não é motivo de troca, e 5 % depois dos 70' é;
+  - um colega cansado é trocado e o usuário fica em campo;
+  - lesão gera aviso e troca, o controle sai e "simular até o fim" termina a partida.
+
+### Capturas (docs/capturas/partida/)
+- `mao_na_bola.jpg`: zagueiro sobe de braço aberto no cruzamento.
+- `mao_na_bola_penalti.jpg`: pênalti marcado com amarelo.
+- `replay_chute.jpg` e `replay_mergulho.jpg`: o replay reproduz o clip de chute e o mergulho do goleiro.
+- `escanteio_area.jpg`: área cheia no escanteio.
+- Comando: `tools/match_capture.sh /tmp/c 2.93 4 0.05 --scenario=handball --cam=atras_do_jogador --cam-target=gk_away
+  --skip-entrance '--shot-payload={"pending_match":{"user_side":"none"}}'`. Para o replay use `--scenario=goal` com
+  `--at` entre 9 e 13.
+
+### Pendências / avisos
+- **Escanteios** abaixo da meta (ver acima).
+- **Gols e finalizações dependem da duração**: os números acima são de partidas de 2×5 min reais (relógio de 90').
+  Durações menores reduzem as contagens proporcionalmente.
+- **Painel pós-substituição**: falta captura do painel, que só aparece na carreira com o usuário substituído.
+- **Replay e substituições**: o replay grava o índice do jogador em `all_players`. Se houver substituição dentro da
+  janela de 10 s, os eventos antigos podem cair no jogador errado. É raro, porque o replay só roda após gols.
+- **Mão na bola no esqueleto real**: a abertura é medida pelos ossos. O limiar de 0,5 foi calibrado na aproximação
+  da pose; vale reavaliar com mais partidas visuais.

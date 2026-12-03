@@ -1186,7 +1186,7 @@ tem os 5 placeholders e o PONTO DE TROCA para os `.glb` do dono.
   agenda, `MatchStatsView` para pós-jogo, `NegotiationDialog` para contrato, `UIDialog.message` para mensagens do técnico
   (na partida: `MatchHUD.show_coach_message`).
 - Carreira de Treinador: `SortableTable` (elenco/mercado), `TacticalBoard` (escalação/tática), `CalendarMonth`,
-  `NegotiationDialog`, `StatsGrid`. O cartão "Carreira de treinador" do menu vai para `res://scenes/manager/manager_setup.tscn`
+  `NegotiationDialog`, `StatsGrid`. O cartão "Carreira de treinador" do menu vai para `res://scenes/menus/manager_setup.tscn`
   (mostra aviso enquanto não existir).
 
 ### Como testar

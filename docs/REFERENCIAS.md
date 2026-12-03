@@ -47,3 +47,14 @@ O dono indicou como inspiração este vídeo: https://youtube.com/shorts/cVrMo5y
 com o analógico, a câmera acompanha a bola com assistência suave, e a defesa é feita com gesto/direção + botão (mergulho
 para o lado indicado, alto/baixo), com câmera lenta curta opcional no momento do chute adversário para dar tempo de reagir
 no celular, e indicador de previsão da trajetória da bola (ajustável pela dificuldade).
+
+## MODELO-ALVO DO JOGADOR (decisão do dono — prevalece sobre as referências anteriores de modelo)
+`referencias/telas/modelo_jogador_alvo.jpg`: **este é o modelo de jogador a seguir** (não seguir os meshy).
+- Jovem atleta realista, proporções naturais, magro/atlético, cabeça proporcional (não grande).
+- Cabelo ÚNICO: curto escuro texturizado, mais volume e leve ondulação/franja curta em cima, laterais curtas; linha do cabelo natural.
+- Rosto natural: maxilar definido e fino, nariz reto, sobrancelhas grossas, lábios finos, pele com sombreamento suave.
+- Camisa gola V com friso contrastante, faixas finas nos ombros, punhos das mangas com friso; caimento solto e natural.
+- Calção preto médio com número; meiões pretos altos acima da panturrilha com detalhe; joelho/canela visíveis.
+- Chuteira ÚNICA: perfil baixo, afilada, cor sólida (troca só a cor).
+- Pose de vitrine: em pé, braços para trás. Fundo: vestiário com camisas penduradas (para menus).
+- NÃO copiar marcas, escudos, patrocinadores nem o texto "Anúncios".

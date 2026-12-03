@@ -220,7 +220,12 @@ static func map_skeleton(names: PackedStringArray, parents: PackedInt32Array, po
 	for i: int in n:
 		cls.append(classify(names[i]))
 	# Rigify: "spine" (sem número) é o QUADRIL; spine.001 coluna, .002/.003 peito, .004/.005 pescoço, .006 cabeça
-	if conv == "rigify":
+	# (só quando o arquivo não tem quadril/pescoço/cabeça com nome próprio: um metarig com "Hips"+"Spine"+"upper_arm.L"
+	# usa "Spine" como coluna mesmo)
+	var named_slots: Dictionary = {}
+	for c: Dictionary in cls:
+		named_slots[str(c["slot"])] = true
+	if conv == "rigify" and not named_slots.has("hips"):
 		for i: int in n:
 			var c: Dictionary = cls[i]
 			if c["slot"] == "spine" and str(c["core"]) == "spine":
@@ -284,6 +289,16 @@ static func _subtree_size(parents: PackedInt32Array, i: int) -> int:
 	return s
 
 
+## Altura mínima (x) e máxima (y) ao longo de `up` de toda a subárvore de `i`.
+static func _extent(parents: PackedInt32Array, pos: PackedVector3Array, i: int, up: Vector3) -> Vector2:
+	var h: float = pos[i].dot(up)
+	var e := Vector2(h, h)
+	for c: int in _children(parents, i):
+		var ce: Vector2 = _extent(parents, pos, c, up)
+		e = Vector2(minf(e.x, ce.x), maxf(e.y, ce.y))
+	return e
+
+
 ## Desce pela cadeia principal (filho com a maior subárvore) a partir de `start`.
 static func _chain(parents: PackedInt32Array, start: int, max_len: int = 12) -> PackedInt32Array:
 	var out := PackedInt32Array([start])
@@ -342,11 +357,10 @@ static func _fill_by_hierarchy(names: PackedStringArray, parents: PackedInt32Arr
 			var downs: int = 0
 			var ups: int = 0
 			for c: int in ch:
-				var tip: int = _chain(parents, c)[-1]
-				var dy: float = (pos[tip] - pos[i]).dot(up)
-				if dy < -0.25 * height:
+				var ext: Vector2 = _extent(parents, pos, c, up)
+				if ext.y < 0.15 * height + pos[i].dot(up) and ext.x < pos[i].dot(up) - 0.25 * height:
 					downs += 1
-				elif dy > 0.15 * height:
+				elif ext.y > pos[i].dot(up) + 0.15 * height:
 					ups += 1
 			if downs >= 2 and ups >= 1:
 				var score: float = float(_subtree_size(parents, i))
@@ -364,10 +378,10 @@ static func _fill_by_hierarchy(names: PackedStringArray, parents: PackedInt32Arr
 	var spine_root: int = -1
 	for c: int in hch:
 		var chn: PackedInt32Array = _chain(parents, c)
-		var dy: float = (pos[chn[-1]] - pos[hips]).dot(up)
-		if dy < -0.25 * height:
+		var ext: Vector2 = _extent(parents, pos, c, up) - Vector2.ONE * pos[hips].dot(up)
+		if ext.y < 0.15 * height and ext.x < -0.25 * height:
 			legs.append(chn)
-		elif dy > 0.15 * height and (spine_root < 0 or _subtree_size(parents, c) > _subtree_size(parents, spine_root)):
+		elif ext.y > 0.15 * height and (spine_root < 0 or _subtree_size(parents, c) > _subtree_size(parents, spine_root)):
 			spine_root = c
 	# frente: dedo do pé (último osso da perna) − tornozelo; lado direito = frente × cima
 	var fwd := Vector3(0, 0, 1)

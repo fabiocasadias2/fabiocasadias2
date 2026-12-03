@@ -396,6 +396,9 @@ static func adapt(root: Node, opts: Dictionary = {}) -> OwnerModelData:
 			Jp[bi] += Vector3(float(v[0]), float(v[1]), float(v[2]))
 	d.joints = Jp
 	d.height = h * s_
+	var n_js: Variant = js.get("numero_offset", js.get("number_offset", null))
+	if n_js is Array and (n_js as Array).size() == 3:
+		d.number_offset = Vector3(float(n_js[0]), float(n_js[1]), float(n_js[2]))
 	for so: Dictionary in surf_out:
 		var pp: PackedVector3Array = so["pos"]
 		var c0 := PackedFloat32Array()

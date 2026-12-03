@@ -433,6 +433,8 @@ anim.contact.connect(_aplicar_impulso_na_bola)          # emitido exatamente no 
 - Torcida: via shader do CrowdBuilder (não usa este animador).
 
 ## [3B] Agente Artista 3D de Personagens — 2026-12-02
+> **Substituído pelo [3D]**: o pipeline do meshy_a (`tools/model_pipeline/`, `assets/models/player/`, hair cards,
+> `body.gdshader`) foi removido; os personagens agora são gerados em código (`scripts/models/chargen/`).
 ### Entregue
 - **Jogador semi-realista feito SÓ a partir do `meshy_a_37906a.glb`** (decisão do dono; meshy_b fora). Corpo fiel ao
   original (camisa com gola V, escudo, punhos, calção com frisos, meião com faixas, chuteira com cadarço e travas)
@@ -784,3 +786,134 @@ await cp.finished                                                             # 
   +5,5 m) precisam ajustar `CameraBounds`.
 - Em 1ª pessoa, outros jogadores muito próximos podem ocupar a tela (sem fade de oclusão de personagens).
 - O plano "segurando a camisa" da contratação usa o adereço genérico do Animador (bloco liso na cor do clube).
+
+## [3D] Agente 3D — Modelador de Personagens (refação completa) — 2026-12-03
+### Entregue
+- **Jogadores refeitos do zero, gerados 100 % em GDScript** (ArrayMesh + Skeleton3D + Skin). Nada vem de
+  `assets/models/player/*`, do meshy nem do `hair_builder` antigo, que foram **removidos** junto com
+  `tools/model_pipeline/`, `boot_studs.gd` e `shaders/body.gdshader`. `referencias/` só serviu de referência visual.
+- **Corpo**: malha orgânica contínua (gaiola anatômica subdividida por Catmull-Clark: tronco, clavícula, deltoide,
+  glúteo, joelho, tornozelo, mãos com 5 dedos no LOD0), 25 mil triângulos no LOD0.
+- **Cabeça**: campo SDF (crânio, mandíbula, maçãs, nariz sólido com septo, asas, lábios, filtro, queixo, orelhas)
+  amostrado por raios a partir de um centro, mais globos oculares separados (íris, pupila, córnea), pálpebras e
+  pescoço costurado ao corpo. **Identidade** por blend shapes: os 12 rostos e 6 narizes do catálogo são combinações de
+  ~20 formas (largura da cabeça, mandíbula, queixo, maçãs, nariz, lábios, olhos…), mais variação determinística por
+  `appearance.seed` (o padrão é o hash da aparência), de modo que dois jogadores com o mesmo "rosto" não são clones.
+  As 9 barbas são geometria com espessura (forma de blend) mais sombra de barba por fazer no shader. Sobrancelhas,
+  cor dos olhos e lábios ficam no `skin.gdshader`.
+- **Cabelos**: 15 estilos de geometria com mechas reais crescidas sobre o crânio (afro, cacheado, comprido, coque,
+  crespo, curto, dreads, medio, moicano, ondulado, rabo, raspado, topete, trancas, undercut), com 3–6 mil triângulos
+  no LOD0. Os 16 ids do catálogo mapeiam por `CgHair.STYLE_MAP`, e a careca não tem malha. As mechas acompanham o
+  crânio (`follow`) e a franja é cortada acima das sobrancelhas. O shader tem brilho anisotrópico, AO por mecha,
+  entradas por limiar (UV2.x) e grisalho.
+- **Uniforme em geometria**:
+  - camisa com gola redonda, V ou polo (`kit.collar`; o padrão é determinístico pelas cores do time), manga curta ou
+    longa (goleiro), barra e costuras;
+  - calção com cós e friso, meião normal ou alto, calça e sapato para técnico/terno.
+  
+  A pele coberta encolhe 4 mm no vertex shader (sem atravessar o tecido). No LOD1 e no LOD2, o corpo `body_kit`
+  já vem sem a pele que o uniforme de futebol sempre cobre.
+- **Chuteiras** (par 10–20 mil triângulos no LOD0): bico, biqueira, solado com recorte, travas redondas, lâminas,
+  mistas ou society (cravinhos), língua, cadarços com laço, costuras e painéis. Há também tênis e sapato. O tipo vem
+  de `AvatarCatalog.boot_style(id).studs`, e a cor e o desenho de `boots`/`boots_color`.
+- **Rig mantido**: os mesmos 19 ossos com nomes fixos, repouso identidade, pose A, ≤ 4 influências por vértice
+  (pesos normalizados, testados em todos os LODs). As 75 ações do Animador funcionam sem mudança, e a câmera em
+  1ª pessoa continua escondendo a cabeça (test_camera passa).
+- **Idades 15/18/adulto/veterano**:
+  - forma `young`: mais baixo (1,68 m), cabeça proporcionalmente maior, ombros e peito estreitos, rosto mais cheio;
+  - 18+: adulto;
+  - 33+: papada, pálpebras, maçãs, barba por fazer, grisalho e entradas.
+- **API pública intacta** (PlayerAvatar e CharacterFactory). Só houve adições: `kit.collar` e `appearance.seed`.
+  `set_kit` refaz as malhas quando a combinação de peças muda.
+
+### Arquitetura (scripts/models/chargen/)
+- `cg_poly.gd`: utilitários (subdivisão, normais, smin/SDF).
+- `cg_body.gd`: gaiola, pesos e densidades `DENS_HIGH/MID/LOW`.
+- `cg_head.gd`: SDF da cabeça, grade de raios, olhos e orelhas.
+- `cg_hair.gd`: estilos e crescimento das mechas.
+- `cg_outfit.gd`: peças do uniforme e campos de cobertura.
+- `cg_boot.gd`: calçados.
+- `cg_build.gd`: monta o personagem (legado e caminho de teste).
+- `cg_assets.gd`: cache em disco (`assets/characters/`), merge das peças, `body_kit`, `_shape_arrays`.
+- **Blend shapes em `BLEND_SHAPE_MODE_NORMALIZED`, com posições e normais ABSOLUTAS.** Isto foi crítico: no modo
+  RELATIVE o Godot *soma* a normal da forma à normal base, e pesos negativos de rosto viravam as normais das pernas
+  (meião sumia, o rosto ficava manchado). Toda forma nova deve passar por `CgAssets._shape_arrays(pp, pos0, idx, nbase)`.
+  O teste `_test_shape_normals` protege isso.
+- **Materiais**: `skin.gdshader` (pele, lábios, sobrancelhas, olhos, barba por fazer, rugas e cobertura),
+  `outfit.gdshader` (padrões da camisa, número, sujeira) e `hair.gdshader`. Não há texturas: toda variação vem de
+  instance uniforms e da cor dos vértices, e as malhas são compartilhadas por todos os jogadores.
+- **Por jogador**: corpo + 1 malha de roupa (peças e chuteiras mescladas) + cabelo, ou seja 3 draw calls, mais
+  braçadeira, faixa e Label3D quando houver.
+- **Regerar o cache** depois de mudar qualquer gerador (os `.res` estão versionados, 20 MB):
+  `/opt/godot47 --headless --path . -s res://tools/build_characters.gd [-- body|hair|outfit|boots]` (~5–8 min).
+- **Novo estilo de cabelo**: crie uma função em `CgHair` (use `_cap`, `_tufts` e `grow` com `follow`), registre-a
+  em `STYLES` e em `STYLE_MAP`, rode `build_characters -- hair` e confira com
+  `player_lookdev --view=cabelos`.
+- **Nova gola ou chuteira**: acrescente em `CgOutfit` ou em `CgBoot.KINDS`, rode `-- outfit`/`-- boots` e confira
+  com `--view=pecas --pecas=...` e `--view=calcados [--sola=1]`.
+
+### Números
+- Triângulos do jogador de futebol completo:
+
+  | LOD | Total | Corpo | Uniforme + chuteiras | Cabelo |
+  |---|---|---|---|---|
+  | 0 | ~59 mil | 25 mil | ~28 mil | 3–6 mil |
+  | 1 | ~7,7 mil (teto testado 8,5 mil) | 3,0 mil (`body_kit`) | 3,6 mil | 1,1 mil |
+  | 2 | ~2,0 mil (teto 2,6 mil) | — | — | — |
+
+- Desempenho medido com `perf_players` (estádio + 23 avatares animados; lavapipe/CPU sob xvfb, 1280×720, então vale
+  o valor relativo):
+
+  | Cenário | Antes ([3B]) | Agora | Diferença |
+  |---|---|---|---|
+  | Câmera de TV, ms/frame | 78,3–78,75 | **68,8–69,2** | −12 % |
+  | Câmera de TV, draw calls | 55–58 | 76–80 | mais 1 malha de roupa por jogador perto |
+  | Câmera de TV, triângulos | — | ~105–110 mil | — |
+  | Câmera perto (`--close`), ms/frame | 117,7 | **87,9** | −25 % |
+  | Câmera perto (`--close`), triângulos | — | 259 mil | — |
+
+  Com `--lod=0` forçado em todos: 2,08 M triângulos, ~134 ms (cenário só de estresse).
+
+### Como testar
+- `tools/check.sh`: inclui `tests/test_character.gd` (257 verificações) com:
+  - triângulos por LOD e peça;
+  - 19 ossos, repouso identidade, bind poses e Skin compartilhado;
+  - pesos normalizados com ≤ 4 influências;
+  - rostos distintos e determinísticos, e o `seed` muda o rosto;
+  - normais das formas (modo NORMALIZED);
+  - idades: altura, proporção da cabeça, massa, barba por fazer, grisalho e entradas.
+
+  `tests/test_models.gd` foi atualizado com os novos tetos.
+- Lookdev: `tools/screenshot.sh res://scenes/dev/player_lookdev.tscn /tmp/x.png 4 1600x900 --view=<v>`, com `v` =
+  frente, rosto, rostos, cabelos, chuteiras, calcados (`--sola=1`), pecas (`--pecas=shirt_v_curta,shorts`), idades,
+  poses (`--anims=a,b`),
+  uniformes ou lods. Outros args: `--acc=faixa,munhequeira`, `--hidebody`, `--noshapes`.
+- Capturas em `docs/capturas/jogadores_v2/`:
+  - rostos de frente e em 3/4: `rosto_frente_34*.png`, `rostos_variedade_1/2.png`;
+  - cabelos: `cabelos_1/2.png`;
+  - chuteiras de lado e pela sola: `chuteiras_lado.png`, `chuteiras_sola.png`;
+  - corpo de frente, 3/4, perfil e costas: `corpo_frente_34_perfil_costas.png`;
+  - idades: `idades_15_18_26_38.png`;
+  - poses: `poses_corrida_chute_cabeceio_comemoracao.png`;
+  - uniformes e LODs: `uniformes.png`, `lods.png`;
+  - partida: `partida_22_000.png` (câmera de TV, 22 jogadores) e `partida_entrada_000.png` (entrada dos times, LOD1
+    de perto).
+
+### Pendências / autocrítica honesta (para o próximo agente e o dono)
+- **Rosto**: melhorou muito em relação ao "boneco", mas ainda não é realista.
+  - O terço inferior (mandíbula e boca) está pesado, e a região da boca ainda fica um pouco "inchada".
+  - O tom de pele 0 (mais claro) estoura no lookdev.
+  - A barba `cheia` tem uma borda horizontal dura no pescoço.
+  - O pescoço tem artefatos de sombreamento na emenda com a cabeça.
+  - A diferença entre 15 e 18 anos é sutil (altura e proporção da cabeça; o rosto quase não muda).
+- **Cabelos**: moicano e crespo ainda ficam espetados demais, e os cabelos longos atravessam um pouco a gola em
+  poses extremas.
+- **Chuteiras**: ainda um pouco volumosas e altas no tornozelo, comparadas às de referência.
+- **Orçamento**:
+  - o LOD1 tem ~7,7 mil triângulos, acima do "~5 mil" pedido (só o corpo tem ~3 mil, e as roupas e chuteiras em
+    geometria custam o resto);
+  - o LOD0 (~59 mil) passa da faixa de 15–20 mil que o ORCAMENTO trata como guia, porque as metas por peça do pedido
+    (corpo 15–25 mil, par de chuteiras 10–20 mil, cabelo 3–6 mil) somam mais que isso. É aceitável só porque o LOD0
+    é usado apenas perto da câmera (< 12 m). Num aparelho fraco, considere LOD0 só em menus e cutscenes.
+  - Os draw calls subiram de ~55 para ~78 na câmera de TV.
+- Sem animação facial (o rig continua com 19 ossos). As expressões poderiam usar as blend shapes existentes no futuro.

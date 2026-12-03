@@ -279,15 +279,15 @@ Extras: `pid`, `display_name`, `number`, `is_goalkeeper`, `on_pitch`, `sent_off`
 ## 5. Modelos 3D (agente Modelador) — contrato
 
 `scripts/models/player_avatar.gd` → `class_name PlayerAvatar extends Node3D`
-- `func build(appearance: Dictionary, kit: Dictionary, lod: int = 0) -> void` — corpo semi-realista feito a partir do
-  **meshy_a** (`referencias/modelos/meshy_a_37906a.glb`, decisão do dono; o meshy_b não é usado), processado por
-  `tools/model_pipeline` (Agente 3B: high-poly limpo → LOD0/1/2 + UV 2048 + bake de normal/AO/olhos/lábios) →
-  `assets/models/player/body_lod{0,1,2}.res` + texturas compartilhadas `body_nrm.png`/`body_mask.png` (2048²) e
-  cabelos em hair cards `assets/models/player/hair/<id>_lod<k>.res`. `appearance.age` (anos, opcional) define a idade.
-- `func set_age(years: float)` — tudo do MESMO modelo: 15 = base; 18 = blend shape `age_adult` (cabeça 7 % menor,
-  pescoço mais longo, ombros/peito mais largos, pernas mais longas; juntas/bind poses interpoladas); 18–27 `mature`
-  (rosto anguloso) + massa; 33+ `aged` (papada/pálpebras), rugas em normal (shader), grisalho e entradas
-  (cards da testa recolhidos no shader). `set_lod(l)`, `set_kit(kit)`.
+- `func build(appearance: Dictionary, kit: Dictionary, lod: int = 0) -> void` — personagem gerado 100 % em código
+  (Agente 3D, `scripts/models/chargen/`: corpo por gaiola anatômica subdividida, cabeça SDF, cabelos com mechas,
+  uniforme e chuteiras em geometria) e cacheado em `assets/characters/` (`body_lod*.res`, `body_kit_lod{1,2}.res`,
+  `hair/<estilo>_lod*.res`, `outfit/<peça>_lod*.res`); regerar com `tools/build_characters.gd` (HANDOFF [3D]).
+  `appearance.age` (anos, opcional) define a idade. Extensões opcionais: `kit.collar` ("redonda"|"v"|"polo") e
+  `appearance.seed` (identidade do rosto).
+- `func set_age(years: float)` — tudo do MESMO modelo por blend shapes (modo NORMALIZED, formas absolutas): 15 anos
+  = forma `young` (mais baixo, cabeça proporcionalmente maior, ombros estreitos), 18 → adulto, massa até ~27, 33+
+  papada/pálpebras, barba por fazer, grisalho e entradas (shader). `set_lod(l)`, `set_kit(kit)`.
 - **Rig = `Skeleton3D` (`avatar.skeleton`) com ossos de NOMES FIXOS** (mudança de contrato: não são mais Node3D):
   `Hips` → `Spine` → `Chest` → `Neck` → `Head`; `Chest` → `ShoulderL/R` → `UpperArmL/R` → `ForearmL/R` → `HandL/R`;
   `Hips` → `ThighL/R` → `ShinL/R` → `FootL/R`. Repouso em pose "A" (braços ~25° abaixo da horizontal), base de
@@ -313,10 +313,10 @@ Extras: `pid`, `display_name`, `number`, `is_goalkeeper`, `on_pitch`, `sent_off`
   `StadiumBuilder.build(stadium_cfg, quality)` ("arena_moderna", "estadio_classico", "estadio_pequeno", "varzea",
   "ct_treino"; céu/sol por `time_of_day`), `CrowdBuilder` (MultiMesh, `crowd.set_excitement(0..1)`),
   `CharacterFactory` (árbitro, técnico de terno, olheiro, criança ~1,30 m, torcedor) — todos usam o mesmo rig.
-- Orçamentos medidos (ver HANDOFF [3B]; docs/ORCAMENTO.md prevalece): corpo LOD0 16 mil triângulos (+ cabelo em
-  hair cards até ~6,4 mil → avatar ≤ 23 mil), LOD1 5 mil (avatar ≤ 7,3 mil), LOD2 1,5 mil (avatar ≤ 2,3 mil);
-  2 draw calls por jogador (corpo + cabelo; + braçadeira/faixa/Label3D quando houver); texturas compartilhadas por
-  TODOS (variação só por instance uniforms). Use LOD0 só perto da câmera (< 12 m), LOD1 até ~35 m, LOD2 além.
+- Orçamentos medidos (ver HANDOFF [3D]; docs/ORCAMENTO.md prevalece): jogador completo LOD0 ~59 mil triângulos
+  (corpo 25 mil + uniforme/chuteiras ~28 mil + cabelo 3–6 mil — só perto da câmera), LOD1 ~7,7 mil (≤ 8,5 mil),
+  LOD2 ~2 mil (≤ 2,6 mil); malhas compartilhadas por todos (variação por blend shapes + instance uniforms, sem
+  texturas). Use LOD0 só perto da câmera (< 12 m), LOD1 até ~35 m, LOD2 além.
   Estádio ≤ 150 mil triângulos sem a torcida (medido < 10 mil), torcida 2 triângulos/pessoa.
 
 ---------------------------------------------------------------------------------------------------

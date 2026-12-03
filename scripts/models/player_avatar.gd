@@ -11,7 +11,11 @@ extends Node3D
 ##   add_child(av)
 ##   av.build(player_data.appearance, kit, 0)     # kit: {primary, secondary, accent, pattern, number, name,
 ##                                                #       is_goalkeeper, captain[, shorts, socks, outfit, collar]}
-##   av.set_age(player_data.age)                  # 15 -> 18 -> adulto -> veterano
+##   av.set_age(player_data.age)                  # só DADO: a idade não muda mais o visual (decisão do dono)
+##
+## MODELOS DO DONO (Agente 3E): `build_owner(OwnerModelData, kit, lod)` monta o avatar com um dos 5 modelos 3D do
+## dono (assets/jogadores_dono/, via ModelosDono.build) — mesmo esqueleto do contrato, mesma API; `owner_model`
+## fica != null. Sem os arquivos, tudo continua no placeholder procedural abaixo.
 ##
 ## RIG (para o Animador) — ossos com os nomes do contrato (BONES abaixo). Em repouso TODOS os ossos têm base
 ## identidade (eixos = eixos do personagem: +X direita, +Y cima, -Z frente), pose em "A". Animar = rotação LOCAL
@@ -36,6 +40,10 @@ const SKIN_SHADER: Shader = preload("res://scripts/models/shaders/skin.gdshader"
 const OUTFIT_SHADER: Shader = preload("res://scripts/models/shaders/outfit.gdshader")
 const HAIR_SHADER: Shader = preload("res://scripts/models/shaders/hair.gdshader")
 const LOD_COUNT := 3
+const OWNER_SHADER_KIT: Shader = preload("res://scripts/models/shaders/owner_kit.gdshader")
+## Idade VISUAL fixa (docs/MODELOS_DO_DONO.md: sem envelhecimento visual). Só o filme da infância (kit "child")
+## mantém o corpo de criança da idade passada no build.
+const VISUAL_AGE := 24.0
 ## Limites padrão das regiões do uniforme (t ao longo do braço/perna) — os mesmos do gerador da roupa.
 const SLEEVE_T := CgOutfit.SLEEVE_T
 const SHORTS_T := CgOutfit.SHORTS_T
@@ -59,6 +67,8 @@ var number_label: Label3D
 var name_label: Label3D
 var armband: MeshInstance3D
 var studs: Array[MeshInstance3D] = []   # (compatibilidade: as travas fazem parte da malha da chuteira)
+## Modelo do dono em uso (null = placeholder procedural).
+var owner_model: OwnerModelData = null
 
 var _bone_idx: Dictionary = {}
 var _skin: Skin
@@ -70,6 +80,7 @@ var _recede: float = 0.0
 var _height_m: float = 0.0
 var _face: Dictionary = {}
 var _outfit_parts: Array[String] = []
+var _vis_age: float = VISUAL_AGE
 
 
 # ------------------------------------------------------------------------------------------ recursos estáticos
@@ -147,26 +158,8 @@ func build(app: Dictionary, kit_in: Dictionary, lod_in: int = 0) -> void:
 	for k: Variant in kit_in:
 		kit[k] = kit_in[k]
 	lod = clampi(lod_in, 0, LOD_COUNT - 1)
-	for c: Node in get_children():
-		remove_child(c)
-		c.queue_free()
-	_attach.clear()
-	rig_root = Node3D.new()
-	rig_root.name = "Rig"
-	add_child(rig_root)
-	skeleton = Skeleton3D.new()
-	skeleton.name = "Skeleton"
-	rig_root.add_child(skeleton)
-	_bone_idx.clear()
-	for i: int in BONES.size():
-		skeleton.add_bone(BONES[i])
-		_bone_idx[BONES[i]] = i
-	for i: int in BONES.size():
-		if PARENTS[i] >= 0:
-			skeleton.set_bone_parent(i, PARENTS[i])
-	_skin = Skin.new()
-	for i: int in BONES.size():
-		_skin.add_bind(i, Transform3D.IDENTITY)
+	owner_model = null
+	_make_rig()
 	body = MeshInstance3D.new()
 	body.name = "Body"
 	skeleton.add_child(body)
@@ -194,9 +187,60 @@ func build(app: Dictionary, kit_in: Dictionary, lod_in: int = 0) -> void:
 	_build_kit_extras()
 	_assign_meshes()
 	var a: float = float(app.get("age", kit_in.get("age", age)))
-	age = -1.0
-	set_age(a)
+	age = a
+	_apply_profile(_visual_age_for(a))
 	rebuilt.emit()
+
+
+## Monta o avatar com um MODELO DO DONO já adaptado (OwnerModelAdapter): esqueleto do contrato (19 ossos, base
+## identidade, pose A — as juntas vêm do modelo), malha/materiais compartilhados e cores do uniforme por instância.
+## Mesma API do placeholder (skeleton, rebuilt, get_pivot, set_kit, set_lod, get_head_transform…).
+func build_owner(data: OwnerModelData, kit_in: Dictionary, lod_in: int = 0, app: Dictionary = {}) -> void:
+	appearance = app.duplicate()
+	kit = AvatarCatalog.default_kit()
+	for k: Variant in kit_in:
+		kit[k] = kit_in[k]
+	lod = clampi(lod_in, 0, LOD_COUNT - 1)
+	owner_model = data
+	_make_rig()
+	body = MeshInstance3D.new()
+	body.name = "Body"
+	skeleton.add_child(body)
+	body.skeleton = NodePath("..")
+	body.skin = _skin
+	outfit = null
+	hair = null
+	headband = null
+	_face = {}
+	_outfit_parts = []
+	_build_kit_extras()
+	_assign_meshes()
+	age = float(app.get("age", age))
+	_apply_profile(VISUAL_AGE)
+	rebuilt.emit()
+
+
+func _make_rig() -> void:
+	for c: Node in get_children():
+		remove_child(c)
+		c.queue_free()
+	_attach.clear()
+	rig_root = Node3D.new()
+	rig_root.name = "Rig"
+	add_child(rig_root)
+	skeleton = Skeleton3D.new()
+	skeleton.name = "Skeleton"
+	rig_root.add_child(skeleton)
+	_bone_idx.clear()
+	for i: int in BONES.size():
+		skeleton.add_bone(BONES[i])
+		_bone_idx[BONES[i]] = i
+	for i: int in BONES.size():
+		if PARENTS[i] >= 0:
+			skeleton.set_bone_parent(i, PARENTS[i])
+	_skin = Skin.new()
+	for i: int in BONES.size():
+		_skin.add_bind(i, Transform3D.IDENTITY)
 
 
 ## Partes da roupa (ids das peças geradas) a partir do kit.
@@ -233,6 +277,16 @@ func _outfit_spec() -> Array[String]:
 
 
 func _assign_meshes() -> void:
+	if owner_model != null:
+		body.mesh = owner_model.meshes[clampi(lod, 0, owner_model.meshes.size() - 1)]
+		body.material_override = null
+		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod < 2 \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if number_label:
+			number_label.visible = lod < 2
+		if name_label:
+			name_label.visible = lod == 0
+		return
 	_outfit_parts = _outfit_spec()
 	# LOD1/LOD2 com uniforme de jogo completo: corpo sem a pele que fica sempre coberta (menos vértices/triângulos)
 	var full_kit: bool = str(kit.get("outfit", "football")) in ["football", "referee"] and _outfit_parts.size() >= 4
@@ -294,11 +348,29 @@ func _build_kit_extras() -> void:
 		arm.add_child(armband)
 
 
-## Idade em anos: 15 = corpo/rosto adolescente (blend shape young), 18 = adulto jovem; 19–27 rosto mais
-## anguloso e mais massa; 33+ grisalho, rugas, entradas, papada. Abaixo de 15 (criança) usa o jovem mais magro.
+## Idade em anos — SÓ DADO (decisão do dono, docs/MODELOS_DO_DONO.md): guarda `age`, mas não muda mais a malha,
+## a altura, o rosto nem as cores. A API continua existindo para quem já a chama (partida, carreira).
 func set_age(years: float) -> void:
 	age = years
+
+
+## Idade visual usada na construção: adulto fixo (VISUAL_AGE), exceto a criança do filme da infância.
+func _visual_age_for(years: float) -> float:
+	if str(kit.get("outfit", "football")) == "child" and years < 15.0:
+		return years
+	return VISUAL_AGE
+
+
+## Perfil visual por idade do placeholder (aplicado UMA vez no build): 15 = corpo/rosto adolescente, 18 = adulto
+## jovem; 19–27 mais anguloso e com mais massa; 33+ grisalho, rugas, entradas; < 15 (criança) o jovem mais magro.
+func _apply_profile(years: float) -> void:
+	_vis_age = years
 	if skeleton == null:
+		return
+	if owner_model != null:
+		_apply_rest()
+		_place_attachments()
+		_apply_colors()
 		return
 	_young = 1.0 - clampf((years - 15.0) / 3.0, 0.0, 1.0)
 	var build_id: String = str(appearance.get("body_build", "atletico"))
@@ -329,6 +401,8 @@ func _seed() -> int:
 
 
 func _cur_joints() -> PackedVector3Array:
+	if owner_model != null:
+		return owner_model.joints
 	return CgBody.joints({"young": _young, "bulk": _bulk, "slim": _slim})
 
 
@@ -341,8 +415,14 @@ func _apply_rest() -> void:
 		_skin.set_bind_pose(i, Transform3D(Basis.IDENTITY, -j[i]))
 	# reatribui o Skin para o servidor de render usar as novas bind poses
 	for mi: MeshInstance3D in [body, outfit]:
+		if mi == null:
+			continue
 		mi.skin = null
 		mi.skin = _skin
+	if owner_model != null:
+		rig_root.scale = Vector3.ONE
+		_height_m = owner_model.height
+		return
 	var h_cm: float = float(appearance.get("height_cm", 0))
 	var t: float = 1.0 - _young
 	var nat: float = natural_height(t)
@@ -373,7 +453,7 @@ func _face_weights() -> Dictionary:
 
 func _shape_weights() -> Dictionary:
 	var w: Dictionary = _face.duplicate()
-	var y: float = age
+	var y: float = _vis_age
 	w["young"] = _young
 	w["bulk"] = _bulk
 	w["slim"] = _slim
@@ -418,6 +498,19 @@ func _update_hair() -> void:
 
 func _place_attachments() -> void:
 	var j: PackedVector3Array = _cur_joints()
+	if owner_model != null:
+		var ob: float = owner_model.back_z + 0.012
+		if number_label:
+			number_label.position = Vector3(0, 0.04, ob - j[2].z) + owner_model.number_offset
+			number_label.rotation = Vector3(-0.06, 0, 0)
+		if name_label:
+			name_label.position = Vector3(0, 0.15, ob - j[2].z - 0.008) + owner_model.number_offset
+			name_label.rotation = Vector3(-0.14, 0, 0)
+		if armband:
+			var d0: Vector3 = j[7] - j[6]
+			var b0 := Basis(Quaternion(Vector3.UP, d0.normalized()))
+			armband.transform = Transform3D(b0 * Basis.from_scale(Vector3(0.065, 1.0, 0.065)), d0 * 0.30)
+		return
 	var bz: Vector2 = back_z()
 	var back: float = lerpf(bz.y, bz.x, _young) + 0.017 + _bulk * 0.008 - _slim * 0.006
 	if number_label:
@@ -436,6 +529,9 @@ func _place_attachments() -> void:
 
 
 func _apply_colors() -> void:
+	if owner_model != null:
+		_apply_owner_colors()
+		return
 	var app: Dictionary = appearance
 	var skin := Color(AppearanceIds.SKIN_TONES[clampi(int(app.get("skin_tone", 4)), 0, 9)])
 	var hc := Color(str(app.get("hair_color", "#3b2416")))
@@ -476,13 +572,13 @@ func _apply_colors() -> void:
 		if part.begins_with("socks"):
 			sock_top = CgOutfit.SOCK_TOP_HIGH if part == "socks_high" else CgOutfit.SOCK_TOP
 	var feet_cov: float = 0.0 if barefoot else 1.0
-	var grey: float = smoothstep(32.0, 44.0, age) * 0.8
-	var wrinkles: float = smoothstep(29.0, 41.0, age)
+	var grey: float = smoothstep(32.0, 44.0, _vis_age) * 0.8
+	var wrinkles: float = smoothstep(29.0, 41.0, _vis_age)
 	var gloves: float = 1.0 if gk or "luvas_goleiro" in accs else 0.0
 	var style: String = str(app.get("hair_style", "militar"))
 	var beard: int = int(AvatarCatalog.BEARD_INDEX.get(str(app.get("beard", "nenhuma")), 0))
 	var brows: int = int(AvatarCatalog.BROW_INDEX.get(str(app.get("brows", "media")), 1))
-	var stubble: float = 0.0 if age < 17.0 else (0.25 + 0.5 * float(_seed() % 7) / 7.0) * (1.0 - 0.6 * float(hc.get_luminance() > 0.45))
+	var stubble: float = 0.0 if _vis_age < 17.0 else (0.25 + 0.5 * float(_seed() % 7) / 7.0) * (1.0 - 0.6 * float(hc.get_luminance() > 0.45))
 	var mi: MeshInstance3D = body
 	mi.set_instance_shader_parameter("skin_color", skin)
 	mi.set_instance_shader_parameter("hair_color", hc)
@@ -512,6 +608,40 @@ func _apply_colors() -> void:
 		hair.set_instance_shader_parameter("accent_color", Color(str(kit.get("headband_color", acc.to_html()))))
 	if headband:
 		headband.set_instance_shader_parameter("accent_color", Color(str(kit.get("headband_color", acc.to_html()))))
+	if number_label:
+		number_label.modulate = s if pattern != 0 or s.get_luminance() < 0.9 or p.get_luminance() < 0.6 else acc
+		if (number_label.modulate as Color).is_equal_approx(p):
+			number_label.modulate = acc
+		number_label.outline_modulate = acc if not acc.is_equal_approx(number_label.modulate) else p
+	if name_label:
+		name_label.modulate = number_label.modulate if number_label else s
+		name_label.outline_modulate = number_label.outline_modulate if number_label else acc
+
+
+## Cores do uniforme no modelo do dono (instance uniforms do owner_kit.gdshader, materiais compartilhados).
+func _apply_owner_colors() -> void:
+	var o: String = str(kit.get("outfit", "football"))
+	var gk: bool = bool(kit.get("is_goalkeeper", false))
+	var p := Color(str(kit.get("primary", "#c8102e")))
+	var s := Color(str(kit.get("secondary", "#ffffff")))
+	var acc := Color(str(kit.get("accent", "#111111")))
+	var shorts := Color(str(kit.get("shorts", s.to_html() if not gk else "#1a1a1a")))
+	var socks := Color(str(kit.get("socks", p.to_html())))
+	var pattern: int = int(AvatarCatalog.KIT_PATTERNS.get(str(kit.get("pattern", "liso")), 0))
+	if o != "football":
+		pattern = 0
+	var bst: Dictionary = AvatarCatalog.boot_style(str(appearance.get("boots", "classica_preta")))
+	var boots := Color(str(kit.get("boots_color", appearance.get("boots_color", bst["color"]))))
+	if o != "football" and o != "referee":
+		boots = Color(str(kit.get("shoes_color", "#1a1a1a")))
+	body.set_instance_shader_parameter("shirt_color", p)
+	body.set_instance_shader_parameter("shirt2_color", s)
+	body.set_instance_shader_parameter("shirt3_color", acc)
+	body.set_instance_shader_parameter("shorts_color", shorts)
+	body.set_instance_shader_parameter("socks_color", socks)
+	body.set_instance_shader_parameter("boots_color", boots)
+	body.set_instance_shader_parameter("gloves_color", Color(str(kit.get("gloves", "#f4f4f4"))))
+	body.set_instance_shader_parameter("kit_params", Vector4(pattern, float(kit.get("dirt", 0.0)), 1.0 if gk else 0.0, 0.0))
 	if number_label:
 		number_label.modulate = s if pattern != 0 or s.get_luminance() < 0.9 or p.get_luminance() < 0.6 else acc
 		if (number_label.modulate as Color).is_equal_approx(p):
@@ -593,6 +723,8 @@ func get_bone_global_transform(bone: String) -> Transform3D:
 ## Para câmera em 1ª pessoa: posição entre os olhos, orientação da cabeça.
 func get_head_transform() -> Transform3D:
 	var t: Transform3D = get_bone_global_transform("Head")
+	if owner_model != null:
+		return Transform3D(t.basis, t * (owner_model.eye - owner_model.joints[4]))
 	var r: Dictionary = rig_data()
 	var eye: Vector3 = (r["adult"]["eye"] as Vector3).lerp(r["young"]["eye"], _young)
 	var j: PackedVector3Array = _cur_joints()
@@ -655,7 +787,8 @@ func estimated_memory_bytes() -> int:
 	var verts: int = 0
 	for mi: MeshInstance3D in [body, outfit]:
 		if mi and mi.mesh:
-			verts += mi.mesh.surface_get_array_len(0)
+			for si: int in mi.mesh.get_surface_count():
+				verts += mi.mesh.surface_get_array_len(si)
 	return verts * 48 + 8000
 
 

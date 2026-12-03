@@ -124,7 +124,7 @@ void fragment() {
 	vec3 hc = mix(hair_color, vec3(0.62, 0.61, 0.6), grey);
 	vec3 skin_alb = skin_color * 0.74;   // paleta "percebida" → albedo um pouco mais escuro
 	vec3 col = skin_alb;
-	float rough = 0.6;
+	float rough = 0.66;
 	float spec = 0.26;
 	float skin = 1.0;
 	float h = 0.0;  // relevo procedural

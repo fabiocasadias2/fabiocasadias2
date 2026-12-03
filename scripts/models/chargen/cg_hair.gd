@@ -185,11 +185,18 @@ func grow(th: float, ph: float, spec: Dictionary) -> Array:
 	var curl_r: float = float(spec.get("curl_r", 0.0))
 	var turns: float = float(spec.get("curl_turns", 0.0))
 	var wave: float = float(spec.get("wave", 0.0))
+	var follow: float = float(spec.get("follow", 0.0))
 	var phase: float = rng.randf() * TAU
 	var base_pts: Array = [p]
 	for k: int in segs:
 		var t: float = float(k + 1) / float(segs)
 		d = (d + Vector3(0, -1, 0) * grav * step * 12.0).normalized()
+		if follow > 0.0:
+			# acompanha a curvatura do crânio (mecha deitada): tira parte da componente que se afasta da cabeça
+			var gf: Vector3 = head.grad(p)
+			var out_c: float = d.dot(gf)
+			if out_c > 0.0:
+				d = (d - gf * out_c * follow).normalized()
 		if target != null:
 			var to: Vector3 = (target as Vector3) - p
 			if to.length() < step * 1.2:
@@ -344,18 +351,18 @@ func build_style(st: String) -> void:
 			# corte militar: base densa (casca) + mechas curtas deitadas, sem espetar
 			_cap(0.0032)
 			_tufts(_density(270), 0.016, 0.028, 3, 0.0062, 0.0012, 3, func(th: float, ph: float) -> bool: return true,
-				comb_back, 0.02, 0.0, 0.0024, 0.0008, {"side_short": 0.55, "taper": 0.45})
+				comb_back, 0.02, 0.0, 0.0024, 0.0008, {"side_short": 0.55, "taper": 0.45, "follow": 0.8})
 		"undercut":
 			var topmask := func(th: float, ph: float) -> bool: return ph > deg_to_rad(28.0) + 0.25 * absf(sin(th)) * 0.0 and absf(th) < 2.2 or ph > deg_to_rad(58.0)
 			_cap(0.0014, 36, 10, func(th: float) -> float: return deg_to_rad(26.0) if absf(th) < 2.3 else deg_to_rad(50.0))
-			_tufts(_density(100), 0.055, 0.085, 6, 0.019, 0.0032, 4, topmask, comb_back, 0.28, 0.12, 0.003, 0.009, {"taper": 0.5})
+			_tufts(_density(110), 0.055, 0.085, 6, 0.016, 0.0028, 4, topmask, comb_back, 0.12, 0.3, 0.003, 0.006, {"taper": 0.5, "follow": 0.85})
 		"topete":
 			_cap(0.002)
 			_tufts(_density(125), 0.020, 0.070, 5, 0.017, 0.003, 4, func(th: float, ph: float) -> bool: return true,
 				func(q: Vector3, n: Vector3, th: float, ph: float) -> Vector3:
 					var front: float = smoothstep(0.02, -0.06, q.z)
 					return _tan(n, Vector3(q.x * 0.5, 0.25 + 0.9 * front, 1.0).normalized()),
-				0.35, 0.0, 0.003, 0.013, {"front_long": true, "taper": 0.5})
+				0.35, 0.0, 0.003, 0.013, {"front_long": true, "taper": 0.5, "follow": 0.4})
 		"moicano":
 			var strip := func(th: float, ph: float) -> bool: return absf(sin(th) * cos(ph)) < 0.20
 			_cap(0.0015, 36, 10, func(th: float) -> float: return deg_to_rad(64.0) if absf(th) < 2.5 else deg_to_rad(10.0))
@@ -373,15 +380,15 @@ func build_style(st: String) -> void:
 		"medio":
 			_cap(0.003, 36, 10, Callable(), 0.12)
 			_tufts(_density(90), 0.075, 0.110, 7, 0.022, 0.0035, 4, func(th: float, ph: float) -> bool: return true,
-				comb_fringe, 0.15, 0.75, 0.003, 0.008, {"body": true, "taper": 0.55})
+				comb_fringe, 0.15, 0.75, 0.003, 0.008, {"body": true, "taper": 0.55, "fringe_cut": true, "follow": 0.5})
 		"ondulado":
 			_cap(0.003, 36, 10, Callable(), 0.12)
 			_tufts(_density(80), 0.080, 0.120, 8, 0.022, 0.0035, 4, func(th: float, ph: float) -> bool: return true,
-				comb_back, 0.18, 0.7, 0.003, 0.009, {"wave": 0.006, "body": true, "taper": 0.55})
+				comb_back, 0.18, 0.7, 0.003, 0.009, {"wave": 0.006, "body": true, "taper": 0.55, "follow": 0.6})
 		"comprido":
 			_cap(0.003, 36, 10, Callable(), 0.2)
 			_tufts(_density(70), 0.20, 0.26, 9, 0.026, 0.0036, 4, func(th: float, ph: float) -> bool: return true,
-				comb_down, 0.15, 0.9, 0.003, 0.010, {"body": true, "front_short": true, "taper": 0.6})
+				comb_down, 0.15, 0.9, 0.003, 0.010, {"body": true, "front_short": true, "taper": 0.6, "follow": 0.6})
 		"rabo":
 			_cap(0.0025)
 			var tie := Vector3(0.0, 0.005, 0.112)
@@ -421,9 +428,11 @@ func _tufts(count: int, lmin: float, lmax: float, segs: int, width: float, thick
 			L *= lerpf(0.35, 1.0, smoothstep(0.6, 0.0, absf(th))) * lerpf(0.6, 1.0, top)
 		if extra.has("front_short") and absf(th) < 0.9 and ph < deg_to_rad(60.0):
 			L *= 0.55
+		if extra.has("fringe_cut") and absf(th) < 1.1:
+			L *= lerpf(0.45, 1.0, smoothstep(0.5, 1.1, absf(th)))   # franja acima das sobrancelhas
 		var spec: Dictionary = {"len": L, "segs": _segs(segs), "comb": comb, "lift": lift, "gravity": gravity,
 			"off0": off0, "off_gain": gain}
-		for k: String in ["curl_r", "curl_turns", "wave", "target", "body"]:
+		for k: String in ["curl_r", "curl_turns", "wave", "target", "body", "follow"]:
 			if extra.has(k):
 				spec[k] = extra[k]
 		var pts: Array = grow(th, ph, spec)

@@ -725,6 +725,38 @@ func pressure_factor() -> float:
 	return 1.0 + n * 0.32 * (1.15 - comp * 0.7)
 
 
+## Cansaço → imprecisão (Agente 5B): abaixo de 75 % de fôlego o erro cresce até +60 %.
+func fatigue_factor() -> float:
+	return 1.0 + clampf(0.75 - stamina, 0.0, 0.75) * 0.8
+
+
+## Batida "torta" (canela/raspão): sob pressão, cansado, de pé fraco ou com pouca técnica a bola sai bem
+## desviada e com a força errada — fonte realista de laterais, tiros de meta e sobras (Agente 5B).
+func _maybe_mishit(v: Vector3, kind: String, press: float, fat: float, wf: float) -> Vector3:
+	var tech: float = a_short
+	if kind in ["cross", "corner"]:
+		tech = a_cross
+	elif kind in ["lob", "long", "clear", "goal_kick", "gk_kick"]:
+		tech = a_long
+	elif kind in ["shoot", "power", "volley", "chip", "free_kick", "bicycle"]:
+		tech = a_finish
+	var p: float = 0.012 + (press - 1.0) * 0.1 + (fat - 1.0) * 0.12 + (1.0 - tech) * 0.07 + (wf - 1.0) * 0.08
+	if kind == "volley" or kind == "bicycle":
+		p += 0.08
+	if kind == "clear":
+		p += 0.06
+	if engine != null:
+		p *= clampf(engine.accuracy_mult(self), 0.7, 1.4)
+	if rng.randf() >= clampf(p, 0.005, 0.32):
+		return v
+	var sg: float = 1.0 if rng.randf() < 0.5 else -1.0
+	var out: Vector3 = KickSolver.rotate_y(v, sg * rng.randf_range(0.25, 0.75)) * rng.randf_range(0.7, 1.3)
+	out.y = v.y * rng.randf_range(0.6, 1.6) + rng.randf_range(0.0, 2.0)
+	if engine != null:
+		engine.note_out("mishit", kind)
+	return out
+
+
 func _do_kick() -> void:
 	var kind: String = act_name
 	var p: Dictionary = act_params
@@ -750,6 +782,7 @@ func _do_kick() -> void:
 	var weak: bool = str(p.get("foot_used", foot)) != foot
 	var wf: float = 1.0 if not weak else lerpf(2.2, 1.05, (weak_foot - 1) / 4.0)
 	var press: float = pressure_factor() if not gk_hands else 1.0
+	var fat: float = fatigue_factor() if not gk_hands else 1.0
 	var spin_amt: float = float(p.get("curve", 0.0))
 	var v: Vector3
 	var spin := Vector3.ZERO
@@ -760,12 +793,13 @@ func _do_kick() -> void:
 			var skill: float = a_short * trait_mod("pass_accuracy")
 			if kind == "through":
 				skill = (a_short * 0.5 + a_vision * 0.5) * trait_mod("through_pass_accuracy")
-			var sig: float = (0.012 + 0.07 * (1.08 - skill)) * press * wf * acc
+			var sig: float = (0.016 + 0.085 * (1.08 - skill)) * press * wf * acc * fat
 			sig *= 1.0 + dist / 40.0
 			var arrive: float = float(p.get("arrive", lerpf(3.2, 7.5, power)))
 			v = KickSolver.ground_pass(from, target, arrive)
 			v = KickSolver.rotate_y(v, rng.randfn(0.0, sig))
-			v *= 1.0 + rng.randfn(0.0, sig * 0.7)
+			# força errada (passe longo demais/curto) — sob pressão e cansado erra mais (Agente 5B)
+			v *= 1.0 + rng.randfn(0.0, sig * 1.8)
 		"lob", "cross", "long", "clear", "gk_kick", "gk_throw", "throw_in", "goal_kick", "corner":
 			var sk: float = a_long * trait_mod("long_pass_accuracy")
 			if kind == "cross" or kind == "corner":
@@ -775,7 +809,15 @@ func _do_kick() -> void:
 			elif kind == "throw_in":
 				sk = 0.5 + a_short * 0.5
 			var loft: float = float(p.get("loft", 0.55 if kind != "gk_throw" and kind != "throw_in" else 0.15))
-			var err_r: float = dist * (0.018 + 0.07 * (1.08 - sk)) * press * wf * acc
+			# erro de alcance: cruzamentos e chutões erram bem mais que lançamentos curtos (Agente 5B)
+			var base_e: float = 0.018 + 0.07 * (1.08 - sk)
+			if kind == "cross" or kind == "corner":
+				base_e = 0.03 + 0.11 * (1.08 - sk)
+			elif kind == "clear":
+				base_e = 0.07 + 0.12 * (1.08 - sk)
+			elif kind == "lob" or kind == "long":
+				base_e = 0.024 + 0.085 * (1.08 - sk)
+			var err_r: float = dist * base_e * press * wf * acc * fat
 			var t2: Vector3 = target + Vector3(rng.randfn(0.0, err_r), 0.0, rng.randfn(0.0, err_r))
 			t2.y = float(p.get("target_height", Ball.R))
 			var ft: float = float(p.get("flight", KickSolver.lob_flight_time(dist, loft)))
@@ -803,12 +845,14 @@ func _do_kick() -> void:
 			var spd: float = lerpf(14.0, 22.0 + 12.0 * a_power, power) * trait_mod("shot_power")
 			if kind == "chip":
 				spd = lerpf(9.0, 15.0, power)
-			var sig2: float = (0.018 + 0.07 * (1.08 - fin)) * (0.65 + power * 0.8) * press * wf * acc
+			var sig2: float = (0.032 + 0.1 * (1.08 - fin)) * (0.6 + power * 0.8) * press * wf * acc * fat
 			if kind == "volley":
 				sig2 *= 1.5
 			var aim: Vector3 = target
-			aim.z += rng.randfn(0.0, sig2 * dgoal)
-			aim.y = maxf(0.1, aim.y + rng.randfn(0.0, sig2 * dgoal * 0.8) + maxf(0.0, power - 0.85) * 1.6)
+			# o erro cresce mais que linearmente com a distância (de longe quase nunca no ângulo) — Agente 5B
+			var dk: float = dgoal * (1.0 + dgoal / 26.0) if kind != "penalty" else dgoal
+			aim.z += rng.randfn(0.0, sig2 * dk)
+			aim.y = maxf(0.1, aim.y + rng.randfn(0.0, sig2 * dk * 0.8) + maxf(0.0, power - 0.85) * 1.6)
 			if spin_amt != 0.0:
 				var cmul: float = a_curve * (trait_mod("free_kick_curve") if kind == "free_kick" else 1.0)
 				spin = Vector3(0, -spin_amt * (6.0 + 10.0 * cmul), 0)
@@ -821,8 +865,14 @@ func _do_kick() -> void:
 				v = KickSolver.shot(from, aim, spd, spin)
 	if v.length() < 0.01:
 		return
+	if not gk_hands and kind != "penalty":
+		v = _maybe_mishit(v, kind, press, fat, wf)
 	if holding_ball:
 		ball.holder = null
+	if gk_hands:
+		# a bola sai das mãos no ponto de lançamento (dentro do campo): no lateral, segurada de costas para o campo
+		# ela ficava além da linha e saía de novo no mesmo passo (laterais em laço) — Agente 5B
+		ball.pos = from
 	ball.kick(v, spin, self, kind)
 	no_touch_t = 0.28
 	last_touch_time = ball.time
@@ -866,7 +916,7 @@ func _do_header() -> void:
 	var to_goal: bool = bool(act_params.get("on_goal", false))
 	var hs: float = a_head * trait_mod("header_accuracy")
 	var acc: float = engine.accuracy_mult(self) if engine else 1.0
-	var sig: float = (0.03 + 0.12 * (1.08 - hs)) * pressure_factor() * acc
+	var sig: float = (0.03 + 0.12 * (1.08 - hs)) * pressure_factor() * acc * fatigue_factor()
 	var spd: float = lerpf(8.0, 15.0 + 5.0 * a_strength, float(act_params.get("power", 0.7))) * trait_mod("header_power")
 	var aim: Vector3 = target
 	var d: float = ball.pos.distance_to(target)
@@ -1073,7 +1123,7 @@ func update_save_volume() -> void:
 		save_b = pos + dive_dir * 0.95 + Vector3(0, hh, 0)
 		if act_name == "gk_dive_high":
 			save_b = pos + Vector3(0, 2.25 + 0.35 * a_jump, 0) + dive_dir * 0.3
-		save_r = 0.34 * trait_mod("gk_reach")
+		save_r = 0.4 * trait_mod("gk_reach")
 	elif act == Act.GK_CATCH:
 		save_a = pos + Vector3(0, 0.3, 0)
 		save_b = pos + Vector3(0, 2.3 + 0.3 * a_jump, 0) + facing * 0.3

@@ -71,6 +71,9 @@ var result: Dictionary = {}
 var shot_id: int = 0
 var last_shot: Dictionary = {}
 var halves_swapped: bool = false
+## Diagnóstico de bola fora (Agente 5B): "<reinício>:<último tipo de toque>" -> contagem (tests/dev/match_sim_runner).
+var out_causes: Dictionary = {}
+var _dbg_band: bool = false
 
 var _entrance_t: float = 0.0
 ## Duração mínima da entrada (s de simulação): o CameraRig estende para caber a cinemática de escalações (Agente 6).
@@ -420,6 +423,12 @@ func sim_step(dt: float) -> void:
 		_slide_checks()
 		if possession_side != "":
 			stats.possession_time[possession_side] += dt
+		if OS.has_feature("editor") or true:
+			note_out("zfrac", "wide" if absf(ball.pos.z) > 24.0 else ("mid" if absf(ball.pos.z) > 12.0 else "center"))
+			var inb: bool = absf(ball.pos.z) > 31.0 and ball.carrier == null
+			if inb and not _dbg_band:
+				note_out("band", "enter_out" if ball.vel.z * signf(ball.pos.z) > 0.5 else "enter_in")
+			_dbg_band = inb
 	officials.step(dt, ball.pos, rules.state)
 	if benches:
 		benches.step(dt, ball.pos)
@@ -523,8 +532,9 @@ func _ball_interactions() -> void:
 		if p == ball.intended:
 			reach += 0.25
 		if dh > reach or by > 1.55:
-			# bloqueio com o corpo (bola rápida passando pelo jogador)
-			if dh < 0.42 and by < 1.85 and ball.speed() > 9.0 and ball.last_touch != p and sim_time - ball.last_kick_time > 0.08:
+			# bloqueio com o corpo (bola rápida passando pelo jogador); chutes: corpo/perna esticada alcança mais
+			var br: float = 0.58 if _is_shot_kind(ball.last_kick_kind) or ball.last_kick_kind == "cross" else 0.42
+			if dh < br and by < 1.85 and ball.speed() > 9.0 and ball.last_touch != p and sim_time - ball.last_kick_time > 0.08:
 				_block(p)
 				return
 			continue
@@ -568,7 +578,11 @@ func _auto_poke(c: Footballer) -> void:
 			return
 		if not gk_hands and rng.randf() < clampf(p, 0.015, 0.18):
 			var dir: Vector3 = (o.facing + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))).normalized()
-			ball.kick(dir * rng.randf_range(2.5, 5.0), Vector3.ZERO, o, "tackle")
+			var od: Vector3 = _outward_dir(ball.pos, o.side)
+			if od != Vector3.ZERO and rng.randf() < 0.55:
+				ball.kick(od * rng.randf_range(5.0, 9.0) + Vector3(0, rng.randf_range(0.0, 1.2), 0), Vector3.ZERO, o, "tackle")
+			else:
+				ball.kick(dir * rng.randf_range(2.5, 5.0), Vector3.ZERO, o, "tackle")
 			o.no_touch_t = 0.08
 			c.stun_t = 0.25
 			stats.add_player(o, "tackles", 1)
@@ -611,6 +625,10 @@ func _try_control(p: Footballer) -> void:
 	var limit: float = 9.0 + 15.0 * first
 	if ball.pos.y > 0.9:
 		limit *= 0.75
+	# domínio sob pressão (adversário colado) é pior — Agente 5B
+	var opp_close: Footballer = nearest_opponent(p, 1.6)
+	if opp_close != null:
+		limit *= 0.72 + 0.18 * p.a_composure
 	var intended: bool = ball.intended == p
 	var lt: Footballer = ball.last_touch as Footballer
 	var is_opp_pass: bool = lt != null and lt.side != p.side and sim_time - ball.last_kick_time < 3.0 and ball.speed() > 4.0
@@ -623,6 +641,20 @@ func _try_control(p: Footballer) -> void:
 		var chance: float = clampf(0.35 + 0.5 * p.a_intercept * p.trait_mod("interception_range") - ball.speed() * 0.012, 0.15, 0.92)
 		chance *= 0.7 + 0.4 * (teams[p.side] as TeamAI).ai_skill if not is_human(p) else 1.0
 		if rng.randf() > chance:
+			return
+		# defensor perto do próprio gol cortando cruzamento/passe/chute: muitas vezes manda para escanteio — Agente 5B
+		var own_x: float = -Consts.HALF_LENGTH * attack_dir(p.side)
+		if absf(own_x - ball.pos.x) < 20.0 and absf(ball.pos.z) < 26.0 and not p.is_goalkeeper:
+			var pc: float = {"cross": 0.42, "lob": 0.3, "long": 0.3, "free_kick": 0.35, "through": 0.22, "pass": 0.1,
+				"shoot": 0.4, "power": 0.4, "volley": 0.4, "header": 0.25, "header_shot": 0.35}.get(ball.last_kick_kind, 0.08)
+			pc *= 1.15 - 0.4 * p.a_composure + count_opponents_near(p, 2.0) * 0.12
+			if rng.randf() < pc:
+				_concede_corner(p)
+				return
+		# corte esticado: bola forte só é desviada (sobra, lateral, escanteio) — Agente 5B
+		var bs: float = ball.speed()
+		if bs > 8.0 and rng.randf() < clampf(0.12 + bs * 0.02 - p.a_control * 0.15 - p.a_intercept * 0.1, 0.05, 0.45):
+			_deflect(p, 0.5)
 			return
 	if rs > limit:
 		# domínio ruim: a bola espirra
@@ -654,11 +686,69 @@ func _block(p: Footballer) -> void:
 	v *= 0.35
 	v += Vector3(rng.randf_range(-2, 2), rng.randf_range(0.5, 3.0), rng.randf_range(-2, 2))
 	var was_shot: bool = _is_shot_kind(ball.last_kick_kind)
+	# chute/cruzamento travado: muitas vezes a bola segue desviada e sai pela linha de fundo (escanteio) — Agente 5B
+	if (was_shot or ball.last_kick_kind == "cross") and rng.randf() < 0.55:
+		var sg: float = 1.0 if rng.randf() < 0.5 else -1.0
+		v = KickSolver.rotate_y(ball.vel, sg * rng.randf_range(0.3, 0.9)) * rng.randf_range(0.4, 0.7)
+		v.y = rng.randf_range(0.5, 4.5)
 	ball.kick(v, Vector3.ZERO, p, "deflect")
 	p.no_touch_t = 0.2
 	if was_shot:
 		stats.add_player(p, "blocks", 1)
 	_touch(p)
+
+
+## Desvio (corte esticado) de uma bola forte: sobra para o lado, às vezes para fora perto das linhas (Agente 5B).
+func _deflect(p: Footballer, out_chance: float) -> void:
+	var bs: float = ball.speed()
+	var v: Vector3 = KickSolver.rotate_y(ball.vel, rng.randf_range(-1.3, 1.3)) * rng.randf_range(0.3, 0.65)
+	var od: Vector3 = _outward_dir(ball.pos, p.side)
+	if od != Vector3.ZERO and rng.randf() < out_chance:
+		v = od * bs * rng.randf_range(0.45, 0.7)
+	v.y = absf(v.y) + rng.randf_range(0.3, 2.5)
+	ball.kick(v, Vector3.ZERO, p, "deflect")
+	p.no_touch_t = 0.3
+	_touch(p)
+	_clear_anim(p)
+
+
+## Corte para escanteio (Agente 5B): o defensor manda a bola pela própria linha de fundo, sempre por fora das
+## traves (nunca contra o próprio gol).
+func _concede_corner(p: Footballer) -> void:
+	var own_x: float = -Consts.HALF_LENGTH * attack_dir(p.side)
+	var gx: float = signf(own_x)
+	var zs: float = signf(ball.pos.z) if absf(ball.pos.z) > 0.3 else (1.0 if rng.randf() < 0.5 else -1.0)
+	var dx: float = maxf(absf(own_x - ball.pos.x), 0.5)
+	var zc: float = zs * maxf(absf(ball.pos.z) + rng.randf_range(2.0, 9.0), Consts.GOAL_WIDTH * 0.5 + rng.randf_range(2.5, 10.0))
+	zc = clampf(zc, -Consts.HALF_WIDTH + 1.0, Consts.HALF_WIDTH - 1.0)
+	var v: Vector3 = Vector3(gx * dx, 0.0, zc - ball.pos.z).normalized() * rng.randf_range(8.0, 13.0)
+	v.y = rng.randf_range(1.5, 6.0)
+	ball.kick(v, Vector3.ZERO, p, "deflect")
+	p.no_touch_t = 0.35
+	_touch(p)
+	_clear_anim(p)
+
+
+## Animação do corte/desvio (cabeceio se a bola vem alta, senão batida curta) — passa pela API do Footballer
+## para também ficar gravada no replay.
+func _clear_anim(p: Footballer) -> void:
+	if ball.pos.y > 1.3:
+		p.play_anim("header", {"contact_time": 0.05})
+	else:
+		p.play_anim("pass", {"contact_time": 0.05, "power": 0.9})
+
+
+## Direção "para fora" para cortes/desvios perto das linhas (Agente 5B): a lateral mais próxima ou, perto da própria
+## linha de fundo (fora da boca do gol), a linha de fundo. ZERO quando a bola está longe das linhas.
+func _outward_dir(p: Vector3, def_side: String) -> Vector3:
+	var own_x: float = -Consts.HALF_LENGTH * attack_dir(def_side)
+	var dz: float = Consts.HALF_WIDTH - absf(p.z)
+	var dx: float = absf(own_x - p.x)
+	if dx < 14.0 and absf(p.z) > Consts.GOAL_WIDTH * 0.5 + 3.0 and dx < dz:
+		return Vector3(signf(own_x), 0, signf(p.z) * 0.6).normalized()
+	if dz < 12.0:
+		return Vector3(rng.randf_range(-0.5, 0.5), 0, signf(p.z + 0.001)).normalized()
+	return Vector3.ZERO
 
 
 func _gk_save_check(gk: Footballer) -> bool:
@@ -708,8 +798,12 @@ func _gk_save_check(gk: Footballer) -> bool:
 	# espalma / soco: para o lado (às vezes para escanteio)
 	var gsign: float = float(own_goal_sign)
 	var out := Vector3(-gsign * rng.randf_range(2.0, 6.0), rng.randf_range(1.0, 4.5), signf(ball.pos.z - gk.pos.z + 0.01) * rng.randf_range(3.0, 7.0))
-	if rng.randf() < 0.35:
+	# chute forte/no canto: espalma para escanteio (pela linha de fundo) ou por cima do travessão — Agente 5B
+	var p_corner: float = clampf(0.3 + (spd - 12.0) * 0.03 + absf(ball.pos.z - gk.pos.z) * 0.08, 0.3, 0.75)
+	if rng.randf() < p_corner:
 		out = Vector3(gsign * rng.randf_range(1.0, 3.0), rng.randf_range(2.0, 5.0), signf(ball.pos.z + 0.01) * rng.randf_range(5.0, 9.0))
+		if ball.pos.y > 1.7 and absf(ball.pos.z) < Consts.GOAL_WIDTH * 0.5:
+			out = Vector3(gsign * rng.randf_range(2.0, 3.5), rng.randf_range(5.5, 7.5), signf(ball.pos.z + 0.01) * rng.randf_range(0.5, 2.5))
 	out += Vector3(0, 0, ball.vel.z * 0.3)
 	ball.kick(out * clampf(spd / 18.0, 0.5, 1.4), Vector3.ZERO, gk, "parry")
 	gk.no_touch_t = 0.4
@@ -803,6 +897,10 @@ func on_kick(fb: Footballer, kind: String, params: Dictionary) -> void:
 		AudioManager.play_sfx("kick", ball.pos, -2.0 + clampf(ball.speed() / 30.0, 0.0, 1.0) * 4.0)
 	_touch(fb)
 	_pending_pass.clear()
+	note_out("chute", kind)
+	if _is_shot_kind(kind):
+		var dg: float = fb.pos.distance_to(Consts.goal_center(attack_dir(fb.side)))
+		note_out("dist", "<12" if dg < 12.0 else ("<18" if dg < 18.0 else ("<25" if dg < 25.0 else "25+")))
 	var shootout: bool = rules.state == "PENALTY_SHOOTOUT"
 	if kind in ["pass", "through", "lob", "cross", "long", "gk_throw", "gk_kick", "throw_in", "header", "corner", "goal_kick", "kickoff"]:
 		if not shootout:
@@ -870,14 +968,22 @@ func resolve_tackle(t: Footballer, _slide: bool) -> void:
 	pw = clampf(pw, 0.08, 0.88)
 	if rng.randf() < pw:
 		var dir: Vector3 = (t.facing + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6))).normalized()
-		ball.kick(dir * rng.randf_range(3.0, 6.5), Vector3.ZERO, t, "tackle")
+		var od: Vector3 = _outward_dir(ball.pos, t.side)
+		if od != Vector3.ZERO and rng.randf() < 0.65:
+			# corte para fora perto da linha (lateral/escanteio) — Agente 5B
+			ball.kick(od * rng.randf_range(6.0, 10.0) + Vector3(0, rng.randf_range(0.0, 1.5), 0), Vector3.ZERO, t, "tackle")
+		else:
+			ball.kick(dir * rng.randf_range(3.0, 6.5), Vector3.ZERO, t, "tackle")
 		t.no_touch_t = 0.12
 		c.stun_t = 0.35
 		stats.add_player(t, "tackles", 1)
 		_touch(t)
 		return
 	stats.add_player(t, "tackles_failed", 1)
-	var p_foul: float = (0.08 + 0.22 * t.a_aggression + (0.35 if behind else 0.0)) * t.trait_mod("foul_risk")
+	var p_foul: float = (0.06 + 0.16 * t.a_aggression + (0.28 if behind else 0.0)) * t.trait_mod("foul_risk")
+	# dentro da própria área o defensor é bem mais cuidadoso (pênaltis eram ~3 por partida) — Agente 5B
+	if Consts.in_penalty_area(c.pos, -attack_dir(t.side)):
+		p_foul *= 0.3
 	if rng.randf() < p_foul and dbody < 1.6:
 		_foul(t, c, clampf(0.12 + (0.3 if behind else 0.0) + t.a_aggression * 0.2 + rng.randf() * 0.32, 0.1, 1.1), behind)
 	else:
@@ -907,6 +1013,8 @@ func _foul(fouler: Footballer, victim: Footballer, severity: float, behind: bool
 	if (ball.carrier == victim or victim.pos.distance_to(ball.pos) < 2.0) and vf.x > 22.0:
 		last_man = defenders_between(fouler.side, victim.pos) <= 1 and absf(vf.y) < 20.0
 	stats.add_player(victim, "fouled", 1)
+	if Consts.in_penalty_area(victim.pos, attack_dir(victim.side)):
+		note_out("pen_src", fouler.act_name + "/" + str(fouler.brain.mode) + ("/hum" if is_human(fouler) else ""))
 	rules.on_foul({"fouler": fouler, "victim": victim, "severity": severity, "pos": victim.pos, "from_behind": behind,
 		"last_man": last_man})
 
@@ -967,7 +1075,7 @@ func accuracy_mult(fb: Footballer) -> float:
 
 func gk_reaction_time(gk: Footballer) -> float:
 	var r: float = gk.gk_reflex * gk.trait_mod("gk_reflex")
-	return 0.1 + (1.0 - r) * 0.22 + (1.0 - (teams[gk.side] as TeamAI).ai_skill) * 0.2 + rng.randf() * 0.05
+	return 0.08 + (1.0 - r) * 0.17 + (1.0 - (teams[gk.side] as TeamAI).ai_skill) * 0.2 + rng.randf() * 0.05
 
 
 func fatigue_cap(fb: Footballer) -> float:
@@ -1430,7 +1538,12 @@ func ai_execute_restart(kind: String, t: Footballer) -> void:
 			t.request_action("pass", {"target": tgt, "receiver": mate, "arrive": 4.0, "kind": "kickoff"})
 		"THROW_IN":
 			var m2: Footballer = _best_open_mate(t, 22.0)
+			if m2 == null:
+				m2 = _nearest_mate(t, 60.0, true)
 			var tgt2: Vector3 = m2.pos + m2.vel_h * 0.4 if m2 != null else t.pos + team.to_world(Vector2(8, 0))
+			# alvo sempre dentro do campo (perto da bandeirinha o alvo "8 m à frente" ficava fora: laterais em laço)
+			tgt2.x = clampf(tgt2.x, -Consts.HALF_LENGTH + 3.0, Consts.HALF_LENGTH - 3.0)
+			tgt2.z = clampf(tgt2.z, -Consts.HALF_WIDTH + 3.0, Consts.HALF_WIDTH - 3.0)
 			t.request_action("throw_in", {"target": tgt2, "receiver": m2, "power": 0.5, "loft": 0.2})
 		"CORNER":
 			if rng.randf() < 0.15:
@@ -1536,6 +1649,11 @@ func add_event(type: String, side: String, pid: String, extra: Dictionary) -> vo
 	e["minute"] = mini(int(e["minute"]), 120 + 15)
 	stats.events.append(e)
 	event_added.emit(e)
+
+
+func note_out(restart: String, kind: String) -> void:
+	var k: String = restart + ":" + kind
+	out_causes[k] = int(out_causes.get(k, 0)) + 1
 
 
 func notify(text: String) -> void:

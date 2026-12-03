@@ -15,12 +15,15 @@ func _run() -> void:
 	SceneRouter.navigation_blocked = true
 	var teams: Array[Dictionary] = GameData.all_teams()
 	var tot: Dictionary = {}
-	for i: int in n:
+	var avg: Dictionary = {}
+	var causes: Dictionary = {}
+	var first: int = int(args.get("first", 0))
+	for i: int in range(first, first + n):
 		var h: String = str(teams[(i * 7) % teams.size()]["id"])
 		var a: String = str(teams[(i * 7 + 3) % teams.size()]["id"])
 		var cm: String = str(args.get("mode", "spectate"))
 		GameState.pending_match = GameState.build_match_config(h, a, {"half_minutes": half, "control_mode": cm,
-			"user_side": "none" if cm == "spectate" else "home", "extra_time": bool(args.get("et", false)), "penalties": true, "seed": i, "debug_scenario": str(args.get("scenario", ""))})
+			"user_side": "none" if cm == "spectate" else "home", "extra_time": bool(args.get("et", false)), "penalties": true, "seed": i + int(args.get("seed0", 0)), "debug_scenario": str(args.get("scenario", ""))})
 		var m: MatchEngine = load("res://scenes/match/match.tscn").instantiate()
 		m.set_meta("headless_test", true)
 		m.fast_steps = steps
@@ -64,9 +67,28 @@ func _run() -> void:
 		print(line)
 		if bot != null:
 			print("    bot: ", bot.actions_done, " user=", m.human.active.display_name if m.human.active else "-")
+		if args.has("causes"):
+			print("    bola fora: ", m.out_causes)
+		for k2: String in ["goals", "shots", "shots_on_target", "corners", "throw_ins", "goal_kicks", "fouls", "yellow", "red", "offsides", "saves", "passes", "passes_completed"]:
+			var v: int = int(st.get(k2 + "_home", 0)) + int(st.get(k2 + "_away", 0))
+			if k2 == "goals":
+				v = int(r.get("home_goals", 0)) + int(r.get("away_goals", 0))
+			avg[k2] = int(avg.get(k2, 0)) + v
+		for k3: Variant in m.out_causes:
+			causes[k3] = int(causes.get(k3, 0)) + int(m.out_causes[k3])
 		for k: Variant in types:
 			tot[k] = int(tot.get(k, 0)) + int(types[k])
 		m.queue_free()
 		await get_tree().process_frame
 	print("TOTAL eventos: ", tot)
+	var line2: String = "MÉDIA por partida (%d):" % n
+	for k4: Variant in avg:
+		line2 += " %s %.1f" % [k4, float(avg[k4]) / maxf(n, 1.0)]
+	print(line2)
+	var ck: Array = causes.keys()
+	ck.sort_custom(func(x: Variant, y: Variant) -> bool: return int(causes[x]) > int(causes[y]))
+	var line3: String = "BOLA FORA (total):"
+	for k5: Variant in ck:
+		line3 += " %s=%d" % [k5, int(causes[k5])]
+	print(line3)
 	get_tree().quit()

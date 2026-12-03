@@ -140,6 +140,16 @@ func _request_header(t: float) -> void:
 		params["target"] = aim
 	elif bf.x < -30.0:
 		params["target"] = team.to_world(Vector2(bf.x + 30.0, bf.y * 1.6))
+		# cabeceio defensivo de raspão/sob pressão em bola cruzada: sai pela linha de fundo ou lateral (Agente 5B)
+		var lt: Footballer = ball.last_touch as Footballer
+		var crossed: bool = lt != null and lt.side != fb.side and ball.last_kick_kind in ["cross", "lob", "long", "free_kick", "clear"]
+		var rng: RandomNumberGenerator = engine.rng
+		if crossed and rng.randf() < 0.22 + 0.3 * (1.0 - fb.a_head) + engine.count_opponents_near(fb, 2.0) * 0.08:
+			var sz: float = signf(bf.y) if absf(bf.y) > 0.5 else (1.0 if rng.randf() < 0.5 else -1.0)
+			if rng.randf() < 0.65:
+				params["target"] = team.to_world(Vector2(-58.0, sz * rng.randf_range(15.0, 30.0)))
+			else:
+				params["target"] = team.to_world(Vector2(bf.x + rng.randf_range(5.0, 25.0), sz * 40.0))
 	else:
 		var mate: Footballer = _best_header_mate()
 		if mate != null:
@@ -217,8 +227,14 @@ func _think_with_ball() -> void:
 		skill_score = fb.a_dribble * 0.55 + fb.skill_moves * 0.05 - 0.3 + instr("dribble_more") * 0.2
 	# --- afastar (sob pressão perto do próprio gol)
 	var clear_score: float = -1.0
-	if f.x < -32.0 and press_n > 0:
-		clear_score = 0.35 + press_n * 0.1 - fb.a_composure * 0.2
+	if f.x < -26.0 and (press_n > 0 or nearest_d < 3.0):
+		# chutão de alívio sob pressão (mais cedo e mais vezes para quem tem pouca compostura) — Agente 5B
+		clear_score = 0.34 + press_n * 0.14 - fb.a_composure * 0.22 + (0.1 if f.x < -38.0 else 0.0) - maxf(-team.style, 0.0) * 0.06
+	# --- bola para a lateral: pressionado perto da linha no próprio campo, "bota pra fora" e recompõe (Agente 5B)
+	var touch_score: float = -1.0
+	if f.x < 20.0 and absf(f.y) > 17.0 and (press_n > 0 or nearest_d < 2.8):
+		touch_score = 0.32 + press_n * 0.16 + (absf(f.y) - 17.0) * 0.012 - fb.a_composure * 0.2 - (f.x + 52.0) * 0.002 \
+			- maxf(-team.style, 0.0) * 0.08 + (0.1 if fb.stamina < 0.35 else 0.0)
 	# --- tempo/ritmo: segurar a bola um pouco antes de passar (posse lenta) se não pressionado
 	var min_hold: float = lerpf(1.1, 0.15, team.tempo)
 	if press_n == 0 and hold_since < min_hold and space > 6.0:
@@ -232,7 +248,14 @@ func _think_with_ball() -> void:
 	shot_score += rng.randfn(0.0, noise * 0.3)
 	pass_score += rng.randfn(0.0, noise * 0.3)
 	carry_score += rng.randfn(0.0, noise * 0.3)
+	touch_score += rng.randfn(0.0, noise * 0.3)
 	var best: float = maxf(maxf(shot_score, pass_score), maxf(maxf(cross_score, carry_score), maxf(skill_score, clear_score)))
+	if touch_score > best and touch_score > 0.25:
+		var sz: float = signf(f.y)
+		fb.request_action("clear", {"target": team.to_world(Vector2(f.x + rng.randf_range(4.0, 22.0), sz * rng.randf_range(40.0, 46.0))),
+			"power": 0.8, "loft": 0.55})
+		decide_t = 0.6
+		return
 	if best == shot_score and shot_score > 0.32:
 		var aim: Vector3 = _shot_aim()
 		var placed: bool = dgoal < 18.0 and rng.randf() < 0.45 + fb.a_curve * 0.3
@@ -254,6 +277,10 @@ func _think_with_ball() -> void:
 		return
 	if best == clear_score:
 		var ct: Vector3 = team.to_world(Vector2(f.x + 40.0, clampf(f.y * 1.6 + rng.randf_range(-10.0, 10.0), -40.0, 40.0)))
+		if absf(f.y) > 16.0 or rng.randf() < 0.3:
+			# para a lateral: tira o perigo e dá tempo para a defesa se recompor
+			var sz: float = signf(f.y) if absf(f.y) > 1.0 else (1.0 if rng.randf() < 0.5 else -1.0)
+			ct = team.to_world(Vector2(f.x + rng.randf_range(12.0, 35.0), sz * rng.randf_range(37.0, 44.0)))
 		fb.request_action("clear", {"target": ct, "power": 0.9, "loft": 0.7})
 		decide_t = 0.6
 		return
@@ -294,14 +321,14 @@ func _update_carry_target() -> void:
 	var tgt := Vector2(f.x + 10.0, f.y)
 	# atalho para o gol quando perto; senão avança pelo corredor e foge do adversário mais próximo
 	if f.x > 25.0:
-		tgt = Vector2(minf(f.x + 8.0, 46.0), lerpf(f.y, 0.0, 0.35))
+		tgt = Vector2(minf(f.x + 8.0, 46.0), lerpf(f.y, 0.0, 0.35 if absf(f.y) < 22.0 else 0.12))
 	var opp: Footballer = engine.nearest_opponent(fb, 6.0)
 	if opp != null:
 		var of: Vector2 = team.to_frame(opp.pos)
 		var away: Vector2 = (f - of)
 		if away.length() > 0.01:
 			tgt += away.normalized() * 5.0
-	tgt.y = clampf(tgt.y, -31.0, 31.0)
+	tgt.y = clampf(tgt.y, -32.5, 32.5)
 	tgt.x = clampf(tgt.x, -50.0, 50.0)
 	carry_target = team.to_world(tgt)
 
@@ -392,6 +419,9 @@ func _pass_to(m: Footballer, f: Vector2, allow_through: bool) -> Dictionary:
 		score *= 0.4
 	if kind == "through":
 		score *= 1.05 + fb.a_vision * 0.25
+	# progressão pelos lados no meio-campo (o jogo real usa muito as pontas) — Agente 5B
+	if absf(tf.y) > 22.0 and f.x > -25.0 and f.x < 30.0:
+		score += 0.05
 	if tf.x > 36.0 and absf(tf.y) < 16.0:
 		score += 0.08
 	if progress < -0.2 and team.style > 0.3:
@@ -545,6 +575,8 @@ func _act_press() -> void:
 	if primary and dist < 1.7 and fb.tackle_cool <= 0.0 and fb.stun_t <= 0.0 and not fb.busy():
 		var front: float = (c.pos - fb.pos).normalized().dot(fb.facing)
 		var chance: float = (0.05 + 0.12 * fb.a_tackle) * (0.55 + skill() * 0.6)
+		if cf.x < -36.0 and absf(cf.y) < 20.0:
+			chance *= 0.45   # na própria área: contém mais, dá menos bote
 		if front > 0.3 and engine.rng.randf() < chance:
 			if engine.rng.randf() < 0.1 + fb.a_slide * 0.1 and cf.x > -30.0:
 				fb.request_action("slide", {"dir": (c.pos - fb.pos)})
@@ -674,13 +706,15 @@ func _gk_distribute() -> void:
 	var gk: Footballer = fb
 	var best: Footballer = null
 	var bs: float = -INF
+	var short_ok: bool = engine.rng.randf() < 0.55 - team.style * 0.25
 	for m: Footballer in team.active_players():
 		if m == gk:
 			continue
 		var d: float = gk.pos.distance_to(m.pos)
 		var open_d: float = engine.nearest_opponent_dist(m)
 		var s: float = open_d * 0.3 - absf(d - 20.0) * 0.05
-		if d < 32.0 and open_d > 7.0 and s > bs and team.style < 0.6:
+		# reposição curta com a mão só às vezes: muitas vezes o goleiro chuta longo (disputa no meio) — Agente 5B
+		if d < 32.0 and open_d > 7.0 and s > bs and team.style < 0.6 and short_ok:
 			bs = s
 			best = m
 	if best != null:

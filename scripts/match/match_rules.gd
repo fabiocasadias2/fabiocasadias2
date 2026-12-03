@@ -123,7 +123,9 @@ func step(dt: float) -> void:
 				_start_period(1)
 		"PLAYING":
 			_tick_clock(dt)
-			_step_playing(dt)
+			# o fim do período pode ter acabado de mudar o estado: não processa bola fora/gol depois do apito
+			if state == "PLAYING":
+				_step_playing(dt)
 		"GOAL_CELEBRATION":
 			if engine.celebration_done(state_t):
 				engine.end_celebration()
@@ -219,6 +221,7 @@ func _on_goal(gs: int) -> void:
 
 func _on_out_touchline() -> void:
 	var lt: Footballer = ball.last_touch as Footballer
+	engine.note_out("lateral", ball.last_kick_kind)
 	var takers: String = engine.other(lt.side) if lt != null else "home"
 	var spot := Vector3(clampf(ball.pos.x, -Consts.HALF_LENGTH + 1.0, Consts.HALF_LENGTH - 1.0), Ball.R,
 		signf(ball.pos.z) * Consts.HALF_WIDTH)
@@ -231,6 +234,7 @@ func _on_out_goal_line() -> void:
 	var defending: String = engine.other(engine.side_attacking_goal(gsign))
 	var lt: Footballer = ball.last_touch as Footballer
 	var last_side: String = lt.side if lt != null else defending
+	engine.note_out("escanteio" if last_side == defending else "tiro_de_meta", ball.last_kick_kind)
 	engine.whistle_signal("short")
 	if last_side == defending:
 		var spot := Vector3(gsign * (Consts.HALF_LENGTH - 0.4), Ball.R, signf(ball.pos.z) * (Consts.HALF_WIDTH - 0.4))
@@ -309,7 +313,7 @@ func on_foul(info: Dictionary) -> void:
 	engine.on_foul_committed(info)
 	_card_for(info)
 	# lesão leve
-	var inj: float = float(info.get("severity", 0.3)) * 0.08 * victim.trait_mod("injury_risk")
+	var inj: float = float(info.get("severity", 0.3)) * 0.035 * victim.trait_mod("injury_risk")
 	if engine.rng.randf() < inj:
 		victim.injured = true
 		engine.add_event("injury", victim.side, victim.pid, {})
@@ -353,7 +357,7 @@ func _card_for(info: Dictionary) -> void:
 	var sev: float = float(info.get("severity", 0.3))
 	var fouler: Footballer = info["fouler"]
 	var color: String = ""
-	if bool(info.get("last_man", false)) and sev > 0.65:
+	if bool(info.get("last_man", false)) and sev > 0.85:
 		color = "vermelho"
 	elif sev > 1.08:
 		color = "vermelho"

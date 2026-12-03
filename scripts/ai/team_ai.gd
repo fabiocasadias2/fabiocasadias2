@@ -257,13 +257,17 @@ func _team_think() -> void:
 		var z: float
 		if in_possession:
 			z = s.y * w_in
+			# abertos (pontas/laterais/alas) colam na linha lateral com a posse: o jogo usa a largura do campo
+			# (antes ~25 m do centro; a bola quase nunca chegava perto da lateral) — Agente 5B
+			if absf(s.y) >= 18.0:
+				z = signf(s.y) * maxf(absf(z), lerpf(27.0, 31.5, width))
 			if fb != null and instr(fb, "stay_wide") > 0.0:
 				z = signf(s.y) * maxf(absf(z), 28.0)
 			if fb != null and instr(fb, "cut_inside") > 0.0:
 				z *= 0.6
 			z += (bf.y - z) * 0.12
 		else:
-			z = s.y * w_out + bf.y * 0.32
+			z = s.y * w_out + bf.y * 0.4
 		z = clampf(z, -31.5, 31.5)
 		if i == 0:
 			x = -48.0

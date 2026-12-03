@@ -1,0 +1,388 @@
+class_name CgAssets
+extends RefCounted
+## Recursos de personagem gerados (Agente 3D): carrega de `res://assets/characters/*.res` (gerados UMA vez por
+## `tools/build_characters.gd`) ou, se faltarem, gera em memória (lento: só como plano B). Tudo é compartilhado
+## por todos os jogadores (cache estático); a variação por jogador é feita com blend shapes + parâmetros de
+## instância do shader.
+##
+##   CgAssets.body(lod)                    corpo + cabeça + olhos (ArrayMesh com blend shapes, meta "rig")
+##   CgAssets.outfit(key_dict, lod)        roupa + chuteiras combinadas (ver CgOutfit.combine)
+##   CgAssets.hair(style, lod)             cabelo (ArrayMesh no espaço do osso Head)
+##
+## Blend shapes do corpo (somados com pesos por instância):
+##   young (15 anos), bulk, slim                 — corpo inteiro (a roupa e a chuteira têm as mesmas)
+##   FACE_SHAPES                                  — rosto/crânio (só LOD0/LOD1)
+##   beard_full, beard_chin, beard_mous, beard_side — volume da barba (só LOD0/LOD1)
+
+const DIR := "res://assets/characters/"
+const BODY_SHAPES: Array[String] = ["young", "bulk", "slim"]
+const FACE_SHAPES: Array[String] = ["mature", "aged", "jaw_wide", "face_long", "face_narrow", "chin_point",
+	"cheeks_full", "cheekbones", "brow_ridge", "nose_big", "nose_wide", "nose_hook", "nose_up", "nose_flat",
+	"head_long", "head_wide", "forehead_high", "chin_long", "eyes_big", "eye_spacing", "eyes_deep", "eye_tilt",
+	"lips_full", "mouth_wide", "ears_big"]
+## Shapes do rosto que ficam no LOD1 (silhueta/volumes grandes); o resto só no LOD0.
+const FACE_SHAPES_LOD1: Array[String] = ["mature", "aged", "jaw_wide", "face_long", "face_narrow", "chin_point",
+	"cheeks_full", "cheekbones", "brow_ridge", "nose_big", "nose_wide", "nose_hook", "head_long", "head_wide",
+	"forehead_high", "ears_big"]
+const BEARD_SHAPES: Array[String] = ["beard_full", "beard_chin", "beard_mous", "beard_side"]
+## Faixa útil dos shapes do rosto: o gerador roda com +1 (o PlayerAvatar usa pesos em −1,5..1,5).
+const LOD_COUNT := 3
+
+static var _cache: Dictionary = {}
+
+
+static func body_path(lod: int) -> String:
+	return DIR + "body_lod%d.res" % lod
+
+
+static func body(lod: int) -> ArrayMesh:
+	lod = clampi(lod, 0, LOD_COUNT - 1)
+	var key: String = "body%d" % lod
+	if _cache.has(key):
+		return _cache[key]
+	var m: ArrayMesh = null
+	if ResourceLoader.exists(body_path(lod)):
+		m = load(body_path(lod)) as ArrayMesh
+	if m == null:
+		push_warning("CgAssets: %s ausente — gerando em memória (rode tools/build_characters.gd)" % body_path(lod))
+		m = bake_body(lod, false)["mesh"]
+	_cache[key] = m
+	return m
+
+
+static func rig() -> Dictionary:
+	return body(0).get_meta("rig", {})
+
+
+static func shapes_for_lod(lod: int) -> Array[String]:
+	var out: Array[String] = BODY_SHAPES.duplicate()
+	if lod == 0:
+		out.append_array(FACE_SHAPES)
+	elif lod == 1:
+		out.append_array(FACE_SHAPES_LOD1)
+	return out
+
+
+## Gera o corpo do LOD (e devolve também as execuções dos shapes do corpo, que a roupa reaproveita).
+static func bake_body(lod: int, verbose: bool = true) -> Dictionary:
+	var t0: int = Time.get_ticks_msec()
+	var lock: Dictionary = {}
+	var base: Dictionary = {}
+	var res: Dictionary = CgBuild.run(base, lod, lock)
+	var arr: Array = CgBuild.surface_arrays(res)
+	var pos0: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nrm0: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var mesh := ArrayMesh.new()
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	var shape_arrays: Array = []
+	var runs: Dictionary = {"": res}
+	for nm: String in shapes_for_lod(lod):
+		var rs: Dictionary = CgBuild.run({nm: 1.0}, lod, lock)
+		var pp: PackedVector3Array = (rs["poly"] as CgPoly).positions()
+		if pp.size() != pos0.size():
+			push_error("CgAssets: shape '%s' mudou a topologia (%d != %d)" % [nm, pp.size(), pos0.size()])
+			continue
+		if nm in BODY_SHAPES:
+			runs[nm] = rs
+		mesh.add_blend_shape(nm)
+		shape_arrays.append(_shape_arrays(pp, pos0, idx))
+		if verbose:
+			print("  lod%d shape %s (%d ms)" % [lod, nm, Time.get_ticks_msec() - t0])
+	if lod < 2:
+		var head: CgHead = res["head"]
+		for nm: String in BEARD_SHAPES:
+			var pp2 := PackedVector3Array()
+			pp2.resize(pos0.size())
+			var poly: CgPoly = res["poly"]
+			for v: int in pos0.size():
+				var reg: float = poly.get_attr(v, CgPoly.A_REGION)
+				var d: float = 0.0
+				if reg > 0.5 and reg < 1.5:
+					d = beard_thickness(nm, head, head.to_local(pos0[v])) * head.hs
+				pp2[v] = pos0[v] + nrm0[v] * d
+			mesh.add_blend_shape(nm)
+			shape_arrays.append(_shape_arrays(pp2, pos0, idx))
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, shape_arrays, {}, CgBuild.SURFACE_FLAGS)
+	mesh.resource_name = "player_body_lod%d" % lod
+	mesh.set_meta("rig", _rig_meta(res, runs.get("young", res)))
+	if verbose:
+		print("body lod%d: %d vértices, %d tri, %d shapes, %d ms" % [lod, pos0.size(), idx.size() / 3,
+			mesh.get_blend_shape_count(), Time.get_ticks_msec() - t0])
+	return {"mesh": mesh, "runs": runs}
+
+
+static func _shape_arrays(pp: PackedVector3Array, pos0: PackedVector3Array, idx: PackedInt32Array) -> Array:
+	var nn: PackedVector3Array = CgBuild.normals_of(pp, idx)
+	var d := PackedVector3Array()
+	d.resize(pp.size())
+	for i: int in pp.size():
+		d[i] = pp[i] - pos0[i]
+	var sa: Array = []
+	sa.resize(Mesh.ARRAY_MAX)
+	sa[Mesh.ARRAY_VERTEX] = d
+	sa[Mesh.ARRAY_NORMAL] = nn
+	return sa
+
+
+## Dados do rig guardados na malha: juntas (adulto/15 anos), topo do crânio, olhos, costas (número).
+static func _rig_meta(adult: Dictionary, young: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for pair: Array in [["adult", adult], ["young", young]]:
+		var r: Dictionary = pair[1]
+		var head: CgHead = r["head"]
+		var poly: CgPoly = r["poly"]
+		var top: Vector3 = head.to_world(head.cast(Vector3.ZERO, Vector3.UP))
+		var eye: Vector3 = head.to_world(Vector3(0.0, head.eye_c.y, head.eye_c.z))
+		var j: PackedVector3Array = r["joints"]
+		# costas na altura do peito (para o número) e frente do peito
+		var bz: float = 0.0
+		var fz: float = 0.0
+		for v: int in poly.vcount():
+			var q: Vector3 = poly.get_pos(v)
+			if absf(q.x) < 0.035 and q.y > j[2].y + 0.0 and q.y < j[2].y + 0.12 and poly.get_attr(v, CgPoly.A_TORSO) > 0.5:
+				bz = maxf(bz, q.z)
+				fz = minf(fz, q.z)
+		out[pair[0]] = {"joints": j, "top": top.y, "eye": eye, "back_z": bz, "front_z": fz,
+			"head_origin": head.O, "head_scale": head.hs, "skull_r": head.cr_r * head.hs}
+	return out
+
+
+## Espessura (unidades locais da cabeça) do volume da barba por região.
+static func beard_thickness(nm: String, head: CgHead, q: Vector3) -> float:
+	var ax: float = absf(q.x)
+	var y: float = q.y
+	var front: float = smoothstep(0.035, 0.0, q.z)
+	var lip: float = head.lip_mask(q)
+	var st: float = head.stomion_y
+	var t: float = 0.0
+	match nm:
+		"beard_full":
+			# bochecha baixa, mandíbula, queixo e por baixo do queixo até o pescoço
+			var cheek_line: float = -0.040 - 0.014 * smoothstep(0.015, 0.05, ax)
+			var m: float = smoothstep(cheek_line + 0.004, cheek_line - 0.006, y) * smoothstep(-0.16, -0.12, y)
+			m *= 1.0 - smoothstep(0.070, 0.078, ax) * smoothstep(-0.02, 0.01, q.z)
+			m *= smoothstep(0.06, 0.02, q.z)
+			t = 0.0065 * m * (0.7 + 0.3 * smoothstep(-0.06, -0.10, y))
+		"beard_chin":
+			var m2: float = (1.0 - smoothstep(0.016, 0.024, ax)) * smoothstep(st - 0.010, st - 0.016, y) * smoothstep(-0.135, -0.115, y)
+			t = 0.006 * m2 * front
+		"beard_mous":
+			var m3: float = (1.0 - smoothstep(0.022, 0.030, ax)) * smoothstep(st + 0.003, st + 0.007, y) * (1.0 - smoothstep(st + 0.016, st + 0.021, y))
+			t = 0.0035 * m3 * front
+		"beard_side":
+			var m4: float = smoothstep(0.055, 0.062, ax) * smoothstep(-0.05, -0.035, y) * (1.0 - smoothstep(0.0, 0.012, y))
+			m4 *= smoothstep(0.03, 0.015, q.z) * smoothstep(-0.03, -0.015, q.z)
+			t = 0.003 * m4
+	return t * (1.0 - lip)
+
+
+# ------------------------------------------------------------------------------------------ roupa e chuteiras
+
+static func piece_path(piece: String, lod: int) -> String:
+	return DIR + "outfit/%s_lod%d.res" % [piece, lod]
+
+
+## Peça (roupa ou calçado) do LOD: do disco ou gerada em memória.
+static func piece(piece_id: String, lod: int) -> ArrayMesh:
+	var key: String = "piece|%s|%d" % [piece_id, lod]
+	if _cache.has(key):
+		return _cache[key]
+	var m: ArrayMesh = null
+	var path: String = piece_path(piece_id, lod)
+	if ResourceLoader.exists(path):
+		m = load(path) as ArrayMesh
+	if m == null:
+		push_warning("CgAssets: %s ausente — gerando em memória" % path)
+		if piece_id in CgBoot.KINDS:
+			m = CgBoot.pair_mesh(piece_id, lod)
+		else:
+			m = CgOutfit.piece_mesh(piece_id, _runs_for(lod), lod)
+	_cache[key] = m
+	return m
+
+
+static func _runs_for(lod: int) -> Dictionary:
+	var key: String = "runs%d" % lod
+	if not _cache.has(key):
+		var runs: Dictionary = {}
+		var lock: Dictionary = {}
+		runs[""] = CgBuild.run({}, lod, lock)
+		for nm: String in BODY_SHAPES:
+			runs[nm] = CgBuild.run({nm: 1.0}, lod, lock)
+		_cache[key] = runs
+	return _cache[key]
+
+
+## Roupa completa (uma malha, um material): junta as peças, com os mesmos blend shapes do corpo.
+static func outfit(parts: Array, lod: int) -> ArrayMesh:
+	lod = clampi(lod, 0, LOD_COUNT - 1)
+	var key: String = "outfit|%s|%d" % [",".join(PackedStringArray(parts)), lod]
+	if _cache.has(key):
+		return _cache[key]
+	var meshes: Array = []
+	for p: Variant in parts:
+		var m: ArrayMesh = piece(str(p), lod)
+		if m:
+			meshes.append(m)
+	var out: ArrayMesh = merge(meshes)
+	if out:
+		out.resource_name = "outfit_lod%d" % lod
+	_cache[key] = out
+	return out
+
+
+## Junta malhas de uma superfície (mesmo formato e mesmos blend shapes) em uma.
+static func merge(meshes: Array) -> ArrayMesh:
+	if meshes.is_empty():
+		return null
+	var first: ArrayMesh = meshes[0]
+	var ns: int = first.get_blend_shape_count()
+	var acc: Array = []
+	acc.resize(Mesh.ARRAY_MAX)
+	var sacc: Array = []
+	for s: int in ns:
+		sacc.append([PackedVector3Array(), PackedVector3Array()])
+	var pos := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var cus := PackedFloat32Array()
+	var bones := PackedInt32Array()
+	var wts := PackedFloat32Array()
+	var idx := PackedInt32Array()
+	for m: ArrayMesh in meshes:
+		var a: Array = m.surface_get_arrays(0)
+		var off: int = pos.size()
+		pos.append_array(a[Mesh.ARRAY_VERTEX])
+		nrm.append_array(a[Mesh.ARRAY_NORMAL])
+		uv.append_array(a[Mesh.ARRAY_TEX_UV])
+		uv2.append_array(a[Mesh.ARRAY_TEX_UV2])
+		cus.append_array(a[Mesh.ARRAY_CUSTOM0])
+		bones.append_array(a[Mesh.ARRAY_BONES])
+		wts.append_array(a[Mesh.ARRAY_WEIGHTS])
+		for i: int in a[Mesh.ARRAY_INDEX]:
+			idx.append(off + i)
+		var bs: Array = m.surface_get_blend_shape_arrays(0)
+		for s: int in ns:
+			var sa: Array = bs[s] if s < bs.size() else []
+			if sa.is_empty():
+				var z := PackedVector3Array()
+				z.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+				sacc[s][0].append_array(z)
+				sacc[s][1].append_array(a[Mesh.ARRAY_NORMAL])
+			else:
+				sacc[s][0].append_array(sa[Mesh.ARRAY_VERTEX])
+				sacc[s][1].append_array(sa[Mesh.ARRAY_NORMAL])
+	acc[Mesh.ARRAY_VERTEX] = pos
+	acc[Mesh.ARRAY_NORMAL] = nrm
+	acc[Mesh.ARRAY_TEX_UV] = uv
+	acc[Mesh.ARRAY_TEX_UV2] = uv2
+	acc[Mesh.ARRAY_CUSTOM0] = cus
+	acc[Mesh.ARRAY_BONES] = bones
+	acc[Mesh.ARRAY_WEIGHTS] = wts
+	acc[Mesh.ARRAY_INDEX] = idx
+	var shapes: Array = []
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	for s: int in ns:
+		out.add_blend_shape(first.get_blend_shape_name(s))
+		var sa2: Array = []
+		sa2.resize(Mesh.ARRAY_MAX)
+		sa2[Mesh.ARRAY_VERTEX] = sacc[s][0]
+		sa2[Mesh.ARRAY_NORMAL] = sacc[s][1]
+		shapes.append(sa2)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, acc, shapes, {}, CgBuild.SURFACE_FLAGS)
+	return out
+
+
+# ------------------------------------------------------------------------------------------ cabelo
+
+static func hair_path(style: String, lod: int) -> String:
+	return DIR + "hair/%s_lod%d.res" % [style, lod]
+
+
+## Cabelo de um id do catálogo (null = careca).
+static func hair(style_id: String, lod: int) -> ArrayMesh:
+	var st: String = CgHair.engine_style(style_id)
+	if st == "":
+		return null
+	lod = clampi(lod, 0, LOD_COUNT - 1)
+	var key: String = "hair|%s|%d" % [st, lod]
+	if _cache.has(key):
+		return _cache[key]
+	var m: ArrayMesh = null
+	if ResourceLoader.exists(hair_path(st, lod)):
+		m = load(hair_path(st, lod)) as ArrayMesh
+	if m == null:
+		push_warning("CgAssets: %s ausente — gerando em memória" % hair_path(st, lod))
+		m = CgHair.style_mesh(st, lod)
+	_cache[key] = m
+	return m
+
+
+static func headband(lod: int) -> ArrayMesh:
+	var key: String = "headband|%d" % lod
+	if not _cache.has(key):
+		var path: String = hair_path("faixa", lod)
+		_cache[key] = load(path) as ArrayMesh if ResourceLoader.exists(path) else CgHair.headband_mesh(lod)
+	return _cache[key]
+
+
+# ------------------------------------------------------------------------------------------ medições / bake
+
+## Bytes aproximados de uma malha (vértices + índices + blend shapes).
+static func mesh_bytes(m: ArrayMesh) -> int:
+	if m == null:
+		return 0
+	var total: int = 0
+	for s: int in m.get_surface_count():
+		var v: int = m.surface_get_array_len(s)
+		total += v * (12 + 12 + 8 + 8 + 16 + 16 + 16 + 16) + m.surface_get_array_index_len(s) * 4
+		total += m.get_blend_shape_count() * v * 24
+	return total
+
+
+static func clear_cache() -> void:
+	_cache.clear()
+
+
+## Gera e grava TUDO (corpo 3 LODs, peças de roupa, calçados, cabelos, faixa). Chamado por tools/build_characters.gd.
+static func bake_all(only: String = "") -> void:
+	var t0: int = Time.get_ticks_msec()
+	for sub: String in ["", "outfit", "hair"]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + sub))
+	for lod: int in LOD_COUNT:
+		if only == "" or only == "body" or only == "outfit":
+			var res: Dictionary = bake_body(lod, true)
+			if only != "outfit":
+				_save(res["mesh"], body_path(lod))
+			for pc: String in CgOutfit.all_pieces():
+				var m: ArrayMesh = CgOutfit.piece_mesh(pc, res["runs"], lod)
+				_save(m, piece_path(pc, lod))
+				print("  %s lod%d: %d tri" % [pc, lod, MeshUtil.triangle_count(m)])
+		if only == "" or only == "boots":
+			for k: String in CgBoot.KINDS:
+				var bm: ArrayMesh = CgBoot.pair_mesh(k, lod)
+				_save(bm, piece_path(k, lod))
+				print("  %s lod%d: %d tri" % [k, lod, MeshUtil.triangle_count(bm)])
+		if only == "" or only == "hair":
+			var styles: Array = []
+			for id: String in CgHair.STYLE_MAP:
+				var st: String = CgHair.engine_style(id)
+				if st != "" and not st in styles:
+					styles.append(st)
+			for st: String in styles:
+				var hm: ArrayMesh = CgHair.style_mesh(st, lod)
+				_save(hm, hair_path(st, lod))
+				print("  hair %s lod%d: %d tri" % [st, lod, MeshUtil.triangle_count(hm)])
+			_save(CgHair.headband_mesh(lod), hair_path("faixa", lod))
+	print("CgAssets.bake_all: %d ms" % (Time.get_ticks_msec() - t0))
+
+
+static func _save(m: Resource, path: String) -> void:
+	if m == null:
+		return
+	var err: int = ResourceSaver.save(m, path, ResourceSaver.FLAG_COMPRESS)
+	if err != OK:
+		push_error("CgAssets: falha ao gravar %s (%d)" % [path, err])

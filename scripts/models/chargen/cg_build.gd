@@ -116,20 +116,20 @@ static func surface_arrays(res: Dictionary) -> Array:
 		var region: float = poly.get_attr(v, CgPoly.A_REGION)
 		var q: Vector3 = head.to_local(pos[v])
 		var lips: float = 0.0
-		var hl := Vector2(1.0, 0.0)
+		var hl := Vector2(0.0, 0.0)
 		var aoc: float = 1.0
 		if region > 0.5:
-			if region < 1.5:
+			if region < 3.5:
 				lips = head.lip_mask(q)
 				var an: Vector2 = CgHead.angles_of(q)
 				var h: Vector2 = CgHead.hairline(rad_to_deg(an.x))
 				hl = Vector2(clampf(0.5 + (rad_to_deg(an.y) - h.x) / 60.0, 0.0, 1.0), h.y)
 				aoc = head.ao(q, head.grad(q))
-			if region > 1.5 and region < 2.5:
+			if region > 4.5:
 				uv[v] = Vector2(poly.get_attr(v, CgPoly.A_AROUND), poly.get_attr(v, CgPoly.A_SPARE))
 			else:
 				uv[v] = Vector2(q.x, q.y - eye_y)
-			if region > 3.5:
+			if region > 3.5 and region < 4.5:
 				aoc = lerpf(0.55, 1.0, poly.get_attr(v, CgPoly.A_SPARE))
 		else:
 			uv[v] = Vector2(poly.get_attr(v, CgPoly.A_AROUND), poly.get_attr(v, CgPoly.A_SIDE))

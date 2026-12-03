@@ -129,7 +129,7 @@ func _view_lods() -> void:
 
 
 func _view_cabelos() -> void:
-	var styles: Array = HairBuilder.STYLES
+	var styles: Array = AvatarCatalog.ids("hair_styles")
 	var colors: Array = ["#1a120c", "#3b2416", "#6b4a2b", "#c9a15c", "#151515", "#8a3b1c", "#2a1a10", "#e8d6a0"]
 	var row: int = int(args.get("row", 0))
 	for k: int in 8:

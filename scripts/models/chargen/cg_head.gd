@@ -116,18 +116,18 @@ func _setup() -> void:
 	temple = 0.006
 	# face média
 	mx_c = Vector3(0, -0.038 - 0.004 * fl, -0.040)
-	mx_r = Vector3(0.047 * lw, 0.056 + 0.006 * fl, 0.050)
+	mx_r = Vector3(0.050 * lw, 0.056 + 0.006 * fl, 0.050)
 	zy_c = Vector3(0.050 * lw, -0.008, -0.044)
 	zy_r = Vector3(0.021 + 0.004 * cb, 0.014 + 0.002 * cb, 0.028)
-	cheek_c = Vector3(0.041 * lw, -0.044 - 0.004 * fl, -0.058)
-	cheek_r = Vector3(0.022 + 0.006 * cf, 0.024 + 0.004 * cf, 0.019 + 0.005 * cf)
+	cheek_c = Vector3(0.036 * lw, -0.040 - 0.004 * fl, -0.061)
+	cheek_r = Vector3(0.019 + 0.006 * cf, 0.022 + 0.004 * cf, 0.017 + 0.005 * cf)
 	# mandíbula
 	ramus_a = Vector3(0.053 * lw, -0.008, 0.022)
-	gonion = Vector3((0.0465 + 0.008 * jw) * lw, -0.074 - 0.006 * fl - 0.004 * aged, 0.010)
+	gonion = Vector3((0.0425 + 0.008 * jw) * lw, -0.074 - 0.006 * fl - 0.004 * aged, 0.010)
 	ment_t = Vector3(0.020 - 0.004 * cp, -0.101 - 0.008 * fl - 0.006 * cl, -0.070 - 0.002 * cp)
 	jaw_r = 0.0135 + 0.002 * jw
 	chin_c = Vector3(0, -0.097 - 0.008 * fl - 0.007 * cl, -0.079 - 0.004 * cp)
-	chin_r = Vector3(0.020 - 0.005 * cp + 0.004 * jw, 0.0135 + 0.002 * cl, 0.014 + 0.002 * cp)
+	chin_r = Vector3(0.0175 - 0.005 * cp + 0.004 * jw, 0.0135 + 0.002 * cl, 0.014 + 0.002 * cp)
 	jowl = 0.004 * aged
 	# sobrancelhas / órbitas / olhos
 	var eb: float = _f("eyes_big") + 0.35 * young
@@ -144,7 +144,7 @@ func _setup() -> void:
 	sock_r = Vector3(0.020, 0.013, 0.012) * (1.0 + 0.1 * ed)
 	canth_in = eye_c + Vector3(-0.0155 - 0.0008 * eb, -0.0005 - 0.0015 * et, -0.0055)
 	canth_out = eye_c + Vector3(0.0145 + 0.001 * eb, 0.0018 + 0.0028 * et, 0.0015)
-	lid_up_h = 0.40 + 0.06 * eb - 0.05 * aged
+	lid_up_h = 0.345 + 0.05 * eb - 0.05 * aged
 	lid_lo_h = 0.27 + 0.03 * eb
 	bag = 0.0015 * aged
 	# nariz
@@ -166,10 +166,10 @@ func _setup() -> void:
 	var mw: float = _f("mouth_wide")
 	stomion_y = -0.0665 - 0.006 * fl
 	mouth_w = 0.0245 + 0.0025 * mw
-	ul_c = Vector3(0, stomion_y + 0.0058, -0.0868 - 0.001 * lf)
-	ul_r = Vector3(mouth_w * 0.96, 0.0060 + 0.0012 * lf, 0.0088 + 0.0012 * lf)
-	ll_c = Vector3(0, stomion_y - 0.0066, -0.0846 - 0.001 * lf)
-	ll_r = Vector3(mouth_w * 0.80, 0.0070 + 0.0014 * lf, 0.0092 + 0.0012 * lf)
+	ul_c = Vector3(0, stomion_y + 0.0052, -0.0852 - 0.001 * lf)
+	ul_r = Vector3(mouth_w * 0.94, 0.0047 + 0.0010 * lf, 0.0078 + 0.0010 * lf)
+	ll_c = Vector3(0, stomion_y - 0.0060, -0.0832 - 0.001 * lf)
+	ll_r = Vector3(mouth_w * 0.78, 0.0055 + 0.0012 * lf, 0.0080 + 0.0010 * lf)
 	naso = 0.0022 + 0.0028 * aged + 0.0008 * mature
 	# orelhas
 	ear_c = Vector3(0.0715 * (1.0 + 0.04 * hw), -0.008, 0.012)
@@ -219,7 +219,7 @@ func sdf(q: Vector3) -> float:
 	d = smax(d, qa.x - (cr_r.x - temple) - 0.012 * maxf(0.0, -q.z / 0.08), 0.03)
 	# face média e maçãs
 	d = smin(d, sd_ell(q - mx_c, mx_r), 0.022)
-	d = smin(d, sd_ell(qa - Vector3(0.046 * (1.0 - 0.045 * _f("face_narrow")), -0.050, -0.018), Vector3(0.015, 0.028, 0.034)), 0.02)
+	d = smin(d, sd_ell(qa - Vector3(0.043 * (1.0 - 0.045 * _f("face_narrow")), -0.050, -0.016), Vector3(0.014, 0.027, 0.032)), 0.02)
 	d = smin(d, sd_ell(qa - zy_c, zy_r), 0.02)
 	d = smin(d, sd_ell(qa - cheek_c, cheek_r), 0.022)
 	# mandíbula (ramo -> ângulo -> corpo -> mento)
@@ -910,7 +910,7 @@ func _eye_vertex(P: CgPoly, v: int, ix: float, iy: float, head_bone: int) -> voi
 	P.set_weights(v, {head_bone: 1.0})
 	P.set_attr(v, CgPoly.A_ARM, -1.0)
 	P.set_attr(v, CgPoly.A_LEG, -1.0)
-	P.set_attr(v, CgPoly.A_REGION, 2.0)
+	P.set_attr(v, CgPoly.A_REGION, 5.0)
 	P.set_attr(v, CgPoly.A_AROUND, ix)
 	P.set_attr(v, CgPoly.A_SPARE, iy)
 

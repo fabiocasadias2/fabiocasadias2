@@ -20,3 +20,13 @@
    mesmo uniforme; título grande ao fundo, faixa com o título, botão voltar, indicador de página, destaque/zoom do
    selecionado, confirmação. Toque e controle. Escolha salva na carreira de jogador (`appearance.model_id` 1..5).
    Os demais jogadores do jogo usam os mesmos 5 modelos (variação por uniforme/número) até haver outra decisão.
+
+## Decisão sobre colegas e adversários (dono delegou ao coordenador)
+- TODOS os jogadores do jogo usam os 5 modelos do dono, atribuídos de forma determinística pelo id do jogador
+  (`model_id = 1 + hash(player_id) % 5`), variando uniforme, número e nome.
+- O modelo escolhido pelo usuário é EXCLUSIVO no time dele: nenhum colega usa o mesmo modelo; os colegas se
+  distribuem entre os outros 4 (evita "clones" do protagonista).
+- Desempenho: cada modelo é carregado UMA vez e compartilhado (malha/texturas/materiais); LOD1/LOD2 gerados no
+  import (LOD0 só perto da câmera, em menus e cinemáticas); cor do uniforme por parâmetro de material/instância.
+- Goleiros e árbitros: mesmos modelos com o uniforme próprio. Técnicos: placeholder até haver modelo próprio.
+- Enquanto os arquivos não existirem, cai no placeholder procedural (`scripts/models/chargen/`).

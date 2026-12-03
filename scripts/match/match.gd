@@ -233,7 +233,14 @@ func kit_for(side: String, d: Dictionary, gk: bool) -> Dictionary:
 	if team.is_empty():
 		team = {"colors": {"primary": "#c8102e" if side == "home" else "#1f5fd1", "secondary": "#ffffff", "accent": "#111111"}}
 	var t2: Dictionary = team.duplicate()
-	if side == "away" and _kits_clash():
+	# "<side>_kit" no MatchConfig (Partida Rápida, Agente 7): "principal" | "reserva" | "auto" (padrão = regra de choque)
+	var kit_choice: String = str(config.get(side + "_kit", "auto"))
+	if kit_choice == "reserva":
+		var rc: Dictionary = team.get("away_colors", {})
+		t2["colors"] = rc if not rc.is_empty() else {"primary": "#f5f5f5", "secondary": "#222222", "accent": "#222222"}
+	elif kit_choice == "principal":
+		pass
+	elif side == "away" and _kits_clash():
 		var ac: Dictionary = team.get("away_colors", {})
 		if not ac.is_empty():
 			t2["colors"] = ac

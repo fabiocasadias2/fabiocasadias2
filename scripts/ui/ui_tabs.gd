@@ -67,7 +67,8 @@ func select(i: int, emit: bool = true) -> void:
 	if buttons.is_empty():
 		return
 	i = clampi(i, 0, buttons.size() - 1)
-	buttons[i].set_pressed_no_signal(true)
+	for k: int in buttons.size():
+		buttons[k].set_pressed_no_signal(k == i)   # sem sinal o ButtonGroup não desmarca os outros
 	if i == current and not emit:
 		return
 	var changed: bool = i != current

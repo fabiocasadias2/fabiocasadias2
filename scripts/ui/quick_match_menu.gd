@@ -1,172 +1,270 @@
-extends Control
-## Partida Rápida PROVISÓRIA (Agente 5) — o Agente 7 (UI) refaz com o tema definitivo.
-## Escolhe 2 times quaisquer (país → liga → time), duração, prorrogação, pênaltis, dificuldade, modo de controle,
-## estádio, horário e câmera; monta o MatchConfig com GameState.build_match_config e abre a partida.
+extends UIScreen
+## Partida Rápida / Amistoso (Agente 7). Duas abas (LB/RB):
+##   TIMES   — mandante e visitante lado a lado: país → liga → time e uniforme (principal/reserva), escudo e força;
+##   PARTIDA — duração (ex.: 10 min = 5+5), dificuldade, estádio, horário, clima, câmera, modo de controle,
+##             lado do usuário, prorrogação e pênaltis.
+## "Jogar" monta o MatchConfig com GameState.build_match_config (+ "home_kit"/"away_kit") e abre a partida.
+## A última escolha fica em GameState.session["quick_match"] (volta igual na próxima vez).
 
-const DURATIONS: Array[float] = [1.0, 2.0, 3.0, 5.0, 8.0, 10.0, 15.0, 20.0, 45.0]
-const CONTROL: Array = [["team", "Controlar o time"], ["single_player", "Só um jogador (atacante)"], ["spectate", "Só assistir"]]
+const SCENE := "res://scenes/menus/quick_match.tscn"
+const HALF_MINUTES: Array[float] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 45.0]
+const CONTROL: Array = [["team", "Controlar o time"], ["single_player", "Só um jogador"], ["spectate", "Só assistir"]]
+const SIDES: Array = [["home", "Mandante"], ["away", "Visitante"]]
 const STADIUMS: Array = [["", "Do mandante"], ["arena_moderna", "Arena moderna"], ["estadio_classico", "Estádio clássico"],
-	["estadio_pequeno", "Estádio pequeno"]]
-const TIMES: Array = [["tarde", "Tarde"], ["entardecer", "Entardecer"], ["noite", "Noite"], ["manha", "Manhã"]]
+	["estadio_pequeno", "Estádio pequeno"], ["ct_treino", "Campo do CT"]]
+const TIMES: Array = [["manha", "Manhã"], ["tarde", "Tarde"], ["entardecer", "Entardecer"], ["noite", "Noite"]]
+const WEATHER: Array = [["limpo", "Limpo"], ["nublado", "Nublado"], ["chuva", "Chuva"]]
+const KITS: Array = [["auto", "Automático"], ["principal", "Principal"], ["reserva", "Reserva"]]
 
-var _pickers: Dictionary = {}    # side -> {country, league, team}
-var _opts: Dictionary = {}
+var pages: Array[Control] = []
+var pickers: Dictionary = {}     # side -> {country, league, team, kit: UISettingRow, crest: TeamCrest, name: Label, info: Label}
+var opts: Dictionary = {}        # chave -> UISettingRow
+var play_button: Button
 
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func _init() -> void:
+	ghost_title = "Amistoso"
+	bg_style = "menu"
+
+
+func _build() -> void:
 	GameState.mode = "quick_match"
-	InputHub.set_mouse_look(false)
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.12, 0.07)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for s: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + s, 32)
-	add_child(margin)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	margin.add_child(v)
-	var title := Label.new()
-	title.text = "PARTIDA RÁPIDA"
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", Color("#ffd75e"))
-	v.add_child(title)
-	var teams_row := HBoxContainer.new()
-	teams_row.add_theme_constant_override("separation", 40)
-	v.add_child(teams_row)
-	for side: String in ["home", "away"]:
-		teams_row.add_child(_team_picker(side))
+	var last: Dictionary = GameState.session.get("quick_match", {})
+	var v: VBoxContainer = UIKit.vbox(12)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	body.add_child(v)
+	v.add_child(UIKit.vsep(50))
+	var th: HBoxContainer = UIKit.hbox(0)
+	v.add_child(th)
+	tabs = UITabs.new()
+	tabs.custom_minimum_size = Vector2(420, 0)
+	th.add_child(tabs)
+	tabs.setup(["Times", "Partida"], "top")
+	tabs.tab_changed.connect(_show_page)
+	th.add_child(UIKit.expand())
+	var stack := Control.new()
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(stack)
+	# --- página TIMES
+	var teams: HBoxContainer = UIKit.hbox(18)
+	teams.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stack.add_child(teams)
+	pages.append(teams)
+	teams.add_child(_team_panel("home", last))
+	var vs: Label = UIKit.label("VS", "TitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	vs.add_theme_font_override("font", UITheme.font_title())
+	vs.add_theme_font_size_override("font_size", 54)
+	vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	teams.add_child(vs)
+	teams.add_child(_team_panel("away", last))
+	# --- página PARTIDA
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	sc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stack.add_child(sc)
+	pages.append(sc)
 	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 8)
-	v.add_child(grid)
+	grid.columns = 2 if get_viewport_rect().size.x >= 1500.0 else 1   # 20:9 → 2 colunas; 16:9 → 1 (rola)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 0)
+	sc.add_child(grid)
 	var ms: Dictionary = Settings.match_settings
-	var dur_items: Array = []
-	for d: float in DURATIONS:
-		dur_items.append([d, "%s min por tempo" % (str(int(d)) if d == int(d) else str(d))])
-	_add_option(grid, "duration", "Duração", dur_items, float(ms.get("half_minutes", 5.0)))
-	_add_option(grid, "difficulty", "Dificuldade", Consts.DIFFICULTIES.map(func(d: String) -> Array: return [d, Consts.DIFFICULTY_NAMES[d]]), str(ms.get("difficulty", "semi")))
-	_add_option(grid, "extra_time", "Prorrogação", [[false, "Não"], [true, "Sim"]], bool(ms.get("extra_time", false)))
-	_add_option(grid, "penalties", "Pênaltis no empate", [[true, "Sim"], [false, "Não"]], bool(ms.get("penalties", true)))
-	_add_option(grid, "control", "Controle", CONTROL, "team")
-	_add_option(grid, "stadium", "Estádio", STADIUMS, "")
-	_add_option(grid, "time_of_day", "Horário", TIMES, str(ms.get("time_of_day", "tarde")))
-	_add_option(grid, "camera", "Câmera", Consts.CAMERA_MODES.map(func(c: String) -> Array: return [c, Consts.CAMERA_MODE_NAMES[c]]), str(Settings.camera.get("mode", "tv")))
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 20)
-	v.add_child(buttons)
-	var play := Button.new()
-	play.text = "Jogar"
-	play.custom_minimum_size = Vector2(240, 60)
-	play.pressed.connect(_on_play)
-	buttons.add_child(play)
-	var back := Button.new()
-	back.text = "Voltar"
-	back.custom_minimum_size = Vector2(200, 60)
-	back.pressed.connect(func() -> void: SceneRouter.goto(GameState.MAIN_MENU))
-	buttons.add_child(back)
-	play.grab_focus.call_deferred()
+	var dur: Array = []
+	for m: float in HALF_MINUTES:
+		dur.append([m, "%s min (%s+%s)" % [_n(m * 2.0), _n(m), _n(m)]])
+	_opt(grid, "duration", UISettingRow.selector("Duração", dur, float(last.get("duration", ms.get("half_minutes", 5.0)))))
+	_opt(grid, "difficulty", UISettingRow.selector("Dificuldade", Consts.DIFFICULTIES.map(func(d: String) -> Array:
+		return [d, Consts.DIFFICULTY_NAMES[d]]), str(last.get("difficulty", ms.get("difficulty", "semi")))))
+	_opt(grid, "stadium", UISettingRow.selector("Estádio", STADIUMS, str(last.get("stadium", ""))))
+	_opt(grid, "time_of_day", UISettingRow.selector("Horário", TIMES, str(last.get("time_of_day", ms.get("time_of_day", "tarde")))))
+	_opt(grid, "weather", UISettingRow.selector("Clima", WEATHER, str(last.get("weather", ms.get("weather", "limpo")))))
+	var cams: Array = []
+	for c: String in CameraRig.USER_MODES:
+		cams.append([c, CameraRig.mode_display_name(c)])
+	_opt(grid, "camera", UISettingRow.selector("Câmera", cams, str(Settings.camera.get("mode", "tv"))))
+	_opt(grid, "control", UISettingRow.selector("Controle", CONTROL, str(last.get("control", "team"))))
+	_opt(grid, "user_side", UISettingRow.selector("Seu time", SIDES, str(last.get("user_side", "home"))))
+	_opt(grid, "extra_time", UISettingRow.toggle("Prorrogação", bool(last.get("extra_time", ms.get("extra_time", false)))))
+	_opt(grid, "penalties", UISettingRow.toggle("Pênaltis no empate", bool(last.get("penalties", ms.get("penalties", true)))))
+	# --- rodapé
+	var bar: HBoxContainer = make_bottom_bar()
+	v.add_child(bar)
+	play_button = UIKit.button("Jogar", "PrimaryButton", "play", Vector2(300, 72))
+	play_button.name = "PlayButton"
+	play_button.pressed.connect(play)
+	bar.add_child(play_button)
+	var start: int = clampi(int(SceneRouter.payload.get("tab", 0)), 0, 1)   # payload opcional {"tab": 1}
+	tabs.select(start, false)
+	_show_page(start)
 
 
-func _team_picker(side: String) -> VBoxContainer:
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var l := Label.new()
-	l.text = "Mandante" if side == "home" else "Visitante"
-	l.add_theme_font_size_override("font_size", 24)
-	box.add_child(l)
-	var country := OptionButton.new()
-	var league := OptionButton.new()
-	var team := OptionButton.new()
-	for ob: OptionButton in [country, league, team]:
-		ob.custom_minimum_size = Vector2(420, 44)
-		box.add_child(ob)
-	_pickers[side] = {"country": country, "league": league, "team": team}
-	var cs: Array = GameData.countries_with_leagues() if GameData.has_method("countries_with_leagues") else GameData.countries()
-	for c: Dictionary in cs:
-		country.add_item(str(c.get("name", c.get("id", ""))))
-		country.set_item_metadata(country.item_count - 1, str(c["id"]))
-	country.item_selected.connect(func(_i: int) -> void: _fill_leagues(side))
-	league.item_selected.connect(func(_i: int) -> void: _fill_teams(side))
-	_fill_leagues(side)
-	if side == "away" and team.item_count > 1:
-		team.select(1)
-	return box
+func _n(x: float) -> String:
+	return str(int(x)) if is_equal_approx(x, roundf(x)) else str(x)
 
 
-func _fill_leagues(side: String) -> void:
-	var p: Dictionary = _pickers[side]
-	var country: OptionButton = p["country"]
-	var league: OptionButton = p["league"]
-	league.clear()
-	if country.item_count == 0:
-		return
-	var cid: String = str(country.get_item_metadata(maxi(country.selected, 0)))
-	for lg: Dictionary in GameData.leagues_in_country(cid):
-		league.add_item(str(lg.get("name", lg["id"])))
-		league.set_item_metadata(league.item_count - 1, str(lg["id"]))
-	_fill_teams(side)
+func _opt(grid: GridContainer, key: String, row: UISettingRow) -> void:
+	row.custom_minimum_size = Vector2(0, 70)
+	grid.add_child(row)
+	opts[key] = row
 
 
-func _fill_teams(side: String) -> void:
-	var p: Dictionary = _pickers[side]
-	var league: OptionButton = p["league"]
-	var team: OptionButton = p["team"]
-	team.clear()
-	if league.item_count == 0:
-		return
-	var lid: String = str(league.get_item_metadata(maxi(league.selected, 0)))
-	for t: Dictionary in GameData.teams_in_league(lid):
-		team.add_item("%s (%d)" % [str(t.get("name", t["id"])), int(t.get("rating", 0))])
-		team.set_item_metadata(team.item_count - 1, str(t["id"]))
+func _team_panel(side: String, last: Dictionary) -> PanelContainer:
+	var p: PanelContainer = UIKit.panel("CardPanel")
+	p.name = "Team_" + side
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v: VBoxContainer = UIKit.vbox(0)
+	p.add_child(v)
+	var head: HBoxContainer = UIKit.hbox(16)
+	v.add_child(head)
+	var crest := TeamCrest.new()
+	crest.custom_minimum_size = Vector2(96, 108)
+	head.add_child(crest)
+	var hv: VBoxContainer = UIKit.vbox(2)
+	hv.alignment = BoxContainer.ALIGNMENT_CENTER
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hv)
+	var tag: Label = UIKit.label("Mandante" if side == "home" else "Visitante", "SmallLabel")
+	tag.text = tag.text.to_upper()
+	hv.add_child(tag)
+	var nm: Label = UIKit.label("", "HeaderLabel")
+	nm.clip_text = true
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	hv.add_child(nm)
+	var info: Label = UIKit.label("", "SmallLabel")
+	hv.add_child(info)
+	v.add_child(UIKit.vsep(8))
+	var countries: Array = []
+	for c: Dictionary in GameData.countries_with_leagues():
+		countries.append([str(c["id"]), str(c.get("name", c["id"]))])
+	var lt: Dictionary = last.get(side, {})
+	var c0: String = str(lt.get("country", countries[0][0] if not countries.is_empty() else ""))
+	var country: UISettingRow = UISettingRow.selector("País", countries, c0)
+	var league: UISettingRow = UISettingRow.selector("Liga", [], null)
+	var team: UISettingRow = UISettingRow.selector("Time", [], null)
+	var kit: UISettingRow = UISettingRow.selector("Uniforme", KITS, str(lt.get("kit", "auto")))
+	for r: UISettingRow in [country, league, team, kit]:
+		r.custom_minimum_size = Vector2(0, 64)
+		r.name = "%s_%s" % [side, r.name]
+		v.add_child(r)
+	pickers[side] = {"country": country, "league": league, "team": team, "kit": kit, "crest": crest, "name": nm, "info": info}
+	country.value_changed.connect(func(_v: Variant) -> void: _fill_leagues(side, ""))
+	league.value_changed.connect(func(_v: Variant) -> void: _fill_teams(side, ""))
+	team.value_changed.connect(func(_v: Variant) -> void: _refresh_team(side))
+	kit.value_changed.connect(func(_v: Variant) -> void: _refresh_team(side))
+	_fill_leagues(side, str(lt.get("league", "")), str(lt.get("team", "")))
+	if lt.is_empty() and side == "away":
+		var items: Array = team.items
+		if items.size() > 1:
+			team.set_value(items[1][0])
+			_refresh_team(side)
+	return p
 
 
-func _add_option(grid: GridContainer, key: String, label: String, items: Array, current: Variant) -> void:
-	var l := Label.new()
-	l.text = label
-	grid.add_child(l)
-	var ob := OptionButton.new()
-	ob.custom_minimum_size = Vector2(300, 40)
-	for it: Array in items:
-		ob.add_item(str(it[1]))
-		ob.set_item_metadata(ob.item_count - 1, it[0])
-		if it[0] == current:
-			ob.select(ob.item_count - 1)
-	grid.add_child(ob)
-	_opts[key] = ob
+func _fill_leagues(side: String, league_id: String, team_id: String = "") -> void:
+	var p: Dictionary = pickers[side]
+	var items: Array = []
+	for lg: Dictionary in GameData.leagues_in_country(str((p["country"] as UISettingRow).value)):
+		items.append([str(lg["id"]), str(lg.get("name", lg["id"]))])
+	(p["league"] as UISettingRow).set_items(items, league_id if league_id != "" else null)
+	_fill_teams(side, team_id)
 
 
-func _val(key: String) -> Variant:
-	var ob: OptionButton = _opts[key]
-	return ob.get_item_metadata(maxi(ob.selected, 0))
+func _fill_teams(side: String, team_id: String) -> void:
+	var p: Dictionary = pickers[side]
+	var items: Array = []
+	for t: Dictionary in GameData.teams_in_league(str((p["league"] as UISettingRow).value)):
+		items.append([str(t["id"]), str(t.get("name", t["id"]))])
+	(p["team"] as UISettingRow).set_items(items, team_id if team_id != "" else null)
+	_refresh_team(side)
 
 
-func _team_id(side: String) -> String:
-	var team: OptionButton = _pickers[side]["team"]
-	if team.item_count == 0:
-		return ""
-	return str(team.get_item_metadata(maxi(team.selected, 0)))
+func _refresh_team(side: String) -> void:
+	var p: Dictionary = pickers[side]
+	var tid: String = team_id(side)
+	var t: Dictionary = GameData.get_team(tid)
+	(p["crest"] as TeamCrest).set_team(tid, str((p["kit"] as UISettingRow).value) == "reserva")
+	(p["name"] as Label).text = str(t.get("name", "—")).to_upper()
+	var lg: Dictionary = GameData.get_league(str(t.get("league_id", "")))
+	(p["info"] as Label).text = "%s · %s %d" % [str(lg.get("name", "")), UIKit.tr_ui("Força"), int(t.get("rating", 0))] \
+		if not t.is_empty() else ""
 
 
-func _on_play() -> void:
-	var h: String = _team_id("home")
-	var a: String = _team_id("away")
+func team_id(side: String) -> String:
+	var r: UISettingRow = pickers[side]["team"]
+	return str(r.value) if r.value != null else ""
+
+
+func _show_page(i: int) -> void:
+	for k: int in pages.size():
+		pages[k].visible = k == i
+	if InputHub.active_scheme != "toque" and is_inside_tree():
+		var first: Control = null
+		var all: Array[Control] = UIKit.focusables(pages[i])
+		if not all.is_empty():
+			first = all[0]
+		if first and get_viewport().gui_get_focus_owner() not in tabs.buttons:
+			first.grab_focus()
+
+
+func preferred_focus() -> Control:
+	return play_button
+
+
+func val(key: String) -> Variant:
+	return (opts[key] as UISettingRow).value
+
+
+## Monta o MatchConfig e abre a partida. Retorna o config (testes) ou {} se a escolha for inválida.
+func build_config() -> Dictionary:
+	var h: String = team_id("home")
+	var a: String = team_id("away")
 	if h == "" or a == "" or h == a:
-		return
-	var half: float = float(_val("duration"))
-	var ov: Dictionary = {"half_minutes": half, "extra_half_minutes": half * 0.5, "extra_time": bool(_val("extra_time")),
-		"penalties": bool(_val("penalties")), "difficulty": str(_val("difficulty")), "control_mode": str(_val("control")),
-		"user_side": "none" if str(_val("control")) == "spectate" else "home", "time_of_day": str(_val("time_of_day"))}
-	var st: String = str(_val("stadium"))
+		return {}
+	var half: float = float(val("duration"))
+	var control: String = str(val("control"))
+	var ov: Dictionary = {"half_minutes": half, "extra_half_minutes": half * 0.5, "extra_time": bool(val("extra_time")),
+		"penalties": bool(val("penalties")), "difficulty": str(val("difficulty")), "control_mode": control,
+		"user_side": "none" if control == "spectate" else str(val("user_side")), "time_of_day": str(val("time_of_day")),
+		"weather": str(val("weather")),
+		"home_kit": str((pickers["home"]["kit"] as UISettingRow).value), "away_kit": str((pickers["away"]["kit"] as UISettingRow).value)}
+	var st: String = str(val("stadium"))
 	if st != "":
 		var base: Dictionary = (GameData.get_team(h).get("stadium", {}) as Dictionary).duplicate()
 		base["type"] = st
+		if st == "ct_treino":
+			base["name"] = "Campo do CT"
+			base["capacity"] = 500
 		ov["stadium"] = base
-	Settings.set_value("camera", "mode", str(_val("camera")))
+	return GameState.build_match_config(h, a, ov)
+
+
+func play() -> void:
+	var cfg: Dictionary = build_config()
+	if cfg.is_empty():
+		UIToast.show_toast(self, "Escolha dois times diferentes.", "aviso")
+		tabs.select(0)
+		return
+	_remember()
+	Settings.set_value("camera", "mode", str(val("camera")))
+	Settings.save()
 	GameState.return_scene = GameState.MAIN_MENU
-	GameState.pending_match = GameState.build_match_config(h, a, ov)
+	GameState.pending_match = cfg
 	SceneRouter.goto(GameState.MATCH_SCENE)
+
+
+func _remember() -> void:
+	var d: Dictionary = {}
+	for k: String in opts:
+		d[k] = val(k)
+	for side: String in ["home", "away"]:
+		var p: Dictionary = pickers[side]
+		d[side] = {"country": (p["country"] as UISettingRow).value, "league": (p["league"] as UISettingRow).value,
+			"team": (p["team"] as UISettingRow).value, "kit": (p["kit"] as UISettingRow).value}
+	GameState.session["quick_match"] = d
+
+
+func on_back() -> void:
+	_remember()
+	SceneRouter.goto(GameState.MAIN_MENU)

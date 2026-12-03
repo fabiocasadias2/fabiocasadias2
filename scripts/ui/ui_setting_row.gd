@@ -199,6 +199,12 @@ func _index_of(v: Variant) -> int:
 	return -1
 
 
+## Troca a lista de um seletor (ex.: país → ligas → times) e mostra `current` (ou o 1º item). Não emite sinal.
+func set_items(p_items: Array, current: Variant = null) -> void:
+	items = p_items
+	set_value(current if current != null else (items[0][0] if not items.is_empty() else null))
+
+
 ## Atualiza o valor exibido SEM emitir sinal.
 func set_value(v: Variant) -> void:
 	match kind:

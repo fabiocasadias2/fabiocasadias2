@@ -166,10 +166,10 @@ func _setup() -> void:
 	var mw: float = _f("mouth_wide")
 	stomion_y = -0.0665 - 0.006 * fl
 	mouth_w = 0.0245 + 0.0025 * mw
-	ul_c = Vector3(0, stomion_y + 0.0060, -0.0880 - 0.001 * lf)
-	ul_r = Vector3(mouth_w * 0.98, 0.0064 + 0.0012 * lf, 0.0093 + 0.0012 * lf)
-	ll_c = Vector3(0, stomion_y - 0.0068, -0.0858 - 0.001 * lf)
-	ll_r = Vector3(mouth_w * 0.84, 0.0076 + 0.0014 * lf, 0.0098 + 0.0012 * lf)
+	ul_c = Vector3(0, stomion_y + 0.0058, -0.0868 - 0.001 * lf)
+	ul_r = Vector3(mouth_w * 0.96, 0.0060 + 0.0012 * lf, 0.0088 + 0.0012 * lf)
+	ll_c = Vector3(0, stomion_y - 0.0066, -0.0846 - 0.001 * lf)
+	ll_r = Vector3(mouth_w * 0.80, 0.0070 + 0.0014 * lf, 0.0092 + 0.0012 * lf)
 	naso = 0.0022 + 0.0028 * aged + 0.0008 * mature
 	# orelhas
 	ear_c = Vector3(0.0715 * (1.0 + 0.04 * hw), -0.008, 0.012)
@@ -249,7 +249,7 @@ func sdf(q: Vector3) -> float:
 	# lábios curvados ao redor da arcada (cantos para trás) + tubérculo
 	var ql := Vector3(q.x, q.y, q.z - 17.0 * q.x * q.x)
 	var dl: float = smin(sd_ell(ql - ul_c, ul_r), sd_ell(ql - ll_c, ll_r), 0.003)
-	dl = smin(dl, sd_ell(ql - Vector3(0, stomion_y + 0.0035, ul_c.z - 0.0045), Vector3(0.0065, 0.0042, 0.0042)), 0.004)
+	dl = smin(dl, sd_ell(ql - Vector3(0, stomion_y + 0.0030, ul_c.z - 0.0030), Vector3(0.0050, 0.0030, 0.0030)), 0.003)
 	d = smin(d, dl, 0.006)
 	# filtro (sulco central do lábio superior)
 	d = smax(d, -sd_cap(q, Vector3(0, stomion_y + 0.010, -0.098), Vector3(0, stomion_y + 0.020, -0.096), 0.0016, 0.0016), 0.002)

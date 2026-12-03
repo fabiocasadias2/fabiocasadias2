@@ -122,16 +122,16 @@ func _torso_rows() -> Array:
 	var ng: float = sc["neck"]
 	var rows: Array = [
 		# y,    dyF,   dyB,    z,     w,     dF,    dB,    e
-		[0.862, 0.030, -0.040, 0.012, 0.162 * hp, 0.084 * hp, 0.100 * hp, 2.3],   # 0 virilha / prega glútea
-		[0.940, 0.000, -0.005, 0.012, 0.171 * hp, 0.092 * hp, 0.118 * hp, 2.5],   # 1 quadril (trocânter, glúteo)
-		[1.020, 0.000, 0.000, 0.008, 0.153 * lerpf(hp, wa, 0.5), 0.094 * wa, 0.104 * wa, 2.4],  # 2 crista ilíaca
+		[0.862, 0.030, -0.040, 0.012, 0.150 * hp, 0.084 * hp, 0.100 * hp, 2.3],   # 0 virilha / prega glútea
+		[0.940, 0.000, -0.005, 0.012, 0.158 * hp, 0.092 * hp, 0.116 * hp, 2.5],   # 1 quadril (trocânter, glúteo)
+		[1.020, 0.000, 0.000, 0.008, 0.145 * lerpf(hp, wa, 0.5), 0.094 * wa, 0.104 * wa, 2.4],  # 2 crista ilíaca
 		[1.100, 0.000, 0.000, 0.006, 0.142 * wa, 0.095 * wa, 0.094 * wa, 2.2],   # 3 cintura
 		[1.180, 0.000, 0.000, 0.004, 0.152 * lerpf(wa, ch, 0.6), 0.104 * ch, 0.098 * ch, 2.3],  # 4 costelas
-		[1.255, 0.000, 0.000, 0.004, 0.163 * ch * sx, 0.115 * ch, 0.104 * ch, 2.5],  # 5 base do peitoral
-		[1.325, 0.000, 0.000, 0.006, 0.170 * ch * sx, 0.121 * ch, 0.108 * ch, 2.7],  # 6 axila
-		[1.390, 0.000, 0.000, 0.008, 0.170 * sx, 0.116 * ch, 0.108 * ch, 2.7],   # 7 meio da cava
-		[1.442, 0.000, 0.000, 0.012, 0.168 * sx, 0.098 * ch, 0.100 * ch, 2.4],   # 8 topo do ombro
-		[1.488, -0.008, 0.004, 0.018, 0.112 * lerpf(sx, ng, 0.5), 0.072 * ng, 0.082 * ng, 2.3],  # 9 trapézio
+		[1.255, 0.000, 0.000, 0.004, 0.166 * ch * sx, 0.117 * ch, 0.104 * ch, 2.5],  # 5 base do peitoral
+		[1.325, 0.000, 0.000, 0.006, 0.176 * ch * sx, 0.123 * ch, 0.108 * ch, 2.7],  # 6 axila
+		[1.390, 0.000, 0.000, 0.008, 0.180 * sx, 0.116 * ch, 0.108 * ch, 2.7],   # 7 meio da cava
+		[1.442, 0.000, 0.000, 0.012, 0.178 * sx, 0.098 * ch, 0.100 * ch, 2.4],   # 8 topo do ombro
+		[1.480, -0.008, 0.004, 0.018, 0.132 * lerpf(sx, ng, 0.5), 0.074 * ng, 0.084 * ng, 2.4],  # 9 trapézio
 		[1.522, -0.020, 0.012, 0.030, 0.058 * ng, 0.057 * ng, 0.058 * ng, 2.0],   # 10 base do pescoço (borda)
 	]
 	if _tm < 24:
@@ -173,7 +173,7 @@ func _torso_pt(row: Dictionary, a: float) -> Vector3:
 	var aa: float = absf(wrapf(a, -PI, PI))   # 0 frente .. π costas (simétrico)
 	var r: float = 0.0
 	# peitorais (bordo inferior marcado), sulco do esterno
-	r += 0.014 * mus * _bump(aa, 0.55, 0.42) * _band(yn, 1.24, 1.40, 0.035) * float(c > 0.0)
+	r += 0.020 * mus * _bump(aa, 0.55, 0.42) * _band(yn, 1.24, 1.40, 0.035) * float(c > 0.0)
 	r -= 0.006 * _bump(aa, 0.0, 0.13) * _band(yn, 1.20, 1.43, 0.04)
 	# abdômen: reto abdominal e linha alba
 	r += 0.005 * mus * _bump(aa, 0.28, 0.2) * _band(yn, 1.04, 1.21, 0.03)
@@ -397,12 +397,12 @@ func _build_arm(T: Array, side: int) -> void:
 	var fa: Vector3 = J[FAR if side > 0 else FAL]
 	var hd: Vector3 = J[HDR if side > 0 else HDL]
 	# anel da raiz (cava), elipse inclinada em volta da articulação
-	var c_root := Vector3(0.166 * sx * side, 1.392 * hy, 0.006)
+	var c_root := Vector3(0.175 * sx * side, 1.392 * hy, 0.006)
 	var tilt: float = deg_to_rad(24.0)
 	var up_t := Vector3(sin(tilt) * side, cos(tilt), 0.0)
 	var fr := Vector3(0, 0, -1)
 	var r_f: float = 0.064 * float(sc["chest"])
-	var r_u: float = 0.071 * lerpf(1.0, gi, 0.5)
+	var r_u: float = 0.077 * lerpf(1.0, gi, 0.5)
 	var beta := PackedFloat32Array()
 	for k: int in na:
 		var b: float = (float(k) - float(nh) * 0.5) * TAU / float(na)
@@ -450,7 +450,7 @@ func _build_arm(T: Array, side: int) -> void:
 	for rr: Array in up_rings:
 		var t: float = rr[0]
 		var c: Vector3 = ua + du * (L_u * t) + (fu[2] as Vector3) * float(rr[2])
-		var r4: Vector4 = rr[1] * gi
+		var r4: Vector4 = rr[1] * gi * 1.08
 		if t < 0.5:
 			r4.y *= lerpf(1.0, 1.0 + 0.08 * (mus - 1.0), 1.0)
 		var axis: Vector3 = du
@@ -466,7 +466,7 @@ func _build_arm(T: Array, side: int) -> void:
 	for rr: Array in fo_rings:
 		var t: float = rr[0]
 		var c: Vector3 = fa + dfo * (L_f * t)
-		var r4: Vector4 = rr[1] * gi
+		var r4: Vector4 = rr[1] * gi * (1.10 if t < 0.85 else 1.0)
 		if t > 0.85:
 			r4 = Vector4(r4.x / gi * lerpf(1.0, gi, 0.4), r4.y / gi * lerpf(1.0, gi, 0.4), r4.z / gi * lerpf(1.0, gi, 0.4),
 				r4.w / gi * lerpf(1.0, gi, 0.4))
@@ -655,9 +655,9 @@ func _build_hand(wrist: Array, ang: PackedFloat32Array, side: int, hj: Vector3, 
 	for v: Variant in thumb_q:
 		cth += P.get_pos(int(v))
 	cth /= 4.0
-	var tdir: Vector3 = (fh * 0.72 + dh * 0.62 - oh * 0.30).normalized()
-	_finger(thumb_q, cth, tdir, (oh * 0.6 + fh * 0.4).normalized(), -dh, [0.034, 0.031, 0.028], 0.0118 * hs,
-		[0.10, 0.25, 0.18], 1.0, side, hs, Vector3.ZERO, true)
+	var tdir: Vector3 = (fh * 0.50 + dh * 0.78 - oh * 0.42).normalized()
+	_finger(thumb_q, cth, tdir, (oh * 0.6 + fh * 0.4).normalized(), -dh, [0.025, 0.023, 0.021], 0.0122 * hs,
+		[0.12, 0.30, 0.22], 1.0, side, hs, Vector3.ZERO, true)
 
 
 func _finger(base: Array, c0: Vector3, dir0: Vector3, up: Vector3, _wv: Vector3, seg: Array, r0: float,
@@ -748,8 +748,8 @@ func _build_leg(T: Array, side: int) -> void:
 	# anéis da perna: y (adulto), raios (frente, lateral, trás, medial), deslocamento lateral
 	var vm: float = 0.004 * (mus - 1.0)
 	var rings: Array = [
-		[0.800, Vector4(0.074, 0.085, 0.080, 0.068), 0.010, 0.55],
-		[0.730, Vector4(0.073, 0.078, 0.073, 0.066), 0.008, 0.85],
+		[0.800, Vector4(0.072, 0.074, 0.080, 0.064), 0.010, 0.55],
+		[0.730, Vector4(0.071, 0.072, 0.073, 0.062), 0.008, 0.85],
 		[0.660, Vector4(0.067 + vm, 0.068, 0.066, 0.060), 0.004, 1.0],
 		[0.595, Vector4(0.060, 0.058, 0.059, 0.058 + vm), 0.000, 1.0],
 		[0.548, Vector4(0.052, 0.050, 0.052, 0.054), -0.002, 1.0],
@@ -785,7 +785,7 @@ func _build_leg(T: Array, side: int) -> void:
 			fr = fsh
 		c += (fr[2] as Vector3) * float(rr[2])
 		ang = _blend_angles(a0, au, float(rr[3]))
-		var r4: Vector4 = rr[1] * gi
+		var r4: Vector4 = rr[1] * gi * (1.19 if yn > 0.2 else 1.13)
 		var mod := Callable()
 		if absf(yn - 0.508) < 0.045:
 			# patela
@@ -859,7 +859,7 @@ func _build_foot(ankle_ring: Array, ang: PackedFloat32Array, side: int, an: Vect
 		var med_r: float = e[3]
 		var top_r: float = e[4]
 		var bot_r: float = e[5]
-		var r4 := Vector4(top_r, lat_r, bot_r, med_r) * fs
+		var r4 := Vector4(top_r, lat_r, bot_r, med_r) * fs * 1.1
 		# anel: usa os ângulos do tornozelo (projetados no novo plano) para manter a correspondência
 		var pa: PackedFloat32Array = _ring_angles(prev, _ring_center(prev), fr[1], fr[2])
 		var ua: PackedFloat32Array = _uniform_like(pa)

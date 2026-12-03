@@ -1109,3 +1109,96 @@ veterano; chuteira: cores e painéis).
   janela de 10 s, os eventos antigos podem cair no jogador errado. É raro, porque o replay só roda após gols.
 - **Mão na bola no esqueleto real**: a abertura é medida pelos ossos. O limiar de 0,5 foi calibrado na aproximação
   da pose; vale reavaliar com mais partidas visuais.
+
+## [7] Agente UI/UX — 2026-12-03
+### Entregue
+- **Tema único** `UITheme` (`scripts/ui/ui_theme.gd`): fundo azul-marinho/roxo (`NAVY`, `NAVY_2`, `PURPLE`, `BLUE_2`),
+  destaques `RED` (ação principal/foco) e `LILAC`/`LILAC_2` (linhas de opção claras, estilo tela_3). Congelado em
+  `assets/ui/tema.tres` — regenerar depois de mudar o script:
+  `/opt/godot47 --headless --path . res://tests/dev/run_one_test.tscn -- --test=res://tools/build_ui_theme.gd`.
+  Variações: `PrimaryButton`, `DarkButton`, `GhostButton`, `TabButton`, `RowArrow`, `ChipButton`, `CardPanel`,
+  `GlassPanel`, `TitleLabel`, `HeaderLabel`, `InkLabel`, `SmallLabel`. Ícones vetoriais próprios (`UIIcon`/`UIKit.icon_texture`).
+- **Escala/área segura**: viewport lógico 1280x720 + `canvas_items/expand` (20:9 vira ≈1600x720 lógico); `UIScreen`
+  aplica `UIKit.safe_margins` (notch) e alvos de toque ≥ 56 px. Layouts que mudam com a largura: grade de opções da Partida
+  rápida (2 colunas ≥ 1500 px lógicos), título do splash.
+- **Controle**: foco sempre visível (moldura vermelha `focus_box`), A confirma, B volta (`UIScreen.on_back`), LB/RB trocam
+  de aba (`UIKit.tab_step`). `tests/test_ui.gd` verifica que o foco alcança todos os focáveis de cada tela.
+- **Telas**: splash (`scripts/boot/boot.gd`, tela_1: palco 3D noturno + bloco azul + "RUMO AO ESTRELATO"); menu principal
+  (`scripts/ui/main_menu.gd`, tela_2); Partida rápida refeita (`quick_match_menu.gd`); Configurações (`settings_menu.gd` +
+  `SettingsPanel`, 7 abas, tela_3); ESCOLHA SEU JOGADOR (`player_select.gd`); HUD da partida (touch + controle); pausa,
+  substituições, configurações na partida, resultado (`match_result.gd`); editor do HUD de toque (`hud_editor.gd`).
+- **Personalização visual removida** da UI do jogador (decisão do dono): não há editor de aparência em menus; a escolha é só
+  entre os 5 modelos. `player_lookdev`/`model_showcase` continuam como ferramentas de dev.
+- **Traduções**: textos em português passam por `tr()`/`UIKit.tr_ui`; `assets/i18n/ui.csv` (pt_BR/en, ≈95 chaves),
+  registrado em `project.godot` (`[internationalization]`, fallback pt_BR). O idioma vem de `Settings.game.language` e é
+  aplicado em `Settings._ready()` (sem isso o Godot usava o idioma do sistema).
+
+### Componentes (scripts/ui/, scripts/ui/components/, scripts/ui/hud/) — vitrine em `scenes/dev/ui_showcase.tscn`
+- Base: `UIScreen` (fundo, título fantasma, `body`, `make_bottom_bar`, `make_banner`, `preferred_focus`, `on_back`),
+  `UIKit` (label/button/icon_button/hbox/vbox/panel/tr_ui/safe_margins/tab_step/color), `UITabs.setup(titles)/select/step`
+  + `tab_changed`, `UISettingRow.selector/slider/toggle/action` + `set_items/set_value/step` e `value_changed`,
+  `UIDialog.confirm/message/custom` (+ `closed(index)`, `open_count()`), `UIToast.show_toast(from, text, kind)`,
+  `UISpinner`, `UIBackground` (estilos menu/splash_overlay…), `MenuStage3D` (palco 3D: `setup`, `add_player`, `aim_camera`).
+- `UIMenuCard.create(title, icon, accent, sub, badge)` — cartão grande do menu; `TeamCrest.set_team(id, away)` — escudo
+  genérico desenhado; `FlagChip.set_country(code)`.
+- `PlayerCard.setup(d)` (+ `pressed`, `set_selected`); `RadarChart.set_values(labels, values, compare, max)`;
+  `StatsGrid.setup(items, cols, highlights)`; `MatchStatsView.setup(result, cfg, user_pid)`;
+  `SortableTable.setup(columns, rows)` (+ `sort_by`, `row_activated`); `TacticalBoard.setup(players, formation)`
+  (`FORMATIONS`, `apply_formation`, `move_token`, `get_positions`, navegável por controle);
+  `CalendarMonth.set_events/set_month/step_month` (+ `day_selected`); `NegotiationDialog.open(parent, offer)` (UIDialog com
+  meta "offer"; `money()`).
+- HUD: `HUDScoreboard`, `HUDRadar`, `HUDGamepad` (dicas com glifos lidos do InputMap), `HUDTouch` (6 botões contextuais
+  ataque/defesa/goleiro, analógico flutuante, área de câmera, gesto de habilidade por arrasto em 8 setores, pausa no topo;
+  `layout_dict()`/`load_settings()`/`reset()`).
+
+### MatchHUD (mesma API de antes + extras)
+`setup(engine)`, `show_result(r)`, `set_paused(p)`, `show_after_sub()` (inalterados) e novos `show_coach_message(text,
+from, replies) -> UIDialog`, `show_banner(text, color, secs)`, `is_paused()`. Troca sozinho entre HUD de toque e dicas de
+controle por `InputHub.active_scheme`. Dev: `--hud-demo=pause|subs|settings|result|coach|after_sub` (+ `--hud-demo-at=s`).
+
+### Rotas do SceneRouter
+| Cena | Payload |
+|---|---|
+| `res://scenes/menus/main_menu.tscn` | `toast` (texto exibido ao abrir) |
+| `res://scenes/menus/settings_menu.tscn` | `tab` (id: match/controls/camera/graphics/audio/language/other), `return` |
+| `res://scenes/menus/quick_match.tscn` | `tab` (0 times, 1 partida) |
+| `res://scenes/menus/player_select.tscn` | `next`, `back` — **ponto de entrada da Carreira de Jogador** |
+| `res://scenes/menus/match_result.tscn` | `result`, `config`, `next`, `demo` |
+| `res://scenes/menus/hud_editor.tscn` | `return`, `tab` |
+| `res://scenes/dev/ui_showcase.tscn` | `tab` (0..5), `open` (negotiation/message/toasts) |
+
+**Escolha de jogador**: o menu abre `player_select.tscn` com `{"next": "res://scenes/career/player_creation.tscn",
+"back": MAIN_MENU}`. Ao confirmar, `save_choice(id)` grava `appearance.model_id` (1..5) em
+`GameState.session.new_player.appearance` e, se existir, em `GameState.career.player.appearance`; depois vai para `next`
+com `{"model_id": id}` (se a cena não existir, volta ao menu com aviso). `ModelosDono` (`scripts/models/modelos_dono.gd`)
+tem os 5 placeholders e o PONTO DE TROCA para os `.glb` do dono.
+
+### Settings e partida (só acréscimos)
+- `controls/radar` (bool), `controls/button_hints` (bool), `controls/touch_layout` (`{"slots": {S0..S5: [x,y]},
+  "stick": [x,y]}`, frações da tela), além dos já existentes `hud_opacity`, `hud_scale`, `joystick_side`, `scheme`.
+- Config da partida: `home_kit`/`away_kit` = "auto" | "principal" | "reserva" (`MatchEngine.kit_for`). A Partida rápida
+  lembra as escolhas em `GameState.session.quick_match`.
+
+### Como as Etapas 8 (Carreira de Jogador) e 9B (Carreira de Treinador) usam a UI
+- Toda tela nova: `extends UIScreen`, monta em `_build()` dentro de `body`, define `ghost_title` e `preferred_focus()`;
+  rodapé com `make_bottom_bar()`; textos via `UIKit.tr_ui` + chave no `ui.csv`.
+- Carreira de Jogador: entrar por `player_select.tscn`; `PlayerCard`/`RadarChart` para atributos, `CalendarMonth` para
+  agenda, `MatchStatsView` para pós-jogo, `NegotiationDialog` para contrato, `UIDialog.message` para mensagens do técnico
+  (na partida: `MatchHUD.show_coach_message`).
+- Carreira de Treinador: `SortableTable` (elenco/mercado), `TacticalBoard` (escalação/tática), `CalendarMonth`,
+  `NegotiationDialog`, `StatsGrid`. O cartão "Carreira de treinador" do menu vai para `res://scenes/manager/manager_setup.tscn`
+  (mostra aviso enquanto não existir).
+
+### Como testar
+- `tools/check.sh` (inclui `tests/test_ui.gd`: telas abrem, foco por controle alcança tudo, Configurações aplicam e
+  persistem, HUD de toque → ações do InputHub, escolha de jogador grava `model_id`, `build_config` da Partida rápida,
+  tabela/calendário/prancheta/radar).
+- Só a UI: `/opt/godot47 --headless --path . res://tests/dev/run_one_test.tscn -- --test=res://tests/test_ui.gd`.
+- Capturas: `docs/capturas/ui/` (26 telas × 2400x1080 e 1280x720), geradas com `tools/screenshot.sh` e `--shot-payload`.
+
+### Pendências / avisos
+- Os 5 modelos são placeholders do gerador procedural até chegarem os `.glb` do dono (ver `ModelosDono`).
+- Tradução inglesa cobre os textos principais; textos novos sem chave aparecem em português.
+- Glifos de controle são genéricos (A/B/X/Y); não há detecção de marca do controle.
+- Nas capturas headless (lavapipe) o tempo do jogo corre mais devagar: por isso títulos/cartões não usam fade de alfa.
+- Telas de Carreira (player_creation, manager_setup) não existem ainda: os cartões do menu levam a avisos.

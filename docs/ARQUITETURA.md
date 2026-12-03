@@ -365,7 +365,9 @@ Extras: `pid`, `display_name`, `number`, `is_goalkeeper`, `on_pitch`, `sent_off`
   `CameraOverlay` (CanvasLayer 1, abaixo do HUD). Exemplo de uso: `scenes/dev/cinematic_showcase.tscn`.
 
 ## 8. UI (agente UI)
-- Tema único (`res://scripts/ui/theme_builder.gd` gera um `Theme` — fontes padrão do Godot, cores verde-escuro/dourado).
+- Tema único (`UITheme` em `scripts/ui/ui_theme.gd`, congelado em `assets/ui/tema.tres` por `tools/build_ui_theme.gd`):
+  azul-marinho/roxo com destaques vermelho e lilás, inspirado nas telas de `referencias/telas/` (sem marcas). Detalhes,
+  componentes e rotas: HANDOFF [7].
 - Menus: Boot/splash, Menu principal (Carreira Jogador, Carreira Técnico, Partida Rápida, Treino, Configurações, Sair),
   Partida rápida (escolher país → liga → time, duração, prorrogação, pênaltis, dificuldade, câmera, estádio, clima),
   Configurações (Gráficos com presets + avançado, Câmera, Controles, Áudio, Jogo), Pausa (continuar, câmera, config,

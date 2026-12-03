@@ -138,6 +138,17 @@ func _ready() -> void:
 			camera_rig.set_target((teams[ct.substr(3)] as TeamAI).goalkeeper())
 			if not DevTools.args.has("cam"):
 				camera_rig.set_mode("terceira_pessoa")
+	# visão do banco (user_on_bench) sem montar a carreira: --bench-view (ferramenta de captura do Agente 6)
+	if visuals and DevTools and DevTools.args.has("bench-view") and camera_rig and user_side != "none":
+		var bt: TeamAI = teams[user_side]
+		if bt.bench.size() > 0:
+			user_on_bench = true
+			user_player_id = str(bt.bench[0].get("id", ""))
+			user_sub_minute = -1.0
+			if human:
+				human.enabled = false
+				human.active = null
+			camera_rig.set_target(null)
 	if DevTools and DevTools.args.has("bot"):
 		var bot := MatchBot.new()
 		bot.name = "Bot"

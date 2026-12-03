@@ -629,14 +629,16 @@ static func _benches() -> Node3D:
 	for s: float in [-1.0, 1.0]:
 		var c := Vector3(s * 9.0, 0, -(HALF.y + 3.6))
 		MeshUtil.box(d, c + Vector3(0, 0.05, 0.6), Vector3(3.2, 0.05, 0.8), Color(0.35, 0.36, 0.4))
-		MeshUtil.box(d, c + Vector3(0, 1.1, 1.35), Vector3(3.2, 1.1, 0.05), Color(0.2, 0.22, 0.26))
+		# parede do fundo e encostos ATRÁS dos reservas (eles sentam olhando para o campo, +Z) — ajuste do Agente 6:
+		# antes a parede ficava entre o banco e o campo e a visão do banco (user_on_bench) via só a parede.
+		MeshUtil.box(d, c + Vector3(0, 1.1, 0.3), Vector3(3.2, 1.1, 0.05), Color(0.2, 0.22, 0.26))
 		for k: int in 9:
 			var x: float = -2.8 + k * 0.7
 			MeshUtil.box(d, c + Vector3(x, 0.45, 0.95), Vector3(0.28, 0.05, 0.25), Color(0.75, 0.1, 0.12) if s < 0 else Color(0.1, 0.25, 0.7))
-			MeshUtil.box(d, c + Vector3(x, 0.8, 1.18), Vector3(0.28, 0.32, 0.05), Color(0.75, 0.1, 0.12) if s < 0 else Color(0.1, 0.25, 0.7))
+			MeshUtil.box(d, c + Vector3(x, 0.8, 0.72), Vector3(0.28, 0.32, 0.05), Color(0.75, 0.1, 0.12) if s < 0 else Color(0.1, 0.25, 0.7))
 		for x: float in [-3.15, 3.15]:
-			MeshUtil.box(d, c + Vector3(x, 1.1, 0.6), Vector3(0.05, 1.1, 0.8), Color(0.3, 0.3, 0.33))
-		MeshUtil.quad4(glass, c + Vector3(-3.2, 2.2, 1.4), c + Vector3(3.2, 2.2, 1.4), c + Vector3(3.2, 2.0, -0.3), c + Vector3(-3.2, 2.0, -0.3), Color.WHITE)
+			MeshUtil.box(d, c + Vector3(x, 1.1, 0.85), Vector3(0.05, 1.1, 0.55), Color(0.3, 0.3, 0.33))
+		MeshUtil.quad4(glass, c + Vector3(-3.2, 2.2, 0.3), c + Vector3(3.2, 2.2, 0.3), c + Vector3(3.2, 2.0, 1.9), c + Vector3(-3.2, 2.0, 1.9), Color.WHITE)
 	n.add_child(_mesh_node("Dugouts", d, MaterialCache.vertex_color(0.7)))
 	n.add_child(_mesh_node("DugoutRoof", glass, MaterialCache.transparent(Color(0.7, 0.85, 0.95, 0.35)), false))
 	return n

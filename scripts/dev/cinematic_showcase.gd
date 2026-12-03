@@ -158,22 +158,26 @@ func _stage_trophy() -> CinematicTrack:
 	cap.global_position = Vector3(0, 0, 0.9)
 	cap.rotation.y = PI
 	# capitão erguendo a taça (pose fixa, braços para cima)
-	cap_av.set_bone_rotation("UpperArmL", Quaternion.from_euler(Vector3(deg_to_rad(-10), 0, deg_to_rad(138))))
-	cap_av.set_bone_rotation("UpperArmR", Quaternion.from_euler(Vector3(deg_to_rad(-10), 0, deg_to_rad(-138))))
-	cap_av.set_bone_rotation("ForearmL", Quaternion.from_euler(Vector3(0, 0, deg_to_rad(18))))
-	cap_av.set_bone_rotation("ForearmR", Quaternion.from_euler(Vector3(0, 0, deg_to_rad(-18))))
+	cap_av.set_bone_rotation("UpperArmL", Quaternion.from_euler(Vector3(deg_to_rad(-10), 0, deg_to_rad(165))))
+	cap_av.set_bone_rotation("UpperArmR", Quaternion.from_euler(Vector3(deg_to_rad(-10), 0, deg_to_rad(-165))))
+	cap_av.set_bone_rotation("ForearmL", Quaternion.from_euler(Vector3(0, 0, deg_to_rad(4))))
+	cap_av.set_bone_rotation("ForearmR", Quaternion.from_euler(Vector3(0, 0, deg_to_rad(-4))))
 	var tro := trophy_mesh()
 	stage.add_child(tro)
 	var hl: Vector3 = cap_av.get_bone_global_transform("HandL").origin
 	var hr: Vector3 = cap_av.get_bone_global_transform("HandR").origin
-	tro.global_position = (hl + hr) * 0.5 + Vector3(0, -0.12, 0)
+	# taça ACIMA da cabeça (entre as mãos ela tampava o rosto do capitão nos closes)
+	var head_y: float = cap_av.get_bone_global_transform("Head").origin.y
+	var tp: Vector3 = (hl + hr) * 0.5
+	tp.y = maxf(tp.y - 0.08, head_y + 0.26)
+	tro.global_position = tp
 	return CinematicLibrary.trophy(cap, tro, Vector3(0, 0, 0), Vector3(0, 0, 1), "CAMPEÃO!", "Liga Nacional 2027")
 
 
 func _stage_signing() -> CinematicTrack:
 	_stadium("estadio_classico", "tarde")
 	var p: Node3D = _person(_footballer(9, "CAIO", 4, {"primary": "#1f5fd1", "secondary": "#ffffff", "pattern": "faixa"}),
-		Vector3(0, 0, 0), Vector3(0, 0, 1), "hold_shirt")
+		Vector3(0, 0, 0), Vector3(0, 0, 1), "hold_shirt", {"shirt_color": "#1f5fd1"})
 	var pres: Node3D = _person(CharacterFactory.coach({"age": 58.0}, "#1f5fd1", 0), Vector3(1.15, 0, 0.15), Vector3(-0.3, 0, 1), "applaud")
 	return CinematicLibrary.signing(p, pres, Vector3(0, 0, 1), "Caio Ferreira", "Azulão FC")
 
@@ -195,6 +199,10 @@ func _stage_kid() -> CinematicTrack:
 	var ball_mark := Node3D.new()
 	kid.add_child(ball_mark)
 	ball_mark.position = Vector3(0.1, 0.12, -0.35)
+	# bola de verdade no plano dos pés (a Carreira usa a própria bola/animação)
+	var bm: Node3D = BallBuilder.build(0)
+	stage.add_child(bm)
+	bm.global_position = ball_mark.global_position - Vector3(0, 0.01, 0)
 	return CinematicLibrary.kid_intro(kid, ball_mark, Vector3(0, 0, 4), Vector3(0, 0, 1), "Onde tudo começou...")
 
 

@@ -61,6 +61,7 @@ var s_vignette: float = 0.6
 var s_center_dot: bool = false
 var s_max_turn: float = deg_to_rad(200.0)
 var s_transition: float = 0.6
+var s_fx_low: bool = false            # preset gráfico "baixo"
 
 # ---- estado de saída (câmera final)
 var _cur_pos: Vector3 = Vector3(0, 20, 40)
@@ -157,6 +158,9 @@ func _exit_tree() -> void:
 
 
 func _on_settings(section: String, key: String) -> void:
+	if section == "graphics":
+		_read_settings()
+		return
 	if section != "camera":
 		return
 	_read_settings()
@@ -180,6 +184,12 @@ func _read_settings() -> void:
 	s_center_dot = bool(c.get("center_dot", false))
 	s_max_turn = deg_to_rad(clampf(float(c.get("max_turn_speed", 200.0)), 45.0, 1080.0))
 	s_transition = clampf(float(c.get("transition_time", 0.6)), 0.0, 2.0)
+	# preset gráfico "baixo": a vinheta só aparece como conforto do anti-enjoo (a do sprint é cosmética e custa
+	# preenchimento de tela inteira) e o plano distante fica mais curto.
+	var low: bool = str(Settings.graphics.get("preset", "medio")) == "baixo"
+	s_fx_low = low
+	if cam != null:
+		cam.far = 450.0 if low else 900.0
 
 
 # ============================================================================================ API do contrato
@@ -602,9 +612,20 @@ func _first_person(rd: float, gk: bool) -> void:
 			var want_yaw: float = _yaw
 			var rate: float = 0.0
 			var carrying: bool = f.has_ball or (ball != null and ball.carrier == f)
-			if gk:
+			var hc: Node = engine.get("human") if engine != null else null
+			var taking: bool = hc != null and hc.get("active") == f and bool(hc.get("aiming"))
+			if taking:
+				# cobrança com mira (falta direta/pênalti): olhar para o ponto mirado no gol
+				var to_aim: Vector3 = (hc.get("aim") as Vector3) - eye_raw
+				want_yaw = atan2(-to_aim.x, -to_aim.z)
+				rate = 4.0
+			elif gk:
 				want_yaw = atan2(-to.x, -to.z)
 				rate = 1.5 + assist * 9.0
+			elif not carrying and Vector2(to.x, to.z).length() <= 1.2 and f.vel_h.length() < 1.0:
+				# parado com a bola nos pés (cobrança/saída): olhar para onde o jogador está virado
+				want_yaw = atan2(-f.facing.x, -f.facing.z)
+				rate = 0.8 + assist * 2.4
 			elif carrying:
 				if f.vel_h.length() > 1.5 and InputHub.move.y > 0.5:
 					want_yaw = atan2(-f.vel_h.x, -f.vel_h.z)
@@ -616,10 +637,13 @@ func _first_person(rd: float, gk: bool) -> void:
 				_yaw = lerp_angle(_yaw, want_yaw, 1.0 - exp(-rate * rd))
 			var horiz: float = maxf(Vector2(to.x, to.z).length(), 0.5)
 			var want_pitch: float
-			if carrying:
+			if taking:
+				want_pitch = -0.14
+			elif carrying:
 				want_pitch = -0.3
 			else:
-				want_pitch = clampf(atan2(to.y, horiz) * (0.9 if gk else 0.6) - 0.08, -0.85, 0.6)
+				# bola nos pés: não encarar o chão (a bola fica na borda de baixo e o campo continua à vista)
+				want_pitch = clampf(atan2(to.y, horiz) * (0.9 if gk else 0.6) - 0.08, -0.62 if gk else -0.5, 0.6)
 			_pitch = lerpf(_pitch, want_pitch, 1.0 - exp(-(1.0 + assist * (5.0 if gk else 2.0)) * rd))
 	# ---- posição: horizontal presa à cabeça; vertical filtrada pelo balanço (anti-enjoo = estável)
 	var bob: float = 0.0 if s_anti else s_bob
@@ -742,7 +766,8 @@ func _dynamic(rd: float) -> void:
 func _aerial(rd: float) -> void:
 	var bp: Vector3 = _ball_pos()
 	var want := Vector3(clampf(bp.x * 0.85, -36.0, 36.0), 40.0, clampf(bp.z * 0.5, -10.0, 10.0) + 29.0)
-	_follow(want, Vector3(clampf(bp.x * 0.95, -45.0, 45.0), 0.0, bp.z * 0.6), rd, 1.6, 2.5)
+	# olhar no mesmo X da câmera: o campo fica sempre "reto" na tela (visão tática sem giro)
+	_follow(want, Vector3(want.x, 0.0, want.z - 27.0), rd, 1.6, 2.5)
 	_w_fov = 50.0
 
 
@@ -881,7 +906,7 @@ func _comfort_fx(rd: float) -> void:
 			var turn: float = clampf((_ang_speed - 0.9) / 2.6, 0.0, 1.0)
 			var acc: float = clampf((_accel_f - 6.0) / 14.0, 0.0, 1.0)
 			want = maxf(turn, acc * 0.8) * s_vignette
-		if s_vig_sprint and target.want_sprint and target.vel_h.length() > 5.0:
+		if s_vig_sprint and not s_fx_low and target.want_sprint and target.vel_h.length() > 5.0:
 			want = maxf(want, 0.28 * maxf(s_vignette, 0.4))
 	_vig = lerpf(_vig, want, 1.0 - exp(-(8.0 if want > _vig else 3.0) * rd))
 	if _vig < 0.004:

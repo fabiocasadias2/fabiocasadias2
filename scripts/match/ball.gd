@@ -75,16 +75,43 @@ func _init() -> void:
 	pred_pos.resize(PRED_STEPS + 1)
 
 
+static var _blob_mat: StandardMaterial3D = null
+
+
+## Sombra redonda e suave (o quadrado sólido aparecia de perto na câmera em 1ª pessoa — ajuste do Agente 6).
+static func _blob_material() -> StandardMaterial3D:
+	if _blob_mat != null:
+		return _blob_mat
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0.42))
+	g.set_color(1, Color(0, 0, 0, 0.0))
+	g.add_point(0.55, Color(0, 0, 0, 0.3))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_blob_mat = m
+	return m
+
+
 ## Cria a malha (opcional: testes headless rodam sem visual).
 func build_visual(lod: int = 0) -> void:
 	mesh = BallBuilder.build(lod)
 	add_child(mesh)
 	shadow_blob = MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(0.34, 0.34)
+	q.size = Vector2(0.44, 0.44)
 	q.orientation = PlaneMesh.FACE_Y
 	shadow_blob.mesh = q
-	shadow_blob.material_override = MaterialCache.transparent(Color(0, 0, 0, 0.35), true)
+	shadow_blob.material_override = _blob_material()
 	shadow_blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shadow_blob)
 	shadow_blob.top_level = true

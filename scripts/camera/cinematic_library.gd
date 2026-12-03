@@ -30,7 +30,7 @@ static func entrance(engine: Node) -> CinematicTrack:
 	if stadium != "":
 		sub = (comp + " · " + stadium) if comp != "" else stadium
 	# 1) boca do túnel: os times saindo
-	var s1 := tr.shot(3.0).move(Vector3(6.0, 1.25, -27.5), Vector3(5.0, 1.45, -24.5)).fov(48.0, 44.0).bars().fades(0.8)
+	var s1 := tr.shot(3.0).move(Vector3(14.0, 2.6, -27.0), Vector3(12.5, 2.9, -23.0)).fov(44.0, 40.0).bars().fades(0.8)
 	if first != null:
 		s1.look_at_node(first, Vector3(0, 1.4, 0))
 	else:

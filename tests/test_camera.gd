@@ -393,12 +393,25 @@ func _test_bench_and_coach() -> void:
 	check(rig.effective_mode() == "banco", "banco: user_on_bench assiste do banco (%s)" % rig.effective_mode())
 	var cp: Vector3 = rig.get_camera().global_position
 	check(cp.z < -Consts.HALF_WIDTH - 1.0 and cp.y < 1.6, "banco: câmera sentada no banco (%s)" % cp)
+	# a parede do banco fica ATRÁS dos reservas (StadiumBuilder._benches: c.z + 0,3); a câmera olha para o campo
+	var bc: Vector3 = BenchArea.bench_center("home")
+	var look_dir: Vector3 = -rig.get_camera().global_basis.z
+	check(cp.z > bc.z + 0.45 and look_dir.z > 0.3, "banco: câmera à frente da parede do banco, olhando o campo (%s, %s)" % [cp, look_dir])
 	rig.set_mode("treinador")
 	m.user_on_bench = false
 	_step(rig, 40)
 	cp = rig.get_camera().global_position
 	check(rig.effective_mode() == "treinador" and cp.z < -Consts.HALF_WIDTH and cp.y > 1.5 and cp.y < 2.2 and _cam_ok(rig),
 		"treinador: câmera na área técnica à altura dos olhos (%s)" % cp)
+	# presets gráficos: "baixo" encurta o plano distante e desliga a vinheta cosmética do sprint
+	var old_gfx: Dictionary = Settings.graphics.duplicate()
+	Settings.set_value("graphics", "preset", "baixo")
+	check(rig.s_fx_low and is_equal_approx(rig.get_camera().far, 450.0), "presets: 'baixo' reduz o custo da câmera")
+	Settings.set_value("graphics", "preset", "alto")
+	check(not rig.s_fx_low and is_equal_approx(rig.get_camera().far, 900.0), "presets: 'alto' restaura")
+	for gk: Variant in old_gfx:
+		Settings.graphics[gk] = old_gfx[gk]
+	Settings.changed.emit("graphics", "")
 	m.queue_free()
 	await _frames(2)
 

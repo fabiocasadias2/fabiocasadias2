@@ -115,12 +115,12 @@ func _setup() -> void:
 	fr_r = Vector3(0.064 * lw, 0.072 + 0.006 * fh, 0.055 - 0.004 * fh)
 	temple = 0.006
 	# face média
-	mx_c = Vector3(0, -0.040 - 0.004 * fl, -0.036)
+	mx_c = Vector3(0, -0.040 - 0.004 * fl, -0.034)
 	mx_r = Vector3(0.054 * lw, 0.056 + 0.006 * fl, 0.049)
 	zy_c = Vector3(0.050 * lw, -0.008, -0.044)
 	zy_r = Vector3(0.021 + 0.004 * cb, 0.014 + 0.002 * cb, 0.028)
 	cheek_c = Vector3(0.036 * lw, -0.040 - 0.004 * fl, -0.061)
-	cheek_r = Vector3(0.019 + 0.006 * cf, 0.022 + 0.004 * cf, 0.017 + 0.005 * cf)
+	cheek_r = Vector3(0.016 + 0.006 * cf, 0.019 + 0.004 * cf, 0.014 + 0.005 * cf)
 	# mandíbula
 	ramus_a = Vector3(0.053 * lw, -0.008, 0.022)
 	gonion = Vector3((0.0425 + 0.008 * jw) * lw, -0.074 - 0.006 * fl - 0.004 * aged, 0.010)
@@ -154,18 +154,18 @@ func _setup() -> void:
 	var nf: float = _f("nose_flat")
 	var nsz: float = 1.0 + 0.12 * nb
 	nasion = Vector3(0, 0.012, -0.0815 + 0.004 * nf)
-	tip = Vector3(0, -0.033 - 0.004 * fl + 0.004 * nu - 0.003 * nh, -0.1045 * lerpf(1.0, nsz, 0.8) + 0.006 * nf + 0.003 * nu)
-	tip_r = Vector3(0.0112 + 0.0025 * nw, 0.0102, 0.0100) * nsz
-	ala_c = Vector3(0.0130 + 0.004 * nw, -0.039 - 0.004 * fl, -0.0895 * lerpf(1.0, nsz, 0.5) + 0.003 * nf)
-	ala_r = Vector3(0.0092 + 0.0018 * nw, 0.0080, 0.0095) * lerpf(1.0, nsz, 0.6)
-	nos_c = Vector3(0.0070 + 0.0015 * nw, -0.0435 - 0.004 * fl + 0.002 * nu, -0.1065 * lerpf(1.0, nsz, 0.7) + 0.004 * nf)
+	tip = Vector3(0, -0.032 - 0.004 * fl + 0.004 * nu - 0.003 * nh, -0.1005 * lerpf(1.0, nsz, 0.8) + 0.006 * nf + 0.003 * nu)
+	tip_r = Vector3(0.0108 + 0.0025 * nw, 0.0098, 0.0098) * nsz
+	ala_c = Vector3(0.0128 + 0.004 * nw, -0.038 - 0.004 * fl, -0.0870 * lerpf(1.0, nsz, 0.5) + 0.003 * nf)
+	ala_r = Vector3(0.0078 + 0.0018 * nw, 0.0068, 0.0080) * lerpf(1.0, nsz, 0.6)
+	nos_c = Vector3(0.0068 + 0.0015 * nw, -0.0425 - 0.004 * fl + 0.002 * nu, -0.1035 * lerpf(1.0, nsz, 0.7) + 0.004 * nf)
 	nos_r = Vector3(0.0034 + 0.001 * nw, 0.0022, 0.0045)
 	set_meta("nose_hook", nh)
 	# boca
 	var lf: float = _f("lips_full") - 0.4 * aged
 	var mw: float = _f("mouth_wide")
 	stomion_y = -0.0665 - 0.006 * fl
-	mouth_w = 0.0255 + 0.0025 * mw
+	mouth_w = 0.0268 + 0.0025 * mw
 	ul_c = Vector3(0, stomion_y + 0.0050, -0.0838 - 0.001 * lf)
 	ul_r = Vector3(mouth_w * 0.96, 0.0042 + 0.0010 * lf, 0.0072 + 0.0010 * lf)
 	ll_c = Vector3(0, stomion_y - 0.0058, -0.0818 - 0.001 * lf)
@@ -243,6 +243,11 @@ func sdf(q: Vector3) -> float:
 	dn = smin(dn, sd_cap(q, mid, tip + Vector3(0, 0.004, 0.003), 0.0066, 0.0078), 0.005)
 	dn = smin(dn, sd_cap(q, tip + Vector3(0, -0.004, 0.004), Vector3(0, ala_c.y - 0.004, ala_c.z - 0.003), 0.0042, 0.0035), 0.004)
 	dn = smin(dn, sd_ell(q - tip, tip_r), 0.006)
+	# corpo do nariz (septo): preenche entre o dorso, a ponta e a base — sem ele o raio a partir do centro
+	# da cabeça acha a face atrás da ponta e o perfil vira "espinho"
+	var nb_c := Vector3(0, lerpf(nasion.y, tip.y, 0.62), lerpf(nasion.z, tip.z, 0.45) + 0.007)
+	dn = smin(dn, sd_cap(q, nb_c, Vector3(0, tip.y - 0.006, lerpf(tip.z, ala_c.z, 0.55)), 0.0085, 0.0075), 0.006)
+	dn = smin(dn, sd_ell(q - Vector3(0, tip.y - 0.004, lerpf(tip.z, ala_c.z, 0.7) + 0.004), Vector3(0.0105, 0.0085, 0.010)), 0.005)
 	dn = smin(dn, sd_ell(qa - ala_c, ala_r), 0.005)
 	d = smin(d, dn, 0.007)
 	# lábios e sulcos
@@ -250,9 +255,11 @@ func sdf(q: Vector3) -> float:
 	var ql := Vector3(q.x, q.y, q.z - 17.0 * q.x * q.x)
 	var dl: float = smin(sd_ell(ql - ul_c, ul_r), sd_ell(ql - ll_c, ll_r), 0.003)
 	dl = smin(dl, sd_ell(ql - Vector3(0, stomion_y + 0.0030, ul_c.z - 0.0030), Vector3(0.0050, 0.0030, 0.0030)), 0.003)
+	# pele do lábio superior (subnasal -> vermelhão): sem ela o perfil afunda atrás do nariz e o lábio "espeta"
+	dl = smin(dl, sd_ell(ql - Vector3(0, stomion_y + 0.0125, -0.0800 - 0.001 * _f("lips_full")), Vector3(mouth_w * 0.82, 0.0115, 0.0095)), 0.006)
 	d = smin(d, dl, 0.006)
 	# filtro (sulco central do lábio superior)
-	d = smax(d, -sd_cap(q, Vector3(0, stomion_y + 0.010, -0.098), Vector3(0, stomion_y + 0.020, -0.096), 0.0016, 0.0016), 0.002)
+	d = smax(d, -sd_cap(q, Vector3(0, stomion_y + 0.010, -0.0915), Vector3(0, stomion_y + 0.020, -0.0925), 0.0016, 0.0016), 0.002)
 	# sulco mentolabial
 	d = smax(d, -sd_cap(qa, Vector3(0.0, stomion_y - 0.0165, -0.094), Vector3(0.014, stomion_y - 0.015, -0.089), 0.0026, 0.002), 0.004)
 	# sulco nasolabial
@@ -354,8 +361,8 @@ static func col_theta(c: int, ncols: int) -> float:
 
 ## Elevações (graus) das linhas da cabeça na frente (θ = 0), por integração de uma densidade alvo.
 static func row_pitches(scale: float) -> PackedFloat32Array:
-	var segs: Array = [[-64.0, -50.0, 3.4], [-50.0, -30.0, 2.6], [-30.0, -2.0, 2.05], [-2.0, 22.0, 1.85],
-		[22.0, 50.0, 4.0], [50.0, 90.0, 7.0]]
+	var segs: Array = [[-64.0, -50.0, 4.2], [-50.0, -30.0, 2.6], [-30.0, -2.0, 1.6], [-2.0, 22.0, 1.75],
+		[22.0, 50.0, 5.2], [50.0, 90.0, 9.0]]
 	var out := PackedFloat32Array()
 	out.append(-64.0)
 	for s: Array in segs:

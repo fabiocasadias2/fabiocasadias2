@@ -67,6 +67,8 @@ func _ready() -> void:
 			_aim(Vector3(0.06, 1.70, -0.30), Vector3(0.03, 1.682, -0.07), 24)
 		"mouth":
 			_aim(Vector3(0.05, 1.62, -0.33), Vector3(0.0, 1.605, -0.08), 24)
+		"noseside":
+			_aim(Vector3(0.45, 1.63, -0.07), Vector3(0, 1.63, -0.07), 20)
 		"torso":
 			_aim(Vector3(0.6, 1.4, -1.6), Vector3(0, 1.25, 0), 30)
 		"hands":

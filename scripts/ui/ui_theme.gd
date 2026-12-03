@@ -174,9 +174,15 @@ static func build() -> Theme:
 	_button(t, "PrimaryButton", RED, RED_2, RED.darkened(0.2), WHITE, 28, 4, -0.18)
 	_button(t, "DarkButton", Color(DARK, 0.95), DARK_2, Color("#17181d"), WHITE, 24, 4, -0.18, Color(1, 1, 1, 0.08))
 	_button(t, "GhostButton", Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.1), Color(1, 1, 1, 0.18), WHITE, 22)
-	_button(t, "TabButton", Color(NAVY_2, 0.85), Color(PURPLE, 0.95), BLUE_2, WHITE, 22, 0)
+	_button(t, "TabButton", Color(NAVY_2, 0.85), Color(PURPLE, 0.95), BLUE_2, WHITE, 19, 0)
 	t.set_stylebox("pressed", "TabButton", panel(BLUE_2, 0))
 	t.set_stylebox("hover_pressed", "TabButton", panel(BLUE_2.lightened(0.08), 0))
+	# abas mais justas: cabem 7 títulos inteiros em 16:9
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var sbx: StyleBox = t.get_stylebox(st, "TabButton")
+		if sbx:
+			sbx.content_margin_left = 12
+			sbx.content_margin_right = 12
 	_button(t, "RowArrow", Color("#1b1b21"), Color("#2c2c36"), RED, WHITE, 26, 3)
 	_button(t, "ChipButton", Color(NAVY_2, 0.9), PURPLE, BLUE_2, WHITE, 18, 14)
 	for ty: String in ["RowArrow", "ChipButton"]:

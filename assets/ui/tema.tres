@@ -711,13 +711,15 @@ border_width_bottom = 2
 border_color = Color(0.8117647, 0.7921569, 0.9607843, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eers0"]
-content_margin_left = 22.0
+content_margin_left = 12.0
 content_margin_top = 10.0
-content_margin_right = 22.0
+content_margin_right = 12.0
 content_margin_bottom = 10.0
 bg_color = Color(0.07450981, 0.101960786, 0.3019608, 0.38250002)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l07gt"]
+content_margin_left = 12.0
+content_margin_right = 12.0
 draw_center = false
 border_width_left = 4
 border_width_top = 4
@@ -736,30 +738,30 @@ shadow_color = Color(0.56078434, 0.5254902, 1, 0.75)
 shadow_size = 10
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_urrfo"]
-content_margin_left = 22.0
+content_margin_left = 12.0
 content_margin_top = 10.0
-content_margin_right = 22.0
+content_margin_right = 12.0
 content_margin_bottom = 10.0
 bg_color = Color(0.16862746, 0.12156863, 0.4509804, 0.95)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_iaoui"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 10.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 10.0
 bg_color = Color(0.41552943, 0.38666666, 1, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kc2pl"]
-content_margin_left = 22.0
+content_margin_left = 12.0
 content_margin_top = 10.0
-content_margin_right = 22.0
+content_margin_right = 12.0
 content_margin_bottom = 10.0
 bg_color = Color(0.07450981, 0.101960786, 0.3019608, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_arl77"]
-content_margin_left = 16.0
+content_margin_left = 12.0
 content_margin_top = 10.0
-content_margin_right = 16.0
+content_margin_right = 12.0
 content_margin_bottom = 10.0
 bg_color = Color(0.3647059, 0.33333334, 1, 1)
 
@@ -996,7 +998,7 @@ TabButton/colors/font_hover_color = Color(1, 1, 1, 1)
 TabButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 TabButton/colors/font_pressed_color = Color(1, 1, 1, 1)
 TabButton/colors/icon_normal_color = Color(1, 1, 1, 1)
-TabButton/font_sizes/font_size = 22
+TabButton/font_sizes/font_size = 19
 TabButton/fonts/font = SubResource("FontVariation_nqjk2")
 TabButton/styles/disabled = SubResource("StyleBoxFlat_eers0")
 TabButton/styles/focus = SubResource("StyleBoxFlat_l07gt")

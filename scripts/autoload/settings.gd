@@ -69,6 +69,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	load_from_disk()
 	apply_graphics()
+	# idioma da UI (tr() + assets/i18n/ui.csv): sem isto o Godot usa o idioma do sistema
+	TranslationServer.set_locale(str(game.get("language", "pt_BR")))
 
 
 ## Valores padrão de todas as seções. `mobile` escolhe o preset inicial ("medio" no celular).

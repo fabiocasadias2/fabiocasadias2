@@ -58,7 +58,9 @@ func _build() -> void:
 	for t: Array in [["RUMO AO", 64], ["ESTRELATO", 92]]:
 		var l: Label = UIKit.label(str(t[0]), "TitleLabel")
 		l.add_theme_font_override("font", UITheme.font_title())
-		l.add_theme_font_size_override("font_size", int(t[1]))
+		# em 16:9 a coluna da direita é estreita: título menor para "ESTRELATO" não cortar
+		var narrow: bool = get_viewport().get_visible_rect().size.x < 1500.0
+		l.add_theme_font_size_override("font_size", int(float(t[1]) * (0.72 if narrow else 1.0)))
 		l.add_theme_color_override("font_color", UITheme.WHITE)
 		_title_box.add_child(l)
 	var sub: Label = UIKit.label("Do campinho de terra ao topo do mundo", "SmallLabel")

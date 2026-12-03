@@ -27,6 +27,9 @@ signal restart_prepared(kind: String, side: String, taker: Footballer)
 signal shot_taken(info: Dictionary)
 signal replay_started
 signal replay_finished
+## Agente 5B: o técnico vai tirar o jogador do usuário (motivo legível) / tirou (escolha: assistir ou simular).
+signal user_sub_warning(reason: String)
+signal user_substituted(reason: String)
 
 const DT := 1.0 / 60.0
 const DIFFICULTY_SKILL: Dictionary = {"amador": 0.55, "semi": 0.7, "profissional": 0.84, "classe_mundial": 0.96, "lenda": 1.06}
@@ -1436,6 +1439,48 @@ func user_bench_role() -> String:
 	return str(d.get("position", "MC"))
 
 
+## true para o jogador do usuário na carreira (single_player): o técnico IA não o tira por cansaço comum.
+func is_protected_user(p: Footballer) -> bool:
+	return control_mode == "single_player" and user_player_id != "" and p.pid == user_player_id and p.side == user_side
+
+
+## Motivo para o técnico IA substituir o jogador do usuário, ou "" (protegido). Lesão; desempenho muito ruim
+## (nota parcial < 4,6 depois dos 60'); cansaço extremo (fôlego < 12 % depois dos 70').
+func user_sub_reason(p: Footballer, minute: float) -> String:
+	if p.injured:
+		return "lesão"
+	if minute > 60.0:
+		var gf: int = home_goals if p.side == "home" else away_goals
+		var ga: int = away_goals if p.side == "home" else home_goals
+		if stats.rating(p.pid, gf, ga, minute) < 4.6:
+			return "desempenho"
+	if minute > 70.0 and p.stamina < 0.12:
+		return "cansaço extremo"
+	return ""
+
+
+var user_sub_pending_reason: String = ""
+## Depois de sair: "" (ainda em campo/não escolheu), "watch" (assiste do banco) ou "simulate" (simula até o fim).
+var user_after_sub: String = ""
+var user_subbed_off: bool = false
+
+
+func warn_user_sub(reason: String) -> void:
+	user_sub_pending_reason = reason
+	notify("O técnico vai te substituir (%s) na próxima parada" % reason)
+	user_sub_warning.emit(reason)
+
+
+## Escolha do usuário depois de substituído: "watch" (continua assistindo do banco, câmera de espectador,
+## 1x/2x/4x) ou "simulate" (pula para o fim).
+func choose_after_sub(choice: String) -> void:
+	user_after_sub = choice
+	if choice == "simulate":
+		skip_to_end()
+	elif camera_rig:
+		camera_rig.set_mode("espectador")
+
+
 func user_requested_ball(side: String) -> bool:
 	return side == user_side and sim_time - _user_call_t < 1.2
 
@@ -2092,6 +2137,8 @@ func apply_pending_subs() -> void:
 				var inc: Dictionary = t.best_bench_for(p.role, p.is_goalkeeper)
 				if not inc.is_empty():
 					t.pending_subs.append({"out": p.pid, "in": str(inc["id"])})
+					if is_protected_user(p):
+						warn_user_sub("lesão")
 		var list: Array[Dictionary] = t.pending_subs.duplicate()
 		t.pending_subs.clear()
 		for s: Dictionary in list:
@@ -2153,6 +2200,11 @@ func _do_sub(t: TeamAI, out_id: String, in_id: String) -> void:
 	out_fb.queue_free()
 	if human:
 		human.on_substitution(t.side, out_fb, fb)
+	if is_protected_user(out_fb):
+		user_subbed_off = true
+		var why: String = user_sub_pending_reason if user_sub_pending_reason != "" else "decisão do técnico"
+		notify("Você foi substituído (%s). Assistir do banco ou simular até o fim?" % why)
+		user_substituted.emit(why)
 	if in_id == user_player_id and user_on_bench:
 		user_on_bench = false
 		if human:

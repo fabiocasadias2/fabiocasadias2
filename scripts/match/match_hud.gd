@@ -29,6 +29,8 @@ var _cam_btn: Button
 var _touch_stick_id: int = -1
 var _touch_stick_origin: Vector2 = Vector2.ZERO
 var _text_acc: float = 0.0
+var warn_label: Label
+var after_sub_panel: PanelContainer
 
 
 func setup(e: MatchEngine) -> void:
@@ -40,6 +42,7 @@ func setup(e: MatchEngine) -> void:
 	e.notification.connect(_on_notification)
 	e.goal_scored.connect(func(_s: String, _id: String) -> void: _refresh_score())
 	e.clock_updated.connect(func(m: String, _h: int) -> void: clock_label.text = m)
+	e.user_substituted.connect(func(_r: String) -> void: show_after_sub())
 
 
 static func _panel_style(alpha: float = 0.62) -> StyleBoxFlat:
@@ -166,6 +169,7 @@ func _build() -> void:
 	_build_subs(root)
 	_build_result(root)
 	_build_touch(root)
+	_build_user_sub(root)
 
 
 func _build_pause(root: Control) -> void:
@@ -292,6 +296,64 @@ func _fill_subs() -> void:
 			_subs_out = ""
 			_fill_subs())
 		_subs_list_in.add_child(b2)
+
+
+## Carreira (Agente 5B): aviso fixo de substituição iminente do jogador do usuário e, depois que ele sai, a
+## escolha entre continuar assistindo do banco ou simular até o fim (nunca vira espectador sem aviso).
+func _build_user_sub(root: Control) -> void:
+	warn_label = _label("", 20, Color("#ff9d5c"))
+	warn_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	warn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	warn_label.offset_left = -420
+	warn_label.offset_right = 420
+	warn_label.offset_top = 118
+	warn_label.visible = false
+	root.add_child(warn_label)
+	after_sub_panel = PanelContainer.new()
+	after_sub_panel.add_theme_stylebox_override("panel", _panel_style(0.9))
+	after_sub_panel.set_anchors_preset(Control.PRESET_CENTER)
+	after_sub_panel.offset_left = -300
+	after_sub_panel.offset_right = 300
+	after_sub_panel.offset_top = -110
+	after_sub_panel.offset_bottom = 110
+	after_sub_panel.visible = false
+	root.add_child(after_sub_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	after_sub_panel.add_child(v)
+	var t := _label("Você foi substituído", 26, Color("#ffd75e"))
+	t.name = "Title"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 16)
+	v.add_child(h)
+	var watch := Button.new()
+	watch.name = "Watch"
+	watch.text = "Assistir do banco"
+	watch.custom_minimum_size = Vector2(230, 56)
+	watch.pressed.connect(func() -> void:
+		after_sub_panel.visible = false
+		engine.choose_after_sub("watch"))
+	h.add_child(watch)
+	var sim := Button.new()
+	sim.text = "Simular até o fim"
+	sim.custom_minimum_size = Vector2(230, 56)
+	sim.pressed.connect(func() -> void:
+		after_sub_panel.visible = false
+		engine.choose_after_sub("simulate"))
+	h.add_child(sim)
+
+
+func show_after_sub() -> void:
+	if after_sub_panel == null or engine.finished:
+		return
+	(after_sub_panel.find_child("Title", true, false) as Label).text = "Você foi substituído (%s)" % \
+		(engine.user_sub_pending_reason if engine.user_sub_pending_reason != "" else "decisão do técnico")
+	after_sub_panel.visible = true
+	InputHub.set_mouse_look(false)
+	(after_sub_panel.find_child("Watch", true, false) as Button).grab_focus.call_deferred()
 
 
 func _build_result(root: Control) -> void:
@@ -452,6 +514,10 @@ func _process(delta: float) -> void:
 		extra = "Entrada dos times — aperte Passe para pular"
 	if do_text:
 		info_label.text = extra
+		var warn: bool = engine.user_sub_pending_reason != "" and not engine.user_subbed_off and not engine.finished
+		warn_label.visible = warn
+		if warn:
+			warn_label.text = "Atenção: o técnico vai te substituir na próxima parada (%s)" % engine.user_sub_pending_reason
 	var h: HumanController = engine.human
 	var fb: Footballer = h.active if h else null
 	var ctrl: bool = fb != null and h.enabled
@@ -475,5 +541,5 @@ func _process(delta: float) -> void:
 	var spect: bool = engine.control_mode == "spectate" or (h != null and not h.enabled)
 	spectate_box.visible = spect and not engine.finished
 	var sl: Label = spectate_box.get_node("SpectateLabel") as Label
-	sl.text = "Assistindo do banco" if engine.user_on_bench else "Assistindo"
+	sl.text = "Assistindo do banco" if engine.user_on_bench or engine.user_subbed_off else "Assistindo"
 	touch_root.visible = InputHub.active_scheme == "toque" and ctrl and not get_tree().paused and not engine.finished

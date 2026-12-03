@@ -405,6 +405,17 @@ func coach_think(game_minute: float) -> void:
 				break
 			if _already_pending(p.pid):
 				continue
+			# jogador do usuário (carreira) protegido: só sai por lesão, desempenho muito ruim ou cansaço extremo,
+			# sempre com aviso no HUD (Agente 5B)
+			if engine.is_protected_user(p):
+				var why: String = engine.user_sub_reason(p, game_minute)
+				if why == "":
+					continue
+				var inc_u: Dictionary = best_bench_for(p.role if not p.is_goalkeeper else "GOL", p.is_goalkeeper)
+				if not inc_u.is_empty():
+					pending_subs.append({"out": p.pid, "in": str(inc_u["id"])})
+					engine.warn_user_sub(why)
+				continue
 			var tired: bool = p.stamina < 0.32 and game_minute > 55.0
 			var planned: bool = game_minute > 62.0 and p.stamina < 0.5 and engine.rng.randf() < 0.02
 			if p.injured or tired or planned:

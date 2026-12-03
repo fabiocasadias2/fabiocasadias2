@@ -36,6 +36,9 @@ func _quad_grad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, ca: Color, cb: C
 func _draw() -> void:
 	var w: float = size.x
 	var h: float = size.y
+	if style == "splash_overlay":
+		_draw_splash_block(w, h)
+		return
 	var top: Color = UITheme.NAVY
 	var bot: Color = UITheme.PURPLE.darkened(0.25)
 	if style == "settings":
@@ -59,15 +62,7 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(x0, h), Vector2(x0 + wid, h), Vector2(x0 + wid + h * 0.6, 0),
 			Vector2(x0 + h * 0.6, 0)]), Color(UITheme.BLUE_2, k))
 	if style == "splash":
-		# bloco diagonal azul vivo à direita (tela_1)
-		var x1: float = w * 0.5
-		draw_colored_polygon(PackedVector2Array([Vector2(x1, 0), Vector2(w, 0), Vector2(w, h), Vector2(x1 + w * 0.12, h),
-			Vector2(x1 - w * 0.02, h * 0.42)]), UITheme.BLUE)
-		draw_colored_polygon(PackedVector2Array([Vector2(w * 0.78, 0), Vector2(w, 0), Vector2(w, h * 0.7)]),
-			Color(UITheme.BLUE_2, 0.55))
-		for i: int in 5:
-			var y: float = h * (0.15 + 0.18 * i) + fmod(_t * 6.0, h * 0.18)
-			draw_line(Vector2(w * 0.86, y), Vector2(w, y - h * 0.12), Color(1, 1, 1, 0.08), 2.0, true)
+		_draw_splash_block(w, h)
 	else:
 		# filetes vermelho e lilás nas bordas (dinamismo, tela_2)
 		draw_colored_polygon(PackedVector2Array([Vector2(0, h * 0.62), Vector2(w * 0.07, h * 0.34), Vector2(w * 0.085, h * 0.34),
@@ -78,3 +73,17 @@ func _draw() -> void:
 			Vector2(w * 0.93, h)]), Color(UITheme.RED, 0.35))
 	# vinheta inferior
 	_quad_grad(Vector2(0, h * 0.7), Vector2(w, h * 0.7), Vector2(w, h), Vector2(0, h), Color(0, 0, 0, 0), Color(0, 0, 0, 0.45))
+
+
+## Bloco diagonal azul vivo à direita (tela_1). "splash_overlay" desenha só ele (sobre o palco 3D).
+func _draw_splash_block(w: float, h: float) -> void:
+	var x1: float = w * 0.5
+	draw_colored_polygon(PackedVector2Array([Vector2(x1, 0), Vector2(w, 0), Vector2(w, h), Vector2(x1 + w * 0.12, h),
+		Vector2(x1 - w * 0.02, h * 0.42)]), UITheme.BLUE)
+	draw_colored_polygon(PackedVector2Array([Vector2(x1 - w * 0.02, h * 0.42), Vector2(x1 + w * 0.12, h),
+		Vector2(x1 + w * 0.07, h)]), Color(UITheme.BLUE_2, 0.9))
+	draw_colored_polygon(PackedVector2Array([Vector2(w * 0.78, 0), Vector2(w, 0), Vector2(w, h * 0.7)]),
+		Color(UITheme.BLUE_2, 0.55))
+	for i: int in 5:
+		var y: float = h * (0.15 + 0.18 * i) + fmod(_t * 6.0, h * 0.18)
+		draw_line(Vector2(w * 0.86, y), Vector2(w, y - h * 0.12), Color(1, 1, 1, 0.08), 2.0, true)

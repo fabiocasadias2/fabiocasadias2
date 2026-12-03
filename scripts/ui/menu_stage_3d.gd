@@ -64,7 +64,7 @@ func setup(opts: Dictionary = {}) -> void:
 		e.background_mode = Environment.BG_CLEAR_COLOR
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		e.ambient_light_color = Color(0.5, 0.52, 0.75)
-		e.ambient_light_energy = 0.55
+		e.ambient_light_energy = 0.35
 		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		e.tonemap_exposure = 1.05
 		Settings.configure_environment(e)
@@ -72,7 +72,7 @@ func setup(opts: Dictionary = {}) -> void:
 		world_root.add_child(we)
 		var key := DirectionalLight3D.new()
 		key.rotation_degrees = Vector3(-38, 160, 0)
-		key.light_energy = 1.3
+		key.light_energy = 1.15
 		key.light_color = Color(1.0, 0.96, 0.9)
 		world_root.add_child(key)
 		Settings.configure_light(key)
@@ -89,7 +89,7 @@ func setup(opts: Dictionary = {}) -> void:
 			fl.material_override = fm
 			world_root.add_child(fl)
 	# luzes de contorno azul/lilás (estilo dos menus) — sem sombra, baratas
-	for cfg: Array in [[Vector3(-12, 200, 0), Color(0.55, 0.6, 1.0), 0.9], [Vector3(-8, -30, 0), Color(1.0, 0.45, 0.6), 0.35]]:
+	for cfg: Array in [[Vector3(-12, 200, 0), Color(0.55, 0.6, 1.0), 0.6], [Vector3(-8, -30, 0), Color(1.0, 0.45, 0.6), 0.25]]:
 		var rim := DirectionalLight3D.new()
 		rim.rotation_degrees = cfg[0]
 		rim.light_color = cfg[1]

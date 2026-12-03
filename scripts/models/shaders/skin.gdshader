@@ -71,7 +71,7 @@ float brow_mask(vec2 f, int bi) {
 	float t = clamp((bx + 0.019) / 0.037, 0.0, 1.0);
 	float arch = (bi == 3) ? 0.0045 : ((bi == 4) ? 0.0006 : 0.0026);
 	float cy = 0.0150 + arch * sin(t * 3.0) - 0.0022 * t * t;
-	float th = (bi == 0) ? 0.0017 : ((bi == 2) ? 0.0036 : 0.0026);
+	float th = (bi == 0) ? 0.0024 : ((bi == 2) ? 0.0048 : 0.0036);
 	th *= mix(1.2, 0.45, t * t);
 	float dy = abs(f.y - cy);
 	float inside = (1.0 - smoothstep(th * 0.55, th, dy)) * smoothstep(-0.021, -0.017, bx) * (1.0 - smoothstep(0.0165, 0.019, bx));
@@ -125,7 +125,7 @@ void fragment() {
 	vec3 skin_alb = skin_color * 0.74;   // paleta "percebida" → albedo um pouco mais escuro
 	vec3 col = skin_alb;
 	float rough = 0.66;
-	float spec = 0.26;
+	float spec = 0.20;
 	float skin = 1.0;
 	float h = 0.0;  // relevo procedural
 	if (region > 4.5) {
@@ -161,8 +161,8 @@ void fragment() {
 		col *= 1.0 - 0.10 * exp(-pow(er - 1.3, 2.0) * 1.5) * step(0.0, e.y);
 		// lábios
 		vec3 lipc = skin_alb * vec3(0.90, 0.66, 0.62) + vec3(0.03, 0.0, 0.0);
-		col = mix(col, lipc, lips * 0.65);
-		rough = mix(0.5, 0.36, lips);
+		col = mix(col, lipc, lips * 0.85);
+		rough = mix(0.58, 0.40, lips);
 		// margem da pálpebra: cílios e borda úmida (região interpolada 1 → 3)
 		if (region > 1.05 && region < 3.5) {
 			float lm = clamp((region - 1.0) * 0.5, 0.0, 1.0);
@@ -181,7 +181,7 @@ void fragment() {
 		// sobrancelhas
 		int bi = int(face_params.y + 0.5);
 		float bm = brow_mask(f, bi);
-		col = mix(col, hc * 0.5, bm * 0.92);
+		col = mix(col, hc * 0.42, bm * 0.95);
 		h += bm * 0.0002;
 		// barba (pintura sobre o volume) e sombra de barba
 		int bd = int(face_params.x + 0.5);
@@ -239,7 +239,9 @@ void fragment() {
 	}
 	// poros/microrrelevo
 	if (skin > 0.5) {
-		h += (vnoise(f * 9000.0) - 0.5) * 0.00002;
+		// poros só quando a frequência cabe no pixel (senão vira moiré/listras de aliasing)
+		float px = max(fwidth(f.x), fwidth(f.y));
+		h += (vnoise(f * 9000.0) - 0.5) * 0.00002 * (1.0 - smoothstep(0.15, 0.4, px * 9000.0));
 	}
 	NORMAL = bump(NORMAL, VERTEX, h);
 	ALBEDO = col;
@@ -247,7 +249,7 @@ void fragment() {
 	SPECULAR = spec;
 	v_skin = skin;
 	v_spec = spec;
-	RIM = skin * 0.15;
+	RIM = skin * 0.04;
 	RIM_TINT = 0.6;
 }
 

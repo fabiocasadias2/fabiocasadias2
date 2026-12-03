@@ -100,7 +100,10 @@ static func bake_body(lod: int, verbose: bool = true) -> Dictionary:
 	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	var shape_arrays: Array = []
 	var runs: Dictionary = {"": res}
+	var fast: bool = OS.get_environment("CG_FAST") == "1"   # lookdev: só idade (sem identidade nem barba)
 	for nm: String in shapes_for_lod(lod):
+		if fast and nm in FACE_SHAPES and not nm in ["mature", "aged"]:
+			continue
 		var rs: Dictionary = CgBuild.run({nm: 1.0}, lod, lock)
 		var pp: PackedVector3Array = (rs["poly"] as CgPoly).positions()
 		if pp.size() != pos0.size():
@@ -109,10 +112,13 @@ static func bake_body(lod: int, verbose: bool = true) -> Dictionary:
 		if nm in BODY_SHAPES:
 			runs[nm] = rs
 		mesh.add_blend_shape(nm)
-		shape_arrays.append(_shape_arrays(pp, pos0, idx, nrm0))
+		var sa0: Array = _shape_arrays(pp, pos0, idx, nrm0)
+		# pele da cabeça: normal exata do SDF do próprio shape (o resto segue a variação da malha)
+		sa0[Mesh.ARRAY_NORMAL] = CgBuild.head_normals(rs, pp, sa0[Mesh.ARRAY_NORMAL])
+		shape_arrays.append(sa0)
 		if verbose:
 			print("  lod%d shape %s (%d ms)" % [lod, nm, Time.get_ticks_msec() - t0])
-	if lod < 2:
+	if lod < 2 and not fast:
 		var head: CgHead = res["head"]
 		for nm: String in BEARD_SHAPES:
 			var pp2 := PackedVector3Array()
@@ -229,6 +235,15 @@ static func _shape_arrays(pp: PackedVector3Array, pos0: PackedVector3Array, idx:
 	if nbase.size() == pp.size():
 		# mantém o "estilo" das normais da base (bordas duras, olhos): só soma a variação causada pelo shape
 		var n0: PackedVector3Array = CgBuild.normals_of(pos0, idx)
+		# `idx` pode vir no sentido do Godot (horário): aí as normais da malha saem invertidas e a VARIAÇÃO do
+		# shape tem de ser invertida também (antes ela entrava com o sinal trocado)
+		var agree: float = 0.0
+		for i: int in mini(n0.size(), 4000):
+			agree += n0[i].dot(nbase[i])
+		if agree < 0.0:
+			for i: int in nn.size():
+				nn[i] = -nn[i]
+				n0[i] = -n0[i]
 		for i: int in nn.size():
 			nn[i] = nbase[i] if pp[i] == pos0[i] else (nn[i] - n0[i] + nbase[i]).normalized()
 	sa[Mesh.ARRAY_NORMAL] = nn
@@ -460,6 +475,11 @@ static func bake_all(only: String = "") -> void:
 	var t0: int = Time.get_ticks_msec()
 	for sub: String in ["", "outfit", "hair"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + sub))
+	if only == "body0":
+		# iteração rápida de lookdev: só o corpo/cabeça do LOD0 (a roupa e os outros LODs ficam como estão)
+		_save(bake_body(0, true)["mesh"], body_path(0))
+		print("CgAssets.bake_all(body0): %d ms" % (Time.get_ticks_msec() - t0))
+		return
 	for lod: int in LOD_COUNT:
 		if only == "" or only == "body" or only == "outfit":
 			var res: Dictionary = bake_body(lod, true)

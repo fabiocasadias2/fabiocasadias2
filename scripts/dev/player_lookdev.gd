@@ -16,6 +16,13 @@ var content: Node3D
 
 func _ready() -> void:
 	args = DevTools.args if DevTools else {}
+	if args.has("wire"):
+		RenderingServer.set_debug_generate_wireframes(true)
+		get_viewport().debug_draw = Viewport.DEBUG_DRAW_WIREFRAME
+	if args.has("dbgnormal"):
+		get_viewport().debug_draw = Viewport.DEBUG_DRAW_NORMAL_BUFFER
+	if args.has("unshaded"):
+		get_viewport().debug_draw = Viewport.DEBUG_DRAW_UNSHADED
 	cam = Camera3D.new()
 	add_child(cam)
 	cam.current = true
@@ -43,7 +50,10 @@ func _lights() -> void:
 	key.rotation_degrees = Vector3(-35, -40, 0)
 	key.light_energy = 1.35
 	key.light_color = Color(1.0, 0.96, 0.9)
-	key.shadow_enabled = true
+	key.shadow_enabled = not args.has("noshadow")
+	key.shadow_normal_bias = 2.5
+	key.shadow_bias = 0.04
+	key.directional_shadow_max_distance = 20.0
 	add_child(key)
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-10, 50, 0)
@@ -128,6 +138,23 @@ func _view_rosto() -> void:
 	var b: PlayerAvatar = _add(_app(), _kit(), Vector3(0.17, 0, 0), -0.6)
 	var h: float = a.get_head_transform().origin.y
 	_look(Vector3(0, h - 0.02, 1.25), Vector3(0, h - 0.03, 0), 20.0)
+
+
+## Close de 3 vistas (frente, 3/4, perfil) para modelar o rosto: --age, --skin, --hair, --face.
+func _view_close() -> void:
+	var yaws: Array = [0.0, -0.65, -PI / 2]
+	var h: float = 0.0
+	for i: int in 3:
+		var av: PlayerAvatar = _add(_app(), _kit(), Vector3(-0.3 + i * 0.3, 0, 0), yaws[i])
+		h = av.get_head_transform().origin.y
+	_look(Vector3(0, h - 0.02, 1.6), Vector3(0, h - 0.03, 0), 14.0)
+
+
+## Uma cabeça bem de perto: --yaw=graus --fov=graus --dy=deslocamento vertical do alvo (m).
+func _view_macro() -> void:
+	var av: PlayerAvatar = _add(_app(), _kit(), Vector3.ZERO, deg_to_rad(float(args.get("yaw", 0.0))))
+	var h: float = av.get_head_transform().origin.y + float(args.get("dy", 0.0))
+	_look(Vector3(0, h, 1.2), Vector3(0, h, 0), float(args.get("fov", 9.0)))
 
 
 func _view_idades() -> void:

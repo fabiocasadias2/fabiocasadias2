@@ -72,6 +72,29 @@ static func normals_of(pos: PackedVector3Array, tris: PackedInt32Array) -> Packe
 	return n
 
 
+## Normais da pele da cabeça/pescoço tiradas do GRADIENTE do SDF (suaves e exatas, sem faixas da grade nem
+## costuras dos remendos dos olhos e da boca); as bordas esculpidas na malha (margem das pálpebras, linha da
+## boca, orelhas, globos) e a emenda com o corpo mantêm a normal da malha.
+static func head_normals(res: Dictionary, pos: PackedVector3Array, nrm: PackedVector3Array) -> PackedVector3Array:
+	var poly: CgPoly = res["poly"]
+	var head: CgHead = res["head"]
+	var out: PackedVector3Array = nrm.duplicate()
+	for v: int in pos.size():
+		var reg: float = poly.get_attr(v, CgPoly.A_REGION)
+		if reg < 0.5 or reg > 1.5 or poly.get_attr(v, CgPoly.A_SPARE) > 0.5:
+			continue
+		var q: Vector3 = head.to_local(pos[v])
+		if absf(head.sdf(q)) > 0.0006:
+			continue
+		var g: Vector3 = head.grad(q)
+		if g.dot(nrm[v]) < 0.2:
+			continue
+		# emenda do pescoço com o corpo: passa da normal da malha para a do SDF nos primeiros 3 cm
+		var t: float = smoothstep(head.neck_base_y + 0.004, head.neck_base_y + 0.035, q.y)
+		out[v] = nrm[v].slerp(g, t).normalized()
+	return out
+
+
 ## Arrays de superfície (formato Godot) a partir da execução base.
 static func surface_arrays(res: Dictionary) -> Array:
 	var poly: CgPoly = res["poly"]
@@ -79,7 +102,7 @@ static func surface_arrays(res: Dictionary) -> Array:
 	var V: int = poly.vcount()
 	var tris: PackedInt32Array = poly.triangles()
 	var pos: PackedVector3Array = poly.positions()
-	var nrm: PackedVector3Array = normals_of(pos, tris)
+	var nrm: PackedVector3Array = head_normals(res, pos, normals_of(pos, tris))
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	bones.resize(V * 4)
@@ -125,6 +148,8 @@ static func surface_arrays(res: Dictionary) -> Array:
 				var h: Vector2 = CgHead.hairline(rad_to_deg(an.x))
 				hl = Vector2(clampf(0.5 + (rad_to_deg(an.y) - h.x) / 60.0, 0.0, 1.0), h.y)
 				aoc = head.ao(q, head.grad(q))
+				if poly.get_attr(v, CgPoly.A_SPARE) > 1.5:
+					aoc *= 0.45   # linha da boca: separação limpa e escura entre os lábios
 			if region > 4.5:
 				uv[v] = Vector2(poly.get_attr(v, CgPoly.A_AROUND), poly.get_attr(v, CgPoly.A_SPARE))
 			else:

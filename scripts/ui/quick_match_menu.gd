@@ -147,8 +147,12 @@ func _team_panel(side: String, last: Dictionary) -> PanelContainer:
 	for r: UISettingRow in [country, league, team, kit]:
 		r.custom_minimum_size = Vector2(0, 64)
 		# painel do time é estreito em 16:9: seletor mais curto para o título da linha caber
-		(r.value_label.get_parent() as Control).custom_minimum_size.x = 170
-		r.title_label.custom_minimum_size.x = 96
+		(r.value_label.get_parent() as Control).custom_minimum_size.x = 150
+		r.title_label.custom_minimum_size.x = 120
+		for bn: String in ["Prev", "Next"]:
+			var ab: Control = r.find_child(bn, true, false) as Control
+			if ab:
+				ab.custom_minimum_size.x = 56
 		r.name = "%s_%s" % [side, r.name]
 		v.add_child(r)
 	pickers[side] = {"country": country, "league": league, "team": team, "kit": kit, "crest": crest, "name": nm, "info": info}

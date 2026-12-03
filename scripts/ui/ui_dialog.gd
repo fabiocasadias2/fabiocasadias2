@@ -83,6 +83,9 @@ func _build(title: String, icon_name: String) -> void:
 	add_child(center)
 	card = PanelContainer.new()
 	card.theme_type_variation = "CardPanel"
+	var opaque: StyleBoxFlat = (UITheme.get_theme().get_stylebox("panel", "CardPanel") as StyleBoxFlat).duplicate()
+	opaque.bg_color = Color(UITheme.PURPLE.darkened(0.1), 1.0)
+	card.add_theme_stylebox_override("panel", opaque)
 	card.custom_minimum_size = Vector2(640, 0)
 	center.add_child(card)
 	var v: VBoxContainer = UIKit.vbox(16)

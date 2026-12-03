@@ -412,7 +412,8 @@ static func adapt(root: Node, opts: Dictionary = {}) -> OwnerModelData:
 	var imesh := ImporterMesh.new()
 	imesh.resource_name = "jogador_dono_%d" % d.model_id
 	for so: Dictionary in surf_out:
-		var mat: Material = _make_material(so["material"], int(so["slot"]), mask)
+		var vcol: bool = so["arrays"][Mesh.ARRAY_COLOR] != null and bool(js.get("usar_cor_de_vertice", true))
+		var mat: Material = _make_material(so["material"], int(so["slot"]), mask, vcol)
 		so["final_material"] = mat
 		var arr: Array = []
 		arr.resize(Mesh.ARRAY_MAX)
@@ -623,12 +624,19 @@ static func _tex(m: BaseMaterial3D, which: BaseMaterial3D.TextureParam) -> Textu
 
 ## Material final da superfície: o original (pele, cabelo, olhos…) ou o ShaderMaterial do uniforme, que copia
 ## cor/textura/normal/rugosidade do original. Compartilhado por todas as instâncias do modelo.
-static func _make_material(src: Material, slot: int, mask: Texture2D) -> Material:
+## Cor de vértice (COLOR_0 do glTF) multiplica a cor base, como manda a especificação — o importador do Godot não
+## liga isso sozinho; `"usar_cor_de_vertice": false` no jogador_N.json desliga.
+static func _make_material(src: Material, slot: int, mask: Texture2D, vertex_color: bool = false) -> Material:
 	if slot == SLOT_KEEP:
 		if src == null:
 			var m := StandardMaterial3D.new()
 			m.albedo_color = Color(0.8, 0.8, 0.8)
+			m.vertex_color_use_as_albedo = vertex_color
 			return m
+		if vertex_color and src is BaseMaterial3D and not (src as BaseMaterial3D).vertex_color_use_as_albedo:
+			var dup: BaseMaterial3D = src.duplicate()
+			dup.vertex_color_use_as_albedo = true
+			return dup
 		return src
 	var sm := ShaderMaterial.new()
 	sm.shader = KIT_SHADER
@@ -641,7 +649,7 @@ static func _make_material(src: Material, slot: int, mask: Texture2D) -> Materia
 		sm.set_shader_parameter("albedo", b.albedo_color)
 		if b.albedo_texture:
 			sm.set_shader_parameter("albedo_tex", b.albedo_texture)
-		sm.set_shader_parameter("use_vertex_color", b.vertex_color_use_as_albedo)
+		sm.set_shader_parameter("use_vertex_color", b.vertex_color_use_as_albedo or vertex_color)
 		sm.set_shader_parameter("roughness", b.roughness)
 		sm.set_shader_parameter("metallic", b.metallic)
 		sm.set_shader_parameter("uv1_scale", b.uv1_scale)

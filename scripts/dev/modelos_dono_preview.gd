@@ -81,8 +81,8 @@ func _build(view: String, kit_id: String, lod: int, only_owner: bool) -> void:
 	var d: OwnerModelData = ModelosDono.owner_data(model_id) if has_owner else null
 	var rows: Array = []
 	if not only_owner:
-		rows.append({"title": "placeholder (contrato)", "owner": false, "z": -1.6})
-	rows.append({"title": "modelo do dono", "owner": true, "z": 0.0 if only_owner else 1.6})
+		rows.append({"title": "placeholder (contrato)", "owner": false, "z": 1.6})
+	rows.append({"title": "modelo do dono", "owner": true, "z": 0.0 if only_owner else -1.6})
 	var spacing: float = 1.55
 	for row: Dictionary in rows:
 		for i: int in POSES.size():
@@ -98,9 +98,9 @@ func _build(view: String, kit_id: String, lod: int, only_owner: bool) -> void:
 			if view == "back":
 				av.rotation.y = PI
 			_pose(av, str(pose[1]), float(pose[2]))
-			if bool(row["owner"]) or rows.size() == 1 or true:
+			if true:
 				var lb := Label3D.new()
-				lb.text = str(pose[0]) if float(row["z"]) <= 0.0 or rows.size() == 1 else ""
+				lb.text = str(pose[0]) if float(row["z"]) > 0.0 or rows.size() == 1 else ""
 				lb.font_size = 40
 				lb.pixel_size = 0.0035
 				lb.outline_size = 10
@@ -124,7 +124,7 @@ func _build(view: String, kit_id: String, lod: int, only_owner: bool) -> void:
 			cam.position = center + Vector3(0.0, 1.6, -dist)
 		_:
 			cam.position = center + Vector3(dist * 0.18, 2.2, -dist)
-	cam.look_at(center + Vector3(0, 0.95, 0.6 if not only_owner else 0.0), Vector3.UP)
+	cam.look_at(center + Vector3(0, 0.95, 0.0), Vector3.UP)
 	var txt: String = "Modelo %d — " % model_id
 	if d == null:
 		txt += "SEM ARQUIVO em %s (as duas fileiras são o placeholder)" % ModelosDono.search_dir

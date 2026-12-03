@@ -189,4 +189,47 @@ static func defs() -> Dictionary:
 			[0.6, {"_e": "in", "Hips": [-8, 0, 0], "ThighL": [25, 0, 5], "ShinL": [-40, 0, 0], "FootL": [10, 0, 0],
 				"ThighR": [25, 0, -5], "ShinR": [-40, 0, 0], "FootR": [10, 0, 0], "hips": [0, 0, 0]}],
 		]},
+		# ---------------------------------------------------------------------------------------- vitrine (Agente 7)
+		# Poses de vitrine em laço (respiração/troca de peso leves) para a tela "ESCOLHA SEU JOGADOR" e menus.
+		"vitrine_bracos_tras": {"cat": "vitrine", "dur": 3.2, "loop": true, "look": 0.6, "keys": [
+			[0.0, {"_base": "stand", "Chest": [2, 0, 0], "Head": [-2, 0, 0],
+				"UpperArmL": [-14, -15, 50], "ForearmL": [14, 45, 0], "HandL": [0, 0, -10],
+				"UpperArmR": [-14, 15, -50], "ForearmR": [14, -45, 0], "HandR": [0, 0, 10],
+				"ThighL": [0, 0, 7], "ThighR": [0, 0, -7], "FootL": [0, -6, -6], "FootR": [0, 6, 6]}],
+			[1.6, {"Chest": [4, 0, 0], "Head": [-1, 2, 0], "UpperArmL": [-15, -15, 51], "UpperArmR": [-15, 15, -51]}],
+			[3.2, {"Chest": [2, 0, 0], "Head": [-2, 0, 0], "UpperArmL": [-14, -15, 50], "UpperArmR": [-14, 15, -50]}],
+		]},
+		"vitrine_bracos_cruzados": {"cat": "vitrine", "dur": 3.0, "loop": true, "look": 0.6, "keys": [
+			[0.0, {"_base": "stand", "Chest": [3, 0, 0], "Head": [-4, 0, 0],
+				"UpperArmL": [10, 0, 26], "ForearmL": [98, -40, 0], "HandL": [0, 0, 0],
+				"UpperArmR": [16, 0, -26], "ForearmR": [102, 40, 0], "HandR": [0, 0, 0],
+				"ThighL": [0, 0, 8], "ThighR": [0, 0, -8], "FootL": [0, -8, -8], "FootR": [0, 8, 8]}],
+			[1.5, {"Chest": [5, 0, 0], "Head": [-3, -3, 0]}],
+			[3.0, {"Chest": [3, 0, 0], "Head": [-4, 0, 0]}],
+		]},
+		"vitrine_maos_cintura": {"cat": "vitrine", "dur": 3.4, "loop": true, "look": 0.6, "keys": [
+			[0.0, {"_base": "stand", "Chest": [3, 0, 0], "Head": [-2, 0, 0],
+				"UpperArmL": [-18, 0, -40], "ForearmL": [100, -45, 0], "HandL": [0, 0, 20],
+				"UpperArmR": [-18, 0, 40], "ForearmR": [100, 45, 0], "HandR": [0, 0, -20],
+				"ThighL": [0, 0, 9], "ThighR": [0, 0, -9], "FootL": [0, -6, -9], "FootR": [0, 6, 9]}],
+			[1.7, {"Chest": [5, 0, 0], "Head": [0, 3, 0]}],
+			[3.4, {"Chest": [3, 0, 0], "Head": [-2, 0, 0]}],
+		]},
+		"vitrine_bola": {"cat": "vitrine", "dur": 3.0, "loop": true, "look": 0.6,
+				"prop": {"bone": "HandR", "kind": "ball"}, "keys": [
+			[0.0, {"_base": "stand", "Chest": [2, -4, 0], "Head": [-2, 4, 0],
+				"UpperArmL": [-18, 0, -40], "ForearmL": [100, -45, 0], "HandL": [0, 0, 18],
+				"UpperArmR": [6, 0, 14], "ForearmR": [26, 0, 0], "HandR": [0, 0, -10],
+				"ThighL": [0, 0, 6], "ThighR": [0, 0, -7], "FootL": [0, -6, -6], "FootR": [0, 8, 6]}],
+			[1.5, {"Chest": [4, -4, 0], "Head": [0, 5, 0]}],
+			[3.0, {"Chest": [2, -4, 0], "Head": [-2, 4, 0]}],
+		]},
+		"vitrine_relaxado": {"cat": "vitrine", "dur": 3.6, "loop": true, "look": 0.6, "keys": [
+			[0.0, {"_base": "stand", "Hips": [0, 6, -3], "Spine": [1, -2, 2], "Chest": [2, -4, 1], "Head": [-3, 6, 0],
+				"UpperArmL": [6, 0, 12], "ForearmL": [18, 0, 0], "UpperArmR": [-4, 0, -12], "ForearmR": [10, 0, 0],
+				"ThighL": [2, 4, 4], "ShinL": [-2, 0, 0], "ThighR": [8, -10, -9], "ShinR": [-10, 0, 0],
+				"FootL": [0, -4, -4], "FootR": [3, 14, 6]}],
+			[1.8, {"Chest": [4, -4, 1], "Head": [-2, 8, 0], "UpperArmL": [7, 0, 13]}],
+			[3.6, {"Chest": [2, -4, 1], "Head": [-3, 6, 0], "UpperArmL": [6, 0, 12]}],
+		]},
 	}

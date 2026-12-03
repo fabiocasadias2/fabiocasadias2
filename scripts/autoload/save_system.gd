@@ -9,7 +9,9 @@ extends Node
 ##   SaveSystem.delete_slot(1)
 ##   SaveSystem.autosave()                (usa current_slot; chamado após cada partida de carreira)
 ##
-## Formato do arquivo: {version, saved_at (unix), saved_at_text, mode, summary, state:{GameState.to_dict()}}
+## Formato do arquivo: {version, saved_at (unix), saved_at_text, mode, summary, state:{GameState.to_dict()}, world_file}
+## v3: o mundo das competições (GameData.world) vai junto, em binário: user://saves/world_N.bin
+## (CompetitionRunner.save_world/load_world). `world_file` = "" quando o save não tem mundo.
 ## Migração: `_migrate(data)` sobe versões antigas passo a passo até SAVE_VERSION.
 ## Para quem estender `career`: coloque um texto curto em career["summary"] (ex.: "João Silva — Alviverde (2027)"),
 ## ele aparece na lista de slots.
@@ -17,7 +19,7 @@ extends Node
 signal saved(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const MAX_SLOTS := 5
 const AUTOSAVE_SLOT := 0
 
@@ -37,6 +39,10 @@ func slot_path(slot: int) -> String:
 	return saves_dir.path_join("slot_%d.json" % slot)
 
 
+func world_path(slot: int) -> String:
+	return saves_dir.path_join("world_%d.bin" % slot)
+
+
 func save_career(slot: int) -> bool:
 	if slot < 0 or slot > MAX_SLOTS:
 		push_warning("SaveSystem: slot inválido %d" % slot)
@@ -50,7 +56,11 @@ func save_career(slot: int) -> bool:
 		"mode": GameState.mode,
 		"summary": str(career.get("summary", _default_summary())),
 		"state": GameState.to_dict(),
+		"world_file": "",
 	}
+	if GameState.is_career() and GameData.has_world():
+		if CompetitionRunner.save_world(GameData.world, world_path(slot)):
+			data["world_file"] = world_path(slot).get_file()
 	var ok: bool = JsonUtil.save_file(slot_path(slot), data)
 	if ok:
 		if slot != AUTOSAVE_SLOT:
@@ -63,6 +73,14 @@ func load_career(slot: int) -> bool:
 	var data: Variant = read_slot(slot)
 	if not (data is Dictionary) or (data as Dictionary).is_empty():
 		return false
+	var wf: String = str(data.get("world_file", ""))
+	if wf != "":
+		var w: Dictionary = CompetitionRunner.load_world(saves_dir.path_join(wf))
+		if w.is_empty():
+			push_warning("SaveSystem: mundo do slot %d não carregou" % slot)
+			return false
+		GameData.world = w
+		GameData.world_changed.emit()
 	GameState.from_dict(data.get("state", {}))
 	if slot != AUTOSAVE_SLOT:
 		current_slot = slot
@@ -108,6 +126,8 @@ func delete_slot(slot: int) -> bool:
 		return false
 	if current_slot == slot:
 		current_slot = -1
+	if FileAccess.file_exists(world_path(slot)):
+		DirAccess.remove_absolute(world_path(slot))
 	return DirAccess.remove_absolute(p) == OK
 
 
@@ -150,6 +170,8 @@ func _migrate(data: Dictionary) -> Dictionary:
 		match v:
 			1:
 				data = _migrate_v1_to_v2(data)
+			2:
+				data = _migrate_v2_to_v3(data)
 		v += 1
 		data["version"] = v
 	return data
@@ -168,4 +190,11 @@ func _migrate_v1_to_v2(data: Dictionary) -> Dictionary:
 		data["summary"] = "Jogo salvo"
 	if not data.has("saved_at"):
 		data["saved_at"] = 0
+	return data
+
+
+## v2 não guardava o mundo das competições: o save segue válido, sem `world_file` (a carreira recria/segue sem).
+func _migrate_v2_to_v3(data: Dictionary) -> Dictionary:
+	if not data.has("world_file"):
+		data["world_file"] = ""
 	return data

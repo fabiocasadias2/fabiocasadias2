@@ -177,6 +177,24 @@ func _ready() -> void:
 		_shots_left = int(DevTools.args.get("n", 1))
 		_shot_dt = float(DevTools.args.get("dt", 0.5))
 	_debug_scenario = str(config.get("debug_scenario", DevTools.args.get("scenario", "") if DevTools else ""))
+	_load_extensions()
+
+
+## Extensões da partida (config.extensions = caminhos de scripts de Node com `setup(engine)`): ex. a Carreira de
+## Jogador liga as mensagens do técnico (scripts/career/player/match_coach_link.gd) sem mexer no motor.
+func _load_extensions() -> void:
+	for path: Variant in config.get("extensions", []):
+		if not ResourceLoader.exists(str(path)):
+			continue
+		var sc: Variant = load(str(path))
+		if not (sc is GDScript):
+			continue
+		var ext: Variant = (sc as GDScript).new()
+		if ext is Node:
+			(ext as Node).name = "Ext_" + str(path).get_file().get_basename()
+			add_child(ext as Node)
+			if (ext as Node).has_method("setup"):
+				(ext as Node).call("setup", self)
 
 
 func _exit_tree() -> void:

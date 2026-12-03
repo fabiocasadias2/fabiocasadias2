@@ -210,7 +210,6 @@ func _outfit_spec() -> Array[String]:
 		collar = CgOutfit.COLLARS[h % CgOutfit.COLLARS.size()]
 	var accs: Array = appearance.get("accessories", [])
 	var parts: Array[String] = []
-	var studs_kind: String = str(AvatarCatalog.boot_style(str(appearance.get("boots", "classica_preta"))).get("studs", "redondas"))
 	match o:
 		"suit":
 			parts = [CgOutfit.shirt_id("v", true), "pants", "shoes_sapato"]
@@ -221,10 +220,10 @@ func _outfit_spec() -> Array[String]:
 			if not bool(kit.get("barefoot", false)):
 				parts.append("shoes_tenis")
 		"referee":
-			parts = [CgOutfit.shirt_id("polo", false), "shorts", "socks", "boots_redondas"]
+			parts = [CgOutfit.shirt_id("polo", false), "shorts", "socks", CgBoot.BOOT_KIND]
 		_:
 			parts = [CgOutfit.shirt_id(collar, long_sleeve), "shorts",
-				"socks_high" if "caneleira_alta" in accs else "socks", "boots_" + studs_kind]
+				"socks_high" if "caneleira_alta" in accs else "socks", CgBoot.BOOT_KIND]
 	if bool(kit.get("barefoot", false)):
 		var keep: Array[String] = []
 		for p: String in parts:

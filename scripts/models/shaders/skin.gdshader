@@ -158,9 +158,9 @@ void fragment() {
 		// pálpebras um pouco mais escuras/frias e linha dos cílios
 		vec2 e = vec2((abs(f.x) - 0.0325) / 0.0165, (f.y - 0.0004) / 0.0075);
 		float er = length(e);
-		col *= 1.0 - 0.10 * exp(-pow(er - 1.3, 2.0) * 1.5) * step(0.0, e.y);
+		col *= 1.0 - 0.10 * exp(-pow(er - 1.3, 2.0) * 1.5) * smoothstep(-0.3, 0.6, e.y) * (1.0 - smoothstep(1.6, 2.4, er));
 		// lábios
-		vec3 lipc = skin_alb * vec3(0.90, 0.66, 0.62) + vec3(0.03, 0.0, 0.0);
+		vec3 lipc = skin_alb * vec3(0.86, 0.60, 0.58) + vec3(0.035, 0.0, 0.0);
 		col = mix(col, lipc, lips * 0.85);
 		rough = mix(0.58, 0.40, lips);
 		// margem da pálpebra: cílios e borda úmida (região interpolada 1 → 3)
@@ -171,11 +171,13 @@ void fragment() {
 			rough = mix(rough, 0.25, smoothstep(0.55, 0.9, lm));
 		}
 		// couro cabeludo (sombra de raspado ou base sob o cabelo), com entradas
-		float scalp = smoothstep(0.50, 0.53, COLOR.g - face_params.w * COLOR.b * 0.30) * face_params.z;
+		// linha do cabelo irregular: o limiar varia com ruído (sem o contorno poligonal da malha)
+		float hl_n = (vnoise(f * 700.0) - 0.5) * 0.035 + (vnoise(f * 160.0) - 0.5) * 0.03;
+		float scalp = smoothstep(0.490, 0.545, COLOR.g + hl_n - face_params.w * COLOR.b * 0.30) * face_params.z;
 		if (scalp > 0.001) {
 			float g = vnoise(f * 2200.0);
-			float dens = face_params.z >= 0.99 ? 0.9 : 0.45 + 0.3 * g;
-			col = mix(col, hc * (0.7 + 0.3 * g), scalp * dens);
+			float dens = face_params.z >= 0.99 ? 0.92 : 0.45 + 0.3 * g;
+			col = mix(col, hc * (0.45 + 0.25 * g), scalp * dens);
 			rough = mix(rough, 0.85, scalp);
 		}
 		// sobrancelhas

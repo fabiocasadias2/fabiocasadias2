@@ -9,8 +9,10 @@ extends RefCounted
 ## 53 travas, 54 cadarço, 55 língua, 56 costura, 57 forro/colarinho, 58 contraforte.
 ## Pesos: Foot (e Shin perto do colarinho, igual à pele) — segue o esqueleto do corpo.
 
-const KINDS: Array[String] = ["boots_redondas", "boots_laminas", "boots_mistas", "boots_society", "shoes_tenis",
-	"shoes_sapato"]
+## Decisão do dono: UM único modelo de chuteira (a variação é só de cor/painéis no shader). Tênis e sapato
+## continuam para técnico, terno, casual e crianças (não são chuteiras).
+const BOOT_KIND := "boots_chuteira"
+const KINDS: Array[String] = [BOOT_KIND, "shoes_tenis", "shoes_sapato"]
 
 ## Seções-chave (espaço do pé: x lateral, y cima, z para o bico; origem no chão sob o tornozelo):
 ## [centro, eixo, raio frente(dorso), lateral, trás(sola/calcanhar), medial]
@@ -45,7 +47,7 @@ func _init(kind_id: String, lod_level: int) -> void:
 	kind = kind_id
 	lod = lod_level
 	opts = {
-		"studs": kind.trim_prefix("boots_") if kind.begins_with("boots") else "",
+		"studs": "mistas" if kind.begins_with("boots") else "",
 		"shoe": kind.trim_prefix("shoes_") if kind.begins_with("shoes") else "",
 	}
 
@@ -568,19 +570,6 @@ func _studs(c2: Vector2, R: PackedFloat32Array, nb: int, thick: float) -> void:
 				all.append(["round" if i % 2 == 0 else "blade", front[i], 0.35 * signf(front[i].x)])
 			for p: Vector2 in heel:
 				all.append(["round", p, 0.0])
-		_:
-			if lod >= 1:
-				return
-			var step: float = 0.024 if lod == 0 else 0.034
-			for zi: int in 14:
-				for xi: int in 5:
-					var z: float = -0.055 + float(zi) * step
-					var x: float = (float(xi) - 2.0) * 0.019 + (0.0095 if zi % 2 == 1 else 0.0)
-					var d := Vector2(x, z) - c2
-					var a: float = atan2(d.x, d.y)
-					var bi: int = int(fposmod(a / TAU, 1.0) * float(nb)) % nb
-					if d.length() < R[bi] - 0.010:
-						all.append(["nub", Vector2(x, z), 0.0])
 	for s: Array in all:
 		var p: Vector2 = s[1]
 		var y0: float = _sole_y(p.y, "") + 0.0012 - thick
@@ -589,8 +578,6 @@ func _studs(c2: Vector2, R: PackedFloat32Array, nb: int, thick: float) -> void:
 				_stud_round(Vector3(p.x, y0, p.y), 0.0078, 0.0056, 0.0115, segs)
 			"blade":
 				_stud_blade(Vector3(p.x, y0, p.y), float(s[2]), segs)
-			"nub":
-				_stud_round(Vector3(p.x, y0, p.y), 0.0042, 0.0036, 0.0045, maxi(segs - 4, 4))
 
 
 func _stud_round(base: Vector3, r0: float, r1: float, h: float, segs: int) -> void:

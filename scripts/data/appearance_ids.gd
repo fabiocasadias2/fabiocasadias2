@@ -16,36 +16,27 @@ const SKIN_TONES: Array[String] = [
 ## Texturas de cabelo (o gerador escolhe a textura pela origem e depois o corte compatível).
 const HAIR_TEXTURES: Array[String] = ["liso", "ondulado", "cacheado", "crespo"]
 
+## Decisão do dono: UM único corte de cabelo (curto texturizado de jogador). A variação é só de COR (e do
+## envelhecimento: entradas e grisalho no veterano).
+const HAIR_STYLE_ID := "curto"
 const HAIR_STYLES: Array[Dictionary] = [
-	{"id": "careca", "name": "Careca"},
-	{"id": "raspado", "name": "Raspado"},
-	{"id": "militar", "name": "Militar"},
-	{"id": "moicano", "name": "Moicano"},
-	{"id": "topete", "name": "Topete"},
-	{"id": "black_power", "name": "Black power"},
-	{"id": "dreads", "name": "Dreads"},
-	{"id": "trancas_nago", "name": "Tranças nagô"},
-	{"id": "rabo_cavalo", "name": "Rabo de cavalo"},
-	{"id": "coque_samurai", "name": "Coque samurai"},
-	{"id": "cacheado_curto", "name": "Cacheado curto"},
-	{"id": "liso_longo", "name": "Liso longo"},
-	{"id": "franja", "name": "Franja"},
-	{"id": "undercut", "name": "Undercut"},
-	{"id": "descolorido", "name": "Descolorido"},
-	{"id": "ondulado_medio", "name": "Ondulado médio"},
+	{"id": HAIR_STYLE_ID, "name": "Curto texturizado"},
 ]
+## Ids de cortes antigos (saves e dados de versões anteriores): continuam válidos e viram o corte único.
+const LEGACY_HAIR_STYLES: Array[String] = ["careca", "raspado", "militar", "moicano", "topete", "black_power", "dreads",
+	"trancas_nago", "rabo_cavalo", "coque_samurai", "cacheado_curto", "liso_longo", "franja", "undercut", "descolorido",
+	"ondulado_medio"]
 
-## Pesos de corte por textura de cabelo (usados pelo SquadGenerator).
+## Pesos de corte por textura de cabelo (usados pelo SquadGenerator): um só corte.
 const HAIR_STYLE_WEIGHTS: Dictionary = {
-	"liso": {"careca": 2, "raspado": 7, "militar": 11, "moicano": 3, "topete": 10, "rabo_cavalo": 2, "coque_samurai": 4,
-		"liso_longo": 5, "franja": 9, "undercut": 12, "descolorido": 3, "ondulado_medio": 6, "cacheado_curto": 1},
-	"ondulado": {"careca": 2, "raspado": 6, "militar": 9, "moicano": 3, "topete": 9, "rabo_cavalo": 3, "coque_samurai": 5,
-		"liso_longo": 3, "franja": 5, "undercut": 10, "descolorido": 3, "ondulado_medio": 14, "cacheado_curto": 3},
-	"cacheado": {"careca": 2, "raspado": 7, "militar": 7, "moicano": 4, "topete": 4, "black_power": 3, "dreads": 2,
-		"coque_samurai": 3, "undercut": 6, "descolorido": 4, "ondulado_medio": 6, "cacheado_curto": 16},
-	"crespo": {"careca": 6, "raspado": 15, "militar": 7, "moicano": 5, "black_power": 6, "dreads": 7, "trancas_nago": 7,
-		"descolorido": 6, "cacheado_curto": 6, "undercut": 4, "coque_samurai": 2},
+	"liso": {HAIR_STYLE_ID: 1}, "ondulado": {HAIR_STYLE_ID: 1}, "cacheado": {HAIR_STYLE_ID: 1}, "crespo": {HAIR_STYLE_ID: 1},
 }
+
+
+## Corte válido para qualquer id (antigo ou atual).
+static func hair_style_id(_id: String) -> String:
+	return HAIR_STYLE_ID
+
 
 const FACES: Array[Dictionary] = [
 	{"id": "oval", "name": "Oval"},
@@ -166,7 +157,7 @@ static func boot_color(id: String) -> String:
 ## Aparência padrão válida (usada como base pelo criador de jogador).
 static func default_appearance() -> Dictionary:
 	return {
-		"skin_tone": 4, "hair_style": "militar", "hair_color": hair_color_hex("castanho_escuro"),
+		"skin_tone": 4, "hair_style": HAIR_STYLE_ID, "hair_color": hair_color_hex("castanho_escuro"),
 		"hair_color_id": "castanho_escuro", "face": "oval", "eye_color": eye_color_hex("castanho"),
 		"eye_color_id": "castanho", "brows": "media", "beard": "nenhuma", "nose": "medio", "boots": "classica_preta",
 		"boots_color": boot_color("classica_preta"), "body_build": "atletico", "height_cm": 180, "accessories": [],
@@ -177,7 +168,7 @@ static func default_appearance() -> Dictionary:
 static func is_valid(app: Dictionary) -> bool:
 	if int(app.get("skin_tone", -1)) < 0 or int(app.get("skin_tone", -1)) > 9:
 		return false
-	if not str(app.get("hair_style", "")) in ids(HAIR_STYLES):
+	if not str(app.get("hair_style", "")) in ids(HAIR_STYLES) and not str(app.get("hair_style", "")) in LEGACY_HAIR_STYLES:
 		return false
 	if not str(app.get("face", "")) in ids(FACES):
 		return false

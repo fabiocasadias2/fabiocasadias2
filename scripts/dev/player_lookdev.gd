@@ -105,6 +105,8 @@ func _add(app: Dictionary, kit: Dictionary, pos: Vector3, yaw: float = 0.0, age:
 	av.rotation.y = yaw + PI
 	if args.has("hidebody"):
 		av.body.visible = false
+	if args.has("nohair") and av.hair:
+		av.hair.visible = false
 	if args.has("noshapes"):
 		for mi: MeshInstance3D in [av.body, av.outfit]:
 			for k: int in mi.get_blend_shape_count():

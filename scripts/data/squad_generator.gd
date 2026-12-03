@@ -184,9 +184,7 @@ static func make_appearance(rng: RandomNumberGenerator, pool: Dictionary, countr
 	var hair_id: String = _wpick(rng, hair_w)
 	if age >= 33 and rng.randf() < 0.14:
 		hair_id = "grisalho"
-	if style == "descolorido":
-		hair_id = "platinado" if rng.randf() < 0.6 else "tingido_loiro"
-	elif rng.randf() < 0.025:
+	if rng.randf() < 0.025:
 		hair_id = ["tingido_loiro", "tingido_azul", "tingido_vermelho"][rng.randi_range(0, 2)]
 	var eye_id: String = _wpick(rng, pool.get("eye_color_weights", {"castanho": 1}))
 	var beard: String = "nenhuma"
@@ -210,8 +208,6 @@ static func make_appearance(rng: RandomNumberGenerator, pool: Dictionary, countr
 		acc.append("luvas_goleiro")
 	if rng.randf() < 0.12:
 		acc.append("munhequeira")
-	if (style == "liso_longo" or style == "rabo_cavalo" or style == "dreads" or style == "coque_samurai") and rng.randf() < 0.35:
-		acc.append("faixa")
 	if rng.randf() < 0.14:
 		acc.append("tatuagem_braco")
 	if rng.randf() < 0.05:

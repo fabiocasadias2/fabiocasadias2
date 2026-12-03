@@ -5,17 +5,15 @@ extends RefCounted
 ## penteadas por um campo de direção do estilo, com gravidade, ondas/cachos (hélice) e colisão com o SDF da
 ## cabeça (camadas: cada mecha fica um pouco mais afastada que as de baixo → volume natural). Uma casca fina
 ## escura por baixo esconde o couro entre os tufos. Nada de capacete: a silhueta sai das mechas.
-## Estilos do motor: curto, undercut, topete, moicano, cacheado, crespo, afro, raspado, medio, ondulado, comprido,
-## rabo, coque, trancas, dreads. Os 16 ids do catálogo mapeiam para eles (STYLE_MAP).
-## Malha no espaço do osso Head (adulto). Atributos: UV = (através, ao longo 0 raiz..1 ponta), UV2.x = limiar de
-## entradas (a mecha some quando recede > limiar), COLOR = (AO, acessório, variação, casca), CUSTOM0.xyz = direção
-## do fio (brilho anisotrópico), CUSTOM0.w = aleatório por mecha.
-
+## Decisão do dono: UM único corte — "curto" (curto texturizado de jogador: volume e franja curta em cima, laterais
+## e nuca curtas, linha do cabelo irregular com densidade suave). Todos os ids de corte (atuais e antigos) mapeiam
+## para ele; a variação é só de cor, grisalho e entradas (veterano).
+const STYLE := "curto"
 const STYLE_MAP: Dictionary = {
-	"careca": "", "raspado": "raspado", "militar": "curto", "moicano": "moicano", "topete": "topete",
-	"black_power": "afro", "dreads": "dreads", "trancas_nago": "trancas", "rabo_cavalo": "rabo",
-	"coque_samurai": "coque", "cacheado_curto": "cacheado", "liso_longo": "comprido", "franja": "medio",
-	"undercut": "undercut", "descolorido": "crespo", "ondulado_medio": "ondulado",
+	"curto": STYLE, "careca": STYLE, "raspado": STYLE, "militar": STYLE, "moicano": STYLE, "topete": STYLE,
+	"black_power": STYLE, "dreads": STYLE, "trancas_nago": STYLE, "rabo_cavalo": STYLE, "coque_samurai": STYLE,
+	"cacheado_curto": STYLE, "liso_longo": STYLE, "franja": STYLE, "undercut": STYLE, "descolorido": STYLE,
+	"ondulado_medio": STYLE,
 }
 const FORMAT := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
@@ -32,27 +30,22 @@ var cus := PackedFloat32Array()
 var idx := PackedInt32Array()
 
 
-static func engine_style(id: String) -> String:
-	return str(STYLE_MAP.get(id, "curto"))
+static func engine_style(_id: String) -> String:
+	return STYLE
 
 
 static func has_mesh(id: String) -> bool:
 	return engine_style(id) != ""
 
 
-## Pintura do couro no shader da pele: 0 careca, 0,5 raspado/laterais raspadas, 1 base sob o cabelo.
-static func scalp_paint(id: String) -> float:
-	match id:
-		"careca":
-			return 0.0
-		"raspado", "moicano", "undercut", "coque_samurai":
-			return 0.5
+## Pintura do couro no shader da pele: 1 = base escura sob o cabelo (o corte único sempre tem cabelo).
+static func scalp_paint(_id: String) -> float:
 	return 1.0
 
 
-## Pontas descoloridas (shader `tips`).
-static func tips(id: String) -> float:
-	return 1.0 if id == "descolorido" else 0.0
+## Pontas descoloridas (shader `tips`): o corte único não tem; cabelo descolorido é só cor.
+static func tips(_id: String) -> float:
+	return 0.0
 
 
 func _init(lod_level: int) -> void:
@@ -125,8 +118,11 @@ func shell(off: Callable, cols: int, rows: int, cshell: float = 1.0, ph_min: Cal
 			var n: Vector3 = s[1]
 			var d: float = float(off.call(t, th))
 			var o: Vector3 = q + n * d
+			# direção do fio na casca (brilho anisotrópico): laterais para trás/baixo, topo para a frente
+			var dv: Vector3 = _tan(n, Vector3(q.x * 0.4, -0.75, 1.0).normalized()).lerp(
+				_tan(n, Vector3(0.3, 0.0, -1.0).normalized()), smoothstep(0.45, 0.8, t)).normalized()
 			row.append(_add(o, n, Vector2(float(c) / float(cols), t), _recede_thr(th, ph) if t < 0.3 else 99.0,
-				Color(0.55 + 0.45 * t, 0.0, 0.5, cshell), Vector3(0, -1, 0), 0.5))
+				Color(0.55 + 0.45 * t, 0.0, 0.5, cshell), dv, 0.5))
 		grid.append(row)
 	for r: int in rows:
 		for c: int in cols:
@@ -287,6 +283,11 @@ func strand(pts: Array, width: float, thick: float, sides: int, th: float, ph: f
 			ring.append(_add(p + off, nn, Vector2(float(i) / float(sides), t), rec, Color(ao, accent, rnd, 0.0), tng, rnd))
 		rings.append(ring)
 	for k: int in nseg - 1:
+		if sides == 2:
+			# fita (card) de uma face só: o shader é de dupla face
+			_tri(rings[k][0], rings[k][1], rings[k + 1][1])
+			_tri(rings[k][0], rings[k + 1][1], rings[k + 1][0])
+			continue
 		for i: int in sides:
 			var j: int = (i + 1) % sides
 			_tri(rings[k][i], rings[k][j], rings[k + 1][j])
@@ -301,25 +302,6 @@ static func _tan(n: Vector3, dir: Vector3) -> Vector3:
 	return t.normalized() if t.length() > 1e-5 else Vector3(0, -1, 0)
 
 
-static func comb_back(q: Vector3, n: Vector3, _th: float, _ph: float) -> Vector3:
-	return _tan(n, Vector3(q.x * 0.6, -0.3, 1.0).normalized())
-
-
-static func comb_down(q: Vector3, n: Vector3, _th: float, _ph: float) -> Vector3:
-	# a partir do topo, para baixo e para fora (risca no meio)
-	return _tan(n, Vector3(signf(q.x) * 0.5 + q.x * 4.0, -1.0, q.z * 4.0 + 0.25).normalized())
-
-
-static func comb_fringe(q: Vector3, n: Vector3, _th: float, _ph: float) -> Vector3:
-	# franja: a frente cai para a testa; laterais e trás para baixo
-	var front: float = smoothstep(0.0, -0.05, q.z)
-	return _tan(n, Vector3(q.x * 3.0 + 0.15, -0.6, -1.0 * front + 1.2 * (1.0 - front)).normalized())
-
-
-static func comb_up(q: Vector3, n: Vector3, _th: float, _ph: float) -> Vector3:
-	return _tan(n, Vector3(0, 1, 0.35).normalized()) * 0.3 + n * 0.7
-
-
 # ------------------------------------------------------------------------------------------ estilos
 
 func _density(n0: int) -> int:
@@ -331,258 +313,75 @@ func _segs(s0: int) -> int:
 
 
 func _sides(s0: int) -> int:
-	return s0 if lod == 0 else 3
-
-
-func _cap(off_top: float, cols: int = 36, rows: int = 10, ph_min: Callable = Callable(), lower_back: float = 0.0) -> void:
-	var c: int = [cols, cols / 2, cols / 3][lod]
-	var r: int = [rows, rows / 2, maxi(2, rows / 4)][lod]
-	shell(func(t: float, _th: float) -> float: return lerpf(0.0004, off_top, smoothstep(0.0, 0.25, t)), c, r, 1.0,
-		ph_min, lower_back)
+	return s0 if lod == 0 or s0 == 2 else 3
 
 
 func build_style(st: String) -> void:
 	rng.seed = hash(st) & 0x7fffffff
-	match st:
-		"raspado":
-			shell(func(t: float, _th: float) -> float: return lerpf(0.0002, 0.0011, smoothstep(0.0, 0.2, t)),
-				[72, 30, 12][lod], [22, 8, 3][lod], 1.0)
-		"curto":
-			# corte militar: base densa (casca) + mechas curtas deitadas, sem espetar
-			_cap(0.0032)
-			_tufts(_density(270), 0.016, 0.028, 3, 0.0062, 0.0012, 3, func(th: float, ph: float) -> bool: return true,
-				comb_back, 0.02, 0.0, 0.0024, 0.0008, {"side_short": 0.55, "taper": 0.45, "follow": 0.8})
-		"undercut":
-			var topmask := func(th: float, ph: float) -> bool: return ph > deg_to_rad(28.0) + 0.25 * absf(sin(th)) * 0.0 and absf(th) < 2.2 or ph > deg_to_rad(58.0)
-			_cap(0.0014, 36, 10, func(th: float) -> float: return deg_to_rad(26.0) if absf(th) < 2.3 else deg_to_rad(50.0))
-			_tufts(_density(110), 0.055, 0.085, 6, 0.016, 0.0028, 4, topmask, comb_back, 0.12, 0.3, 0.003, 0.006, {"taper": 0.5, "follow": 0.85})
-		"topete":
-			_cap(0.002)
-			_tufts(_density(125), 0.020, 0.070, 5, 0.017, 0.003, 4, func(th: float, ph: float) -> bool: return true,
-				func(q: Vector3, n: Vector3, th: float, ph: float) -> Vector3:
-					var front: float = smoothstep(0.02, -0.06, q.z)
-					return _tan(n, Vector3(q.x * 0.5, 0.25 + 0.9 * front, 1.0).normalized()),
-				0.35, 0.0, 0.003, 0.013, {"front_long": true, "taper": 0.5, "follow": 0.4})
-		"moicano":
-			var strip := func(th: float, ph: float) -> bool: return absf(sin(th) * cos(ph)) < 0.20
-			_cap(0.0015, 36, 10, func(th: float) -> float: return deg_to_rad(64.0) if absf(th) < 2.5 else deg_to_rad(10.0))
-			_tufts(_density(150), 0.035, 0.065, 5, 0.013, 0.0032, 4, strip, comb_up, 0.7, 0.0, 0.003, 0.012, {"taper": 0.6})
-		"cacheado":
-			_cap(0.003)
-			_tufts(_density(100), 0.030, 0.050, 6, 0.0085, 0.0065, 4, func(th: float, ph: float) -> bool: return true,
-				comb_back, 0.5, 0.15, 0.004, 0.009, {"curl_r": 0.0055, "curl_turns": 1.6, "taper": 0.4})
-		"crespo":
-			_cap(0.0025)
-			_tufts(_density(210), 0.012, 0.020, 4, 0.0066, 0.0050, 3, func(th: float, ph: float) -> bool: return true,
-				comb_up, 0.9, 0.0, 0.003, 0.005, {"curl_r": 0.003, "curl_turns": 1.3})
-		"afro":
-			_afro()
-		"medio":
-			_cap(0.003, 36, 10, Callable(), 0.12)
-			_tufts(_density(90), 0.075, 0.110, 7, 0.022, 0.0035, 4, func(th: float, ph: float) -> bool: return true,
-				comb_fringe, 0.15, 0.75, 0.003, 0.008, {"body": true, "taper": 0.55, "fringe_cut": true, "follow": 0.5})
-		"ondulado":
-			_cap(0.003, 36, 10, Callable(), 0.12)
-			_tufts(_density(80), 0.080, 0.120, 8, 0.022, 0.0035, 4, func(th: float, ph: float) -> bool: return true,
-				comb_back, 0.18, 0.7, 0.003, 0.009, {"wave": 0.006, "body": true, "taper": 0.55, "follow": 0.6})
-		"comprido":
-			_cap(0.003, 36, 10, Callable(), 0.2)
-			_tufts(_density(70), 0.20, 0.26, 9, 0.026, 0.0036, 4, func(th: float, ph: float) -> bool: return true,
-				comb_down, 0.15, 0.9, 0.003, 0.010, {"body": true, "front_short": true, "taper": 0.6, "follow": 0.6})
-		"rabo":
-			_cap(0.0025)
-			var tie := Vector3(0.0, 0.005, 0.112)
-			_tufts(_density(80), 0.20, 0.20, 6, 0.019, 0.003, 4, func(th: float, ph: float) -> bool: return true,
-				comb_back, 0.1, 0.0, 0.002, 0.004, {"target": tie})
-			_tail(tie, Vector3(0, -0.7, 0.4).normalized(), 0.20, _density(16), 0.018)
-			_band(tie, Vector3(0, -0.4, 1).normalized(), 0.010)
-		"coque":
-			var bun := Vector3(0.0, 0.085, 0.060)
-			var topm := func(th: float, ph: float) -> bool: return ph > deg_to_rad(24.0) or absf(th) < 1.2
-			_cap(0.0018, 36, 10, func(th: float) -> float: return deg_to_rad(22.0) if absf(th) < 2.3 else deg_to_rad(40.0))
-			_tufts(_density(95), 0.16, 0.16, 5, 0.018, 0.003, 4, topm, comb_back, 0.1, 0.0, 0.002, 0.003, {"target": bun})
-			_bun(bun, 0.026)
-			_band(bun + Vector3(0, -0.012, 0.006), Vector3(0, 0.7, 0.7).normalized(), 0.011)
-		"trancas":
-			_cap(0.0012)
-			_cornrows()
-		"dreads":
-			_cap(0.0025)
-			_tufts(_density(46), 0.12, 0.19, 9, 0.0105, 0.0105, 6, func(th: float, ph: float) -> bool: return true,
-				func(q: Vector3, n: Vector3, th: float, ph: float) -> Vector3: return comb_down(q, n, th, ph).lerp(comb_back(q, n, th, ph), 0.5).normalized(),
-				0.3, 0.9, 0.006, 0.018, {"body": true, "round": true, "front_short": true})
+	_curto()
+
+
+## Corte único: casca com volume (fina na linha do cabelo, cheia em cima), laterais/nuca com mechas curtas
+## deitadas, topo com mechas texturizadas em camadas penteadas para a frente e um pouco de lado (franja curta
+## acima das sobrancelhas) e fiozinhos na linha do cabelo para a borda não ficar dura.
+func _curto() -> void:
+	var cols: int = [44, 24, 12][lod]
+	var rows: int = [11, 6, 3][lod]
+	shell(func(t: float, th: float) -> float:
+		var top: float = smoothstep(0.30, 0.85, t) * (1.0 - 0.35 * smoothstep(2.2, 3.0, absf(th)))
+		return 0.0003 + smoothstep(0.0, 0.30, t) * (0.0020 + 0.0095 * top), cols, rows, 1.0)
+	var top_ph: float = deg_to_rad(44.0)
+	# laterais e nuca: fitas curtas deitadas, penteadas para trás e para baixo
+	var sides := func(th: float, ph: float) -> bool: return ph < top_ph + 0.08 * cos(th) and absf(th) > 0.55
+	_tufts(_density(330), 0.009, 0.015, 2, 0.0050, 0.0009, 2, sides,
+		func(q: Vector3, n: Vector3, _th: float, _ph: float) -> Vector3:
+			return _tan(n, Vector3(q.x * 0.4, -0.75, 1.0).normalized()),
+		0.0, 0.0, 0.0012, 0.0008, {"taper": 0.95, "follow": 1.0})
+	# topo: fitas mais longas, texturizadas, em camadas, para a frente e levemente para o lado
+	var fringe := func(th: float, ph: float) -> bool: return absf(th) < 1.0 and ph < _hl(th).x + 0.30
+	var top := func(th: float, ph: float) -> bool:
+		return (ph >= top_ph + 0.08 * cos(th) - 0.06 or absf(th) <= 0.55) and not fringe.call(th, ph)
+	# franja curta: da linha do cabelo para a frente e para baixo, deitada na testa (para acima das sobrancelhas)
+	_tufts(_density(130), 0.020, 0.032, 4, 0.0078, 0.0014, 2, fringe,
+		func(q: Vector3, n: Vector3, _th: float, _ph: float) -> Vector3:
+			return _tan(n, Vector3(0.35 + q.x * 2.0, -0.55, -1.0).normalized()),
+		0.10, 0.25, 0.0030, 0.0040, {"taper": 0.8, "follow": 0.9, "wave": 0.0015})
+	_tufts(_density(260), 0.040, 0.066, 5, 0.0105, 0.0018, 2, top,
+		func(q: Vector3, n: Vector3, _th: float, _ph: float) -> Vector3:
+			var back: float = smoothstep(-0.01, 0.06, q.z)
+			return _tan(n, Vector3(0.28 + q.x * 2.5, 0.15 - 0.6 * back, -1.0 + 1.6 * back).normalized()),
+		0.30, 0.10, 0.0045, 0.0090, {"taper": 0.95, "follow": 0.42, "wave": 0.0026, "fringe_cut": true})
+	# fiozinhos da linha do cabelo (densidade suave na borda)
+	if lod == 0:
+		var edge := func(th: float, ph: float) -> bool: return ph < _hl(th).x + 0.09 and absf(th) < 2.7
+		_tufts(110, 0.005, 0.010, 2, 0.0035, 0.0006, 2, edge,
+			func(q: Vector3, n: Vector3, _th: float, _ph: float) -> Vector3:
+				var front: float = smoothstep(0.0, -0.05, q.z)
+				return _tan(n, Vector3(q.x * 0.5, 0.6 * front - 0.6 * (1.0 - front), 1.0 - 1.6 * front).normalized()),
+			0.0, 0.0, 0.0005, 0.0004, {"taper": 0.9, "follow": 1.0}, 0.0)
 
 
 ## Família de tufos com comprimento aleatório.
 func _tufts(count: int, lmin: float, lmax: float, segs: int, width: float, thick: float, sides: int, mask: Callable,
-		comb: Callable, lift: float, gravity: float, off0: float, gain: float, extra: Dictionary = {}) -> void:
-	var rs: Array = roots(count, mask)
+		comb: Callable, lift: float, gravity: float, off0: float, gain: float, extra: Dictionary = {},
+		ph_margin: float = 0.03) -> void:
+	var rs: Array = roots(count, mask, ph_margin)
 	for r: Array in rs:
 		var th: float = r[0]
 		var ph: float = r[1]
 		var L: float = lerpf(lmin, lmax, rng.randf())
-		var top: float = smoothstep(deg_to_rad(20.0), deg_to_rad(70.0), ph)
-		if extra.has("side_short"):
-			L *= lerpf(float(extra["side_short"]), 1.0, top)
-		if extra.has("front_long"):
-			L *= lerpf(0.35, 1.0, smoothstep(0.6, 0.0, absf(th))) * lerpf(0.6, 1.0, top)
-		if extra.has("front_short") and absf(th) < 0.9 and ph < deg_to_rad(60.0):
-			L *= 0.55
 		if extra.has("fringe_cut") and absf(th) < 1.1:
-			L *= lerpf(0.45, 1.0, smoothstep(0.5, 1.1, absf(th)))   # franja acima das sobrancelhas
+			# franja curta acima das sobrancelhas: as mechas da frente encurtam perto da testa
+			var near: float = 1.0 - smoothstep(_hl(th).x + 0.05, _hl(th).x + 0.45, ph)
+			L *= lerpf(1.0, 0.45, near * (1.0 - smoothstep(0.6, 1.1, absf(th))))
 		var spec: Dictionary = {"len": L, "segs": _segs(segs), "comb": comb, "lift": lift, "gravity": gravity,
 			"off0": off0, "off_gain": gain}
 		for k: String in ["curl_r", "curl_turns", "wave", "target", "body", "follow"]:
 			if extra.has(k):
 				spec[k] = extra[k]
 		var pts: Array = grow(th, ph, spec)
-		var w: float = width * lerpf(0.8, 1.2, rng.randf())
-		if bool(extra.get("round", false)):
-			strand(pts, w, w, _sides(sides), th, ph, 0.25)
-		else:
-			strand(pts, w, thick, _sides(sides), th, ph, float(extra.get("taper", 0.8)))
-
-
-## Black power: volume (casca grossa com "cachos" no relevo) + cachinhos na superfície.
-func _afro() -> void:
-	var cols: int = [48, 24, 14][lod]
-	var rows: int = [16, 8, 4][lod]
-	var vol := func(t: float, th: float) -> float:
-		var top: float = 0.048
-		var side: float = 0.040
-		var a: float = absf(th)
-		var base: float = lerpf(side, top, smoothstep(0.1, 0.8, t)) * (1.0 - 0.15 * smoothstep(2.4, 3.1, a))
-		# volume irregular: tufos grandes + médios (silhueta fofa, não esfera)
-		var n: float = sin(th * 7.0 + t * 6.0) * sin(t * 11.0 - th * 3.0) * 0.6 + sin(th * 17.0 - t * 19.0) * sin(t * 23.0 + th * 9.0) * 0.4
-		return lerpf(0.0006, base + 0.0075 * n, smoothstep(0.0, 0.32, t))
-	shell(vol, cols, rows, 1.0, Callable(), 0.0)
-	if lod == 2:
-		return
-	# cachinhos espalhados na superfície do volume
-	var n: int = [110, 40, 0][lod]
-	var rs: Array = roots(n, func(th: float, ph: float) -> bool: return true, 0.12)
-	for r: Array in rs:
-		var th: float = r[0]
-		var ph: float = r[1]
-		var h: Vector2 = _hl(th)
-		var t: float = clampf((ph - h.x) / (deg_to_rad(89.0) - h.x), 0.0, 1.0)
-		t = pow(t, 1.0 / 0.85)
-		var s: Array = _scalp(th, ph)
-		var q: Vector3 = s[0]
-		var nn: Vector3 = s[1]
-		var base: Vector3 = q + nn * (float(vol.call(t, th)) - 0.002)
-		var pts: Array = []
-		var phase: float = rng.randf() * TAU
-		var b1: Vector3 = nn.cross(Vector3.UP if absf(nn.y) < 0.9 else Vector3.RIGHT).normalized()
-		var b2: Vector3 = nn.cross(b1)
-		var segs: int = [5, 3, 2][lod]
-		for k: int in segs + 1:
-			var u: float = float(k) / float(segs)
-			var a: float = phase + u * TAU * 1.4
-			pts.append(base + nn * (0.007 * u) + (b1 * cos(a) + b2 * sin(a)) * 0.006 * (0.4 + 0.6 * u))
-		strand(pts, 0.0075, 0.006, _sides(4), th, ph, 0.4)
-
-
-## Rabo de cavalo: feixe de fitas saindo do prendedor.
-func _tail(tie: Vector3, dir: Vector3, L: float, n: int, w: float) -> void:
-	var segs: int = _segs(9)
-	for i: int in maxi(n, 4):
-		var a: float = TAU * float(i) / float(maxi(n, 4)) + rng.randf() * 0.3
-		var spread := Vector3(cos(a), 0.0, sin(a)) * 0.006
-		var pts: Array = []
-		var d: Vector3 = (dir + spread * 20.0).normalized()
-		var p: Vector3 = tie + spread
-		var Li: float = L * lerpf(0.75, 1.05, rng.randf())
-		for k: int in segs + 1:
-			pts.append(p)
-			d = (d + Vector3(0, -1, 0) * 0.25).normalized()
-			p += d * Li / float(segs) + spread * 0.25 * float(k) / float(segs)
-			p = _body_push(p)
-			var sd: float = head.sdf(p)
-			if sd < 0.004:
-				p += head.grad(p) * (0.004 - sd)
-		strand(pts, w, 0.004, _sides(4), 0.0, 1.5, 0.75)
-
-
-## Coque: fitas enroladas em espiral formando a bola.
-func _bun(c: Vector3, r: float) -> void:
-	var loops: int = [9, 4, 2][lod]
-	for i: int in loops:
-		var pts: Array = []
-		var tilt: float = PI * float(i) / float(loops)
-		var ax := Vector3(cos(tilt), 0.3, sin(tilt)).normalized()
-		var b1: Vector3 = ax.cross(Vector3.UP).normalized()
-		var b2: Vector3 = ax.cross(b1)
-		var segs: int = [14, 8, 6][lod]
-		for k: int in segs + 1:
-			var a: float = TAU * float(k) / float(segs)
-			pts.append(c + (b1 * cos(a) + b2 * sin(a)) * r * lerpf(0.85, 1.0, rng.randf()))
-		strand(pts, 0.016, 0.006, _sides(4), 0.0, 1.5, 0.0, 0.0, Vector3.ZERO)
-
-
-## Prendedor (acento): anel.
-func _band(c: Vector3, ax: Vector3, r: float) -> void:
-	var pts: Array = []
-	var b1: Vector3 = ax.cross(Vector3.UP if absf(ax.y) < 0.9 else Vector3.RIGHT).normalized()
-	var b2: Vector3 = ax.cross(b1)
-	var segs: int = [16, 8, 6][lod]
-	for k: int in segs + 1:
-		var a: float = TAU * float(k) / float(segs)
-		pts.append(c + (b1 * cos(a) + b2 * sin(a)) * r)
-	strand(pts, 0.006, 0.004, _sides(4), 0.0, 1.5, 0.0, 1.0, ax)
-
-
-## Tranças nagô: fileiras da testa até a nuca; cada trança = tubo com gomos alternados.
-func _cornrows() -> void:
-	var rows: int = [11, 7, 5][lod]
-	var segs: int = [36, 16, 8][lod]
-	for i: int in rows:
-		var th0: float = lerpf(-1.25, 1.25, (float(i) + 0.5) / float(rows))
-		var ph: float = _hl(th0).x + 0.04
-		var S: Vector3 = CgHead.dir_of(th0, ph)
-		var E: Vector3 = CgHead.dir_of(PI - th0 * 0.75, deg_to_rad(-34.0) + 0.1 * absf(th0))
-		var M: Vector3 = ((S + E) * 0.5 + Vector3.UP * 1.1).normalized()
-		var pts: Array = []
-		for k: int in segs + 1:
-			var u: float = float(k) / float(segs)
-			var dirv: Vector3 = (S * (1.0 - u) * (1.0 - u) + M * 2.0 * u * (1.0 - u) + E * u * u).normalized()
-			var q: Vector3 = head.cast(Vector3.ZERO, dirv)
-			pts.append(q + head.grad(q) * 0.0042)
-		_braid(pts, 0.0055, th0, ph)
-
-
-func _braid(pts: Array, r: float, th: float, ph: float) -> void:
-	var sides: int = _sides(6)
-	var rec: float = _recede_thr(th, ph)
-	var rnd: float = rng.randf()
-	var rings: Array = []
-	var n: int = pts.size()
-	var prev_b := Vector3.ZERO
-	for k: int in n:
-		var p: Vector3 = pts[k]
-		var tng: Vector3 = ((pts[mini(k + 1, n - 1)] as Vector3) - (pts[maxi(k - 1, 0)] as Vector3)).normalized()
-		var g: Vector3 = head.grad(p)
-		var bw: Vector3 = tng.cross(g).normalized()
-		if prev_b != Vector3.ZERO and bw.dot(prev_b) < 0.0:
-			bw = -bw
-		prev_b = bw
-		var bn: Vector3 = bw.cross(tng).normalized()
-		# gomos: raio pulsante e deslocamento lateral alternado (aparência de trançado)
-		var lobe: float = 0.5 + 0.5 * cos(float(k) * PI * 0.5)
-		var shift: float = (1.0 if (k / 2) % 2 == 0 else -1.0) * r * 0.28
-		var rr: float = r * (0.78 + 0.22 * lobe)
-		var ring: Array = []
-		for i: int in sides:
-			var a: float = TAU * float(i) / float(sides)
-			var off: Vector3 = bw * (cos(a) * rr + shift) + bn * sin(a) * rr * 0.8
-			ring.append(_add(p + off, (bw * cos(a) + bn * sin(a)).normalized(), Vector2(float(i) / float(sides), float(k) / float(n - 1)),
-				rec, Color(lerpf(0.6, 1.0, lobe), 0.0, rnd, 0.0), tng, rnd))
-		rings.append(ring)
-	for k: int in n - 1:
-		for i: int in sides:
-			var j: int = (i + 1) % sides
-			_tri(rings[k][i], rings[k][j], rings[k + 1][j])
-			_tri(rings[k][i], rings[k + 1][j], rings[k + 1][i])
+		var w: float = width * lerpf(0.75, 1.25, rng.randf())
+		strand(pts, w, thick, _sides(sides), th, ph, float(extra.get("taper", 0.8)))
 
 
 # ------------------------------------------------------------------------------------------ saída

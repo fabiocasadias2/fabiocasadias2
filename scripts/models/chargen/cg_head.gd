@@ -861,7 +861,7 @@ func _mouth_patch(P: CgPoly, perim: Array, b: Dictionary, lod: int) -> void:
 	for i: int in ns + 1:
 		var x: float = lerpf(-mouth_w, mouth_w, float(i) / float(ns))
 		var u: float = absf(x) / mouth_w
-		var y: float = stomion_y + 0.0012 * u * u - 0.0006 * (1.0 - u)
+		var y: float = stomion_y - 0.0004 * u * u - 0.0003 * (1.0 - u)   # neutra: cantos sem sorriso
 		var q0: Vector3 = cast(Vector3.ZERO, Vector3(x, y, -0.09).normalized())
 		var depth: float = 0.0026 * (1.0 - u * u) + 0.0012
 		line.append(q0 - grad(q0) * depth)

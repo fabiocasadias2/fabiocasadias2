@@ -3,7 +3,7 @@ extends RefCounted
 ## Catálogos de aparência (nomes em PT-BR) usados pelo criador de jogador (UI), pelo gerador de elencos (Dados)
 ## e pelo PlayerAvatar. Os ids são EXATAMENTE os de `AppearanceIds` (scripts/data/appearance_ids.gd).
 ##
-##   AvatarCatalog.HAIR_STYLES           -> [{id, name}]   (16 cortes)
+##   AvatarCatalog.HAIR_STYLES           -> [{id, name}]   (1 corte: curto texturizado; ids antigos viram ele)
 ##   AvatarCatalog.list("faces")         -> [{id, name}]   (categorias: hair_styles, faces, beards, brows, noses,
 ##                                                          boots, hair_colors, eye_colors, skin_tones, accessories,
 ##                                                          body_builds)
@@ -57,20 +57,21 @@ const BEARD_INDEX: Dictionary = {
 	"barba_lenhador": 6, "costeletas": 7, "contorno": 8,
 }
 ## Chuteiras: cor (padrão), cor de detalhe, padrão de pintura (0 liso, 1 faixa lateral, 2 degradê, 3 respingos,
-## 4 cano bicolor, 5 bico/ponta) e travas ("redondas", "laminas", "mistas", "society").
+## 4 cano bicolor, 5 bico/ponta). Todos os ids usam o MESMO modelo de chuteira (CgBoot.BOOT_KIND): são só cores
+## e pinturas de painéis.
 const BOOT_STYLES: Dictionary = {
-	"classica_preta": {"accent": "#f2f2f2", "pattern": 1, "studs": "redondas", "stud_color": "#d0d0d0"},
-	"velocidade_neon": {"accent": "#1b1b1b", "pattern": 2, "studs": "laminas", "stud_color": "#1b1b1b"},
-	"controle_branca": {"accent": "#2a6cf0", "pattern": 5, "studs": "mistas", "stud_color": "#cfcfcf"},
-	"precisao_azul": {"accent": "#ffffff", "pattern": 1, "studs": "laminas", "stud_color": "#ffffff"},
-	"forca_vermelha": {"accent": "#111111", "pattern": 4, "studs": "redondas", "stud_color": "#111111"},
-	"dourada": {"accent": "#4a3200", "pattern": 3, "studs": "mistas", "stud_color": "#f5e08a"},
-	"laranja_fogo": {"accent": "#ffd23a", "pattern": 2, "studs": "laminas", "stud_color": "#ffd23a"},
-	"verde_limao": {"accent": "#0e3d12", "pattern": 5, "studs": "society", "stud_color": "#0e3d12"},
-	"rosa_choque": {"accent": "#ffffff", "pattern": 3, "studs": "laminas", "stud_color": "#ffffff"},
-	"prata": {"accent": "#2b2b2b", "pattern": 2, "studs": "redondas", "stud_color": "#8a8f94"},
-	"roxa_galaxia": {"accent": "#38e1ff", "pattern": 3, "studs": "mistas", "stud_color": "#38e1ff"},
-	"bicolor_retro": {"accent": "#f0e6d0", "pattern": 4, "studs": "redondas", "stud_color": "#f0e6d0"},
+	"classica_preta": {"accent": "#f2f2f2", "pattern": 1, "stud_color": "#d0d0d0"},
+	"velocidade_neon": {"accent": "#1b1b1b", "pattern": 2, "stud_color": "#1b1b1b"},
+	"controle_branca": {"accent": "#2a6cf0", "pattern": 5, "stud_color": "#cfcfcf"},
+	"precisao_azul": {"accent": "#ffffff", "pattern": 1, "stud_color": "#ffffff"},
+	"forca_vermelha": {"accent": "#111111", "pattern": 4, "stud_color": "#111111"},
+	"dourada": {"accent": "#4a3200", "pattern": 3, "stud_color": "#f5e08a"},
+	"laranja_fogo": {"accent": "#ffd23a", "pattern": 2, "stud_color": "#ffd23a"},
+	"verde_limao": {"accent": "#0e3d12", "pattern": 5, "stud_color": "#0e3d12"},
+	"rosa_choque": {"accent": "#ffffff", "pattern": 3, "stud_color": "#ffffff"},
+	"prata": {"accent": "#2b2b2b", "pattern": 2, "stud_color": "#8a8f94"},
+	"roxa_galaxia": {"accent": "#38e1ff", "pattern": 3, "stud_color": "#38e1ff"},
+	"bicolor_retro": {"accent": "#f0e6d0", "pattern": 4, "stud_color": "#f0e6d0"},
 }
 ## Padrões de camisa (data/teams.json: kit_pattern) -> índice do shader.
 const KIT_PATTERNS: Dictionary = {
@@ -144,8 +145,7 @@ static func normalized(app: Dictionary) -> Dictionary:
 	var d: Dictionary = AppearanceIds.default_appearance()
 	for k: Variant in app:
 		d[k] = app[k]
-	if not str(d["hair_style"]) in ids("hair_styles"):
-		d["hair_style"] = "militar"
+	d["hair_style"] = AppearanceIds.hair_style_id(str(d["hair_style"]))
 	if not str(d["face"]) in ids("faces"):
 		d["face"] = "oval"
 	if not str(d["beard"]) in ids("beards"):

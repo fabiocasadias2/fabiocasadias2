@@ -13,13 +13,15 @@ extends Node
 ## v3: o mundo das competições (GameData.world) vai junto, em binário: user://saves/world_N.bin
 ## (CompetitionRunner.save_world/load_world). `world_file` = "" quando o save não tem mundo.
 ## Migração: `_migrate(data)` sobe versões antigas passo a passo até SAVE_VERSION.
+## v4 (Carreira de Técnico, 9A): o world carregado passa por `ManagerCareer.migrate_world` (personalidade em todos os
+## jogadores, listas de livres/empréstimos) e a carreira de técnico por `ManagerCareer.migrate`.
 ## Para quem estender `career`: coloque um texto curto em career["summary"] (ex.: "João Silva — Alviverde (2027)"),
 ## ele aparece na lista de slots.
 
 signal saved(slot: int)
 signal loaded(slot: int)
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const MAX_SLOTS := 5
 const AUTOSAVE_SLOT := 0
 
@@ -79,9 +81,12 @@ func load_career(slot: int) -> bool:
 		if w.is_empty():
 			push_warning("SaveSystem: mundo do slot %d não carregou" % slot)
 			return false
+		ManagerCareer.migrate_world(w)
 		GameData.world = w
 		GameData.world_changed.emit()
 	GameState.from_dict(data.get("state", {}))
+	if str(GameState.career.get("kind", "")) == ManagerCareer.KIND:
+		GameState.career = ManagerCareer.migrate(GameState.career)
 	if slot != AUTOSAVE_SLOT:
 		current_slot = slot
 	loaded.emit(slot)
@@ -172,6 +177,8 @@ func _migrate(data: Dictionary) -> Dictionary:
 				data = _migrate_v1_to_v2(data)
 			2:
 				data = _migrate_v2_to_v3(data)
+			3:
+				data = _migrate_v3_to_v4(data)
 		v += 1
 		data["version"] = v
 	return data
@@ -197,4 +204,13 @@ func _migrate_v1_to_v2(data: Dictionary) -> Dictionary:
 func _migrate_v2_to_v3(data: Dictionary) -> Dictionary:
 	if not data.has("world_file"):
 		data["world_file"] = ""
+	return data
+
+
+## v3 → v4: nada muda no JSON além da carreira de técnico (chaves novas); o world é migrado ao carregar.
+func _migrate_v3_to_v4(data: Dictionary) -> Dictionary:
+	var st: Dictionary = data.get("state", {}) if data.get("state", {}) is Dictionary else {}
+	var c: Variant = st.get("career", {})
+	if c is Dictionary and str((c as Dictionary).get("kind", "")) == ManagerCareer.KIND:
+		st["career"] = ManagerCareer.migrate(c)
 	return data

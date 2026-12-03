@@ -123,6 +123,11 @@ func is_career() -> bool:
 	return mode == "career_player" or mode == "career_manager"
 
 
+## Carreira de Técnico ativa (Etapa 9A: ManagerCareer, `career.kind == "manager"`).
+func is_manager_career() -> bool:
+	return mode == "career_manager" and str(career.get("kind", "")) == "manager"
+
+
 ## Estado serializável (usado pelo SaveSystem).
 func to_dict() -> Dictionary:
 	return {"mode": mode, "career": career.duplicate(true), "return_scene": return_scene}

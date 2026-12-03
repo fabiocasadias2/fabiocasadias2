@@ -358,7 +358,28 @@ static func generate_player(rng: RandomNumberGenerator, spec: Dictionary) -> Dic
 	}
 	p["appearance"] = make_appearance(rng, pool, country, age, pos, height, weight, str(spec.get("team_color", "")))
 	assign_traits(rng, p)
+	p["personality"] = make_personality(p)
 	return p
+
+
+## Personalidade (1–20): ambição, liderança, lealdade, profissionalismo, temperamento (alto = explosivo).
+## Determinística pelo id + nome do jogador (NÃO consome o rng da geração, então elencos/mundos continuam idênticos)
+## — a mesma função serve para a migração de saves antigos (Personality.ensure_world).
+static func make_personality(p: Dictionary) -> Dictionary:
+	var rng: RandomNumberGenerator = RngUtil.make("pers|%s|%s|%s" % [str(p.get("id", "")), str(p.get("first_name", "")),
+		str(p.get("last_name", ""))])
+	var age: int = int(p.get("age", 24))
+	var lead_bias: float = clampf(float(age - 22) * 0.35, -2.0, 3.0)
+	var out: Dictionary = {
+		"ambition": clampi(roundi(rng.randfn(11.0, 4.0)), 1, 20),
+		"leadership": clampi(roundi(rng.randfn(9.5 + lead_bias, 4.0)), 1, 20),
+		"loyalty": clampi(roundi(rng.randfn(11.0, 4.0)), 1, 20),
+		"professionalism": clampi(roundi(rng.randfn(12.0, 3.8)), 1, 20),
+		"temperament": clampi(roundi(rng.randfn(9.0, 4.0)), 1, 20),
+	}
+	if "lider" in p.get("traits", []):
+		out["leadership"] = maxi(int(out["leadership"]), 15)
+	return out
 
 
 static var _trait_cache: Dictionary = {}

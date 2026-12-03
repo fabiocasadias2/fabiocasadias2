@@ -21,6 +21,13 @@ extends RefCounted
 ##   agg_home_before / agg_away_before: int — gols já marcados por ESTE mandante/visitante nos jogos anteriores do confronto
 ##   user_player_id: String — preenche user_player com as estatísticas desse jogador
 ##   events: "all" | "key"  — "key" omite faltas/escanteios/impedimentos/defesas (simulação em massa)
+##
+## Carreira de Técnico (9A) — chaves opcionais do contexto de time:
+##   tactics: TacticsData (ver scripts/career/manager/tactics.gd) → TacticsData.sim_modifiers (mentalidade, pressão,
+##     linha, estilo x estilo do rival, largura, ritmo) e encaixe dos titulares nos papéis da formação (overall_at).
+##   familiarity: 0..100 (familiaridade tática), manager_bonus: pontos extras (especialidade Estrategista).
+## Moral e condição física (PlayerData.morale/fitness) valem para todos os times: moral média 70 = neutro
+## (±0,05 por ponto), condição física média abaixo de 92 penaliza 0,15 por ponto (time cansado rende menos).
 
 const BASE_HOME := 1.45
 const BASE_AWAY := 0.97
@@ -92,6 +99,11 @@ class SimSide:
 	var midfield: float = 65.0
 	var red_minute: int = 999
 	var generic: bool = true
+	var tactics: Dictionary = {}
+	var familiarity: float = 60.0
+	var manager_bonus: float = 0.0
+	var possession_mod: float = 0.0
+	var card_mod: float = 1.0
 
 	func on_pitch(i: int, m: int) -> bool:
 		return start[i] <= m and finish[i] > m
@@ -113,6 +125,16 @@ static func _make_side(ctx: Dictionary) -> SimSide:
 	var form: float = 0.0
 	var morale: float = 1.0
 	var total: float = 0.0
+	var mood: float = 0.0
+	var fit: float = 0.0
+	var tac: Variant = ctx.get("tactics", null)
+	var roles: Array[Dictionary] = []
+	if tac is Dictionary and not (tac as Dictionary).is_empty():
+		s.tactics = tac
+		s.familiarity = float(ctx.get("familiarity", 60.0))
+		s.manager_bonus = float(ctx.get("manager_bonus", 0.0))
+		s.card_mod = float(ctx.get("card_factor", 1.0))
+		roles = Consts.formation_slots(str((tac as Dictionary).get("formation", ctx.get("formation", "4-4-2"))))
 	for i: int in 11:
 		var p: Dictionary = ps[i]
 		var w: Array = _weights(p)
@@ -121,6 +143,11 @@ static func _make_side(ctx: Dictionary) -> SimSide:
 		s.start.append(0)
 		s.finish.append(999)
 		var o: float = float(p.get("overall", 60))
+		if i < roles.size():
+			# time do técnico: o jogador rende pelo papel do slot (fora de posição rende menos)
+			o = float(Ratings.overall_at(p, str(roles[i]["role"])))
+		mood += float(p.get("morale", 70))
+		fit += float(p.get("fitness", 100))
 		var gi: int = GROUPS.find(str(w[7]))
 		if gi == 0:
 			o *= float(w[6])
@@ -137,10 +164,25 @@ static func _make_side(ctx: Dictionary) -> SimSide:
 	var mid: float = sums[2] / cnt[2] if cnt[2] > 0.0 else avg
 	var att: float = sums[3] / cnt[3] if cnt[3] > 0.0 else mid - 3.0
 	var bonus: float = (form / 11.0 - 60.0) * 0.04 + (morale - 1.0) * 20.0
+	bonus += (mood / 11.0 - 70.0) * 0.05 + minf(fit / 11.0 - 92.0, 0.0) * 0.15
 	s.attack = att * 0.6 + mid * 0.4 + bonus
 	s.defense = dfn * 0.55 + mid * 0.3 + gk * 0.15 + bonus
 	s.midfield = mid + bonus
 	return s
+
+
+## Efeitos táticos (só para lados com `tactics` no contexto — times da IA sem tática ficam como antes).
+static func _apply_tactics(sd: Array[SimSide]) -> void:
+	for s: int in 2:
+		var side: SimSide = sd[s]
+		if side.tactics.is_empty():
+			continue
+		var m: Dictionary = TacticsData.sim_modifiers(side.tactics, sd[1 - s].tactics, side.familiarity, side.manager_bonus)
+		side.attack += float(m["attack"])
+		side.defense += float(m["defense"])
+		side.midfield += float(m["midfield"])
+		side.possession_mod = float(m["possession"])
+		side.card_mod *= float(m["cards"])
 
 
 ## Sorteia um participante em campo no minuto `m` pelo peso de índice `wi` (1 artilheiro, 2 assistência, 3 cartão).
@@ -179,6 +221,7 @@ static func simulate(home: Dictionary, away: Dictionary, rng: RandomNumberGenera
 	var agg: Array[int] = [int(options.get("agg_home_before", 0)), int(options.get("agg_away_before", 0))]
 	var light: bool = str(options.get("events", "all")) == "key"
 	var sd: Array[SimSide] = [_make_side(home), _make_side(away)]
+	_apply_tactics(sd)
 	var lam: Array[float] = [
 		clampf((BASE_NEUTRAL if neutral else BASE_HOME) * exp(K_STRENGTH * (sd[0].attack - sd[1].defense)), 0.1, 5.0),
 		clampf((BASE_NEUTRAL if neutral else BASE_AWAY) * exp(K_STRENGTH * (sd[1].attack - sd[0].defense)), 0.1, 5.0)]
@@ -224,7 +267,7 @@ static func simulate(home: Dictionary, away: Dictionary, rng: RandomNumberGenera
 	var yellow: Array = [{}, {}]
 	for s: int in 2:
 		var side: SimSide = sd[s]
-		var n_y: int = poisson(rng, 1.65 + (0.25 if s == 1 else 0.0))
+		var n_y: int = poisson(rng, (1.65 + (0.25 if s == 1 else 0.0)) * side.card_mod)
 		for i: int in n_y:
 			var m: int = rng.randi_range(5, 90)
 			var pi: int = -1 if side.generic else _pick(rng, side, m, 3)
@@ -300,7 +343,8 @@ static func simulate(home: Dictionary, away: Dictionary, rng: RandomNumberGenera
 		var hi: int = maxi(mini(side.finish[ii], end_min), lo)
 		events.append({"minute": rng.randi_range(lo, hi), "type": "injury", "team": SIDES[s], "player_id": str(p["id"]), "extra": {"weeks": wks}})
 	# estatísticas
-	var poss: float = clampf(50.0 + (sd[0].midfield - sd[1].midfield) * 0.9 + (0.0 if neutral else 2.5) + rng.randfn(0.0, 4.0), 28.0, 72.0)
+	var poss: float = clampf(50.0 + (sd[0].midfield - sd[1].midfield) * 0.9 + (0.0 if neutral else 2.5) + rng.randfn(0.0, 4.0)
+		+ sd[0].possession_mod - sd[1].possession_mod, 25.0, 75.0)
 	var shots: Array[int] = [0, 0]
 	var on_t: Array[int] = [0, 0]
 	for s: int in 2:

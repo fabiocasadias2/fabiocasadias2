@@ -296,14 +296,86 @@ static func team_context(world: Dictionary, id: String) -> Dictionary:
 	var t: Dictionary = world["teams"].get(id, {})
 	if t.is_empty():
 		return {"id": id, "players": [], "formation": "4-4-2", "rating": float(GameData.get_team(id).get("rating", 60)), "is_national": false}
-	if bool(t.get("dirty", true)) or (t["lineup"] as Array).size() < 11:
+	if bool(t.get("manual", false)):
+		# time do técnico (Carreira de Técnico): respeita a escalação escolhida; só conserta o que ficou inválido
+		repair_manual_lineup(world, id)
+	elif bool(t.get("dirty", true)) or (t["lineup"] as Array).size() < 11:
 		refresh_lineup(world, id)
 	var players: Array = []
 	for pid: Variant in t["lineup"]:
 		players.append(world["players"][pid])
 	for pid: Variant in t["bench"]:
 		players.append(world["players"][pid])
-	return {"id": id, "players": players, "formation": str(t["formation"]), "rating": float(t["rating"]), "is_national": false}
+	var ctx: Dictionary = {"id": id, "players": players, "formation": str(t["formation"]), "rating": float(t["rating"]), "is_national": false}
+	if t.get("tactics", {}) is Dictionary and not (t.get("tactics", {}) as Dictionary).is_empty():
+		ctx["tactics"] = t["tactics"]
+		ctx["familiarity"] = float(t.get("familiarity", 60.0))
+		ctx["manager_bonus"] = float(t.get("manager_bonus", 0.0))
+		ctx["card_factor"] = float(t.get("card_factor", 1.0))
+	return ctx
+
+
+## Escalação manual (time do técnico): remove quem saiu do elenco ou está indisponível, troca pelo melhor reserva do
+## mesmo setor e completa o banco; se não houver como completar 11, refaz automaticamente (mantendo `manual`).
+static func repair_manual_lineup(world: Dictionary, tid: String) -> void:
+	var t: Dictionary = world["teams"].get(tid, {})
+	if t.is_empty():
+		return
+	var squad: Array = t["squad"]
+	var ok := func(pid: Variant) -> bool:
+		var p: Dictionary = world["players"].get(str(pid), {})
+		return not p.is_empty() and str(pid) in squad and int(p.get("injury_weeks", 0)) <= 0 and int(p.get("suspended", 0)) <= 0
+	var lineup: Array = t["lineup"]
+	var bench: Array = []
+	for b: Variant in t["bench"]:
+		if ok.call(b) and not b in lineup and not b in bench:
+			bench.append(b)
+	var seen: Dictionary = {}
+	for i: int in lineup.size():
+		var pid: Variant = lineup[i]
+		if ok.call(pid) and not seen.has(str(pid)):
+			seen[str(pid)] = true
+			continue
+		var old: Dictionary = world["players"].get(str(pid), {})
+		var g: String = Ratings.position_group(str(old.get("position", "MC")))
+		var best: int = -1
+		var bv: int = -999
+		for k: int in bench.size():
+			var q: Dictionary = world["players"][str(bench[k])]
+			var v: int = int(q.get("overall", 0)) - (0 if Ratings.position_group(str(q.get("position", ""))) == g else 10)
+			if g == "GK" and str(q.get("position", "")) != "GOL":
+				v -= 40
+			if v > bv:
+				bv = v
+				best = k
+		if best < 0:
+			for pid2: Variant in squad:
+				if ok.call(pid2) and not pid2 in lineup and not seen.has(str(pid2)):
+					bench.append(pid2)
+					best = bench.size() - 1
+					break
+		if best < 0:
+			refresh_lineup(world, tid)
+			return
+		lineup[i] = bench[best]
+		seen[str(bench[best])] = true
+		bench.remove_at(best)
+	if lineup.size() < 11:
+		refresh_lineup(world, tid)
+		return
+	# completa o banco (até 9) com os melhores fora da escalação
+	if bench.size() < 9:
+		var rest: Array = []
+		for pid3: Variant in squad:
+			if ok.call(pid3) and not pid3 in lineup and not pid3 in bench:
+				rest.append(world["players"][str(pid3)])
+		rest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("overall", 0)) > int(b.get("overall", 0)))
+		for q2: Dictionary in rest:
+			if bench.size() >= 9:
+				break
+			bench.append(str(q2["id"]))
+	t["bench"] = bench
+	t["dirty"] = false
 
 
 ## Adiciona um jogador (ex.: o do usuário) a um time do mundo. Também serve para transferências.
@@ -1833,6 +1905,16 @@ static func _play_ref(world: Dictionary, ref: String, result: Dictionary) -> boo
 ## Registra o resultado de uma partida jogada (MatchResult do contrato). Retorna false se o jogo não existe/já foi jogado.
 static func record_result(world: Dictionary, ref: String, result: Dictionary) -> bool:
 	var r: Dictionary = result.duplicate(true)
+	# o MatchResult do motor 3D traz "minutes" = minuto final (int) e os minutos por jogador em player_stats
+	if not (r.get("minutes", {}) is Dictionary):
+		var mins: Dictionary = {}
+		var ps: Variant = r.get("player_stats", {})
+		if ps is Dictionary:
+			for pid: Variant in ps:
+				if (ps[pid] is Dictionary):
+					mins[str(pid)] = int((ps[pid] as Dictionary).get("minutes", 0))
+		r["final_minute"] = r.get("minutes", 90)
+		r["minutes"] = mins
 	if not r.has("home_pens") or (int(r.get("home_pens", 0)) == 0 and int(r.get("away_pens", 0)) == 0):
 		r["home_pens"] = -1
 		r["away_pens"] = -1
@@ -2057,7 +2139,7 @@ static func yearly_update(world: Dictionary) -> Dictionary:
 			(report["retired"] as Array).append(pid)
 			remove_player(world, str(pid))
 			continue
-		if int(p.get("contract_until", y)) <= y:
+		if int(p.get("contract_until", y)) <= y and _auto_contract(world, str(p.get("team_id", ""))):
 			p["contract_until"] = y + rng.randi_range(1, 3)
 			var league: Dictionary = GameData.get_league(str(world["teams"].get(str(p.get("team_id", "")), {}).get("league_id", "")))
 			p["wage"] = Ratings.wage(int(p["overall"]), int(p["age"]), float(league.get("wage_factor", 0.3)),
@@ -2075,12 +2157,22 @@ static func yearly_update(world: Dictionary) -> Dictionary:
 	return report
 
 
+## Renovação automática de contrato na virada: não vale para jogadores livres (sem clube) nem para o time do técnico
+## (lá quem decide é a Carreira de Técnico — TransferMarket.renew / contratos vencidos viram jogadores livres).
+static func _auto_contract(world: Dictionary, tid: String) -> bool:
+	if tid == "" or not world["teams"].has(tid):
+		return false
+	return not (bool(world["user"].get("manager", false)) and str(world["user"].get("team_id", "")) == tid)
+
+
 const REFILL_NEEDS: Dictionary = {"GK": 3, "DEF": 8, "MID": 8, "ATT": 5}
 const REFILL_POS: Dictionary = {"GK": ["GOL"], "DEF": ["ZAG", "LD", "ZAG", "LE"], "MID": ["VOL", "MC", "MEI", "MC"], "ATT": ["CA", "PD", "PE", "CA"]}
 
 
 static func _refill_squad(world: Dictionary, tid: String, y: int) -> int:
 	var t: Dictionary = world["teams"][tid]
+	if bool(world["user"].get("manager", false)) and str(world["user"].get("team_id", "")) == tid:
+		return 0  # Carreira de Técnico: o elenco do usuário só muda por decisões dele (mercado, base)
 	var team: Dictionary = GameData.get_team(tid)
 	if team.is_empty():
 		return 0
@@ -2153,6 +2245,7 @@ static func fixture_info(world: Dictionary, ref: String) -> Dictionary:
 	var wk: int = SeasonCalendar.week_of_year(w)
 	var st: Dictionary = comp["stages"][int(fx["s"])]
 	var round_name: String = ""
+	var ko_slots: int = 0
 	match str(st["type"]):
 		"league", "swiss":
 			round_name = "%dª rodada" % (int(fx["r"]) + 1)
@@ -2168,6 +2261,7 @@ static func fixture_info(world: Dictionary, ref: String) -> Dictionary:
 				third = bool(ties[int(fx["t"])].get("third", false))
 				tie_legs = int(ties[int(fx["t"])].get("legs", 1))
 			round_name = "Disputa de 3º lugar" if third else StageEngine.round_name(slots)
+			ko_slots = slots
 			if tie_legs > 1:
 				round_name += " (%s)" % ("ida" if int(fx["l"]) == 1 else "volta")
 		_:
@@ -2181,7 +2275,7 @@ static func fixture_info(world: Dictionary, ref: String) -> Dictionary:
 		"home": str(fx["h"]), "away": str(fx["a"]), "home_name": team_name(str(fx["h"])), "away_name": team_name(str(fx["a"])),
 		"played": played, "home_goals": int(fx["hg"]), "away_goals": int(fx["ag"]), "home_pens": int(fx["hp"]),
 		"away_pens": int(fx["ap"]), "neutral": bool(fx["n"]), "leg": int(fx["l"]), "decisive": bool(fx["k"]),
-		"tie_rule": _tie_rule(comp, fx), "agg_before": _agg_before(comp, fx),
+		"tie_rule": _tie_rule(comp, fx), "agg_before": _agg_before(comp, fx), "ko_slots": ko_slots, "stage_type": str(st["type"]),
 	}
 
 

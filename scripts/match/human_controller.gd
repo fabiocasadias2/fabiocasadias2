@@ -86,6 +86,7 @@ func set_active(fb: Footballer) -> void:
 		active.protecting = false
 	active = fb
 	if fb != null:
+		fb.shepherd = false
 		fb.ai_enabled = false
 		fb.is_user = true
 		fb.set_move_intent(Vector3.ZERO, false)

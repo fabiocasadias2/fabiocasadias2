@@ -71,6 +71,7 @@ var yellow_cards: int = 0
 var minutes_on: float = 0.0       # minuto de jogo em que entrou
 var minutes_off: float = -1.0     # minuto em que saiu (-1 = ainda em campo)
 var ai_enabled: bool = true       # false = humano controla (intenções vêm do HumanController)
+var shepherd: bool = false        # deixando a bola sair (lateral/tiro de meta a favor): não toca nela (Agente 5B)
 var rng: RandomNumberGenerator
 
 # ------------------------------------------------------------------------------ atributos (0..1)
@@ -845,14 +846,16 @@ func _do_kick() -> void:
 			var spd: float = lerpf(14.0, 22.0 + 12.0 * a_power, power) * trait_mod("shot_power")
 			if kind == "chip":
 				spd = lerpf(9.0, 15.0, power)
-			var sig2: float = (0.032 + 0.1 * (1.08 - fin)) * (0.6 + power * 0.8) * press * wf * acc * fat
+			var sig2: float = (0.04 + 0.11 * (1.08 - fin)) * (0.6 + power * 0.8) * press * wf * acc * fat
 			if kind == "volley":
 				sig2 *= 1.5
 			var aim: Vector3 = target
 			# o erro cresce mais que linearmente com a distância (de longe quase nunca no ângulo) — Agente 5B
 			var dk: float = dgoal * (1.0 + dgoal / 26.0) if kind != "penalty" else dgoal
-			aim.z += rng.randfn(0.0, sig2 * dk)
-			aim.y = maxf(0.1, aim.y + rng.randfn(0.0, sig2 * dk * 0.8) + maxf(0.0, power - 0.85) * 1.6)
+			# + erro mínimo absoluto (de perto também se erra: pressa, bola quicando, goleiro saindo)
+			var e0: float = 0.0 if kind == "penalty" or kind == "free_kick" else 0.7 * press * fat
+			aim.z += rng.randfn(0.0, sig2 * dk + e0)
+			aim.y = maxf(0.1, aim.y + rng.randfn(0.0, sig2 * dk * 0.8 + e0 * 0.6) + maxf(0.0, power - 0.85) * 1.6)
 			if spin_amt != 0.0:
 				var cmul: float = a_curve * (trait_mod("free_kick_curve") if kind == "free_kick" else 1.0)
 				spin = Vector3(0, -spin_amt * (6.0 + 10.0 * cmul), 0)
@@ -1131,7 +1134,7 @@ func update_save_volume() -> void:
 	else:
 		save_a = pos + Vector3(0, 0.15, 0)
 		save_b = pos + Vector3(0, 1.95, 0)
-		save_r = 0.38
+		save_r = 0.45
 
 
 # ------------------------------------------------------------------------------ comemorações

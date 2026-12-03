@@ -73,7 +73,11 @@ var last_shot: Dictionary = {}
 var halves_swapped: bool = false
 ## Diagnóstico de bola fora (Agente 5B): "<reinício>:<último tipo de toque>" -> contagem (tests/dev/match_sim_runner).
 var out_causes: Dictionary = {}
-var _dbg_band: bool = false
+var _exit_cache: float = -1.0
+var _pending_block: Footballer = null
+var _pending_block_d: float = 0.0
+var _pending_block_from: Vector3 = Vector3.ZERO
+var _exit_cache_t: float = -1.0
 
 var _entrance_t: float = 0.0
 ## Duração mínima da entrada (s de simulação): o CameraRig estende para caber a cinemática de escalações (Agente 6).
@@ -423,12 +427,6 @@ func sim_step(dt: float) -> void:
 		_slide_checks()
 		if possession_side != "":
 			stats.possession_time[possession_side] += dt
-		if OS.has_feature("editor") or true:
-			note_out("zfrac", "wide" if absf(ball.pos.z) > 24.0 else ("mid" if absf(ball.pos.z) > 12.0 else "center"))
-			var inb: bool = absf(ball.pos.z) > 31.0 and ball.carrier == null
-			if inb and not _dbg_band:
-				note_out("band", "enter_out" if ball.vel.z * signf(ball.pos.z) > 0.5 else "enter_in")
-			_dbg_band = inb
 	officials.step(dt, ball.pos, rules.state)
 	if benches:
 		benches.step(dt, ball.pos)
@@ -507,6 +505,19 @@ func _separate(_dt: float) -> void:
 func _ball_interactions() -> void:
 	if ball.holder != null:
 		return
+	if _pending_block != null:
+		var pb: Footballer = _pending_block
+		if not is_instance_valid(pb) or not pb.on_pitch or not ball.is_free() or ball.last_kick_kind != "cross":
+			_pending_block = null
+		elif Vector2(ball.pos.x - _pending_block_from.x, ball.pos.z - _pending_block_from.z).length() >= _pending_block_d - 0.5:
+			_pending_block = null
+			pb.face_target = ball.pos
+			var own_x: float = -Consts.HALF_LENGTH * attack_dir(pb.side)
+			if absf(own_x - ball.pos.x) < 30.0 and rng.randf() < 0.75:
+				_concede_corner(pb)
+			else:
+				_deflect(pb, 0.6)
+			return
 	if ball.carrier != null:
 		_gk_smother(ball.carrier as Footballer)
 		if ball.carrier != null:
@@ -522,7 +533,7 @@ func _ball_interactions() -> void:
 	var bd: float = INF
 	var by: float = ball.pos.y
 	for p: Footballer in all_players:
-		if not p.can_play_ball():
+		if not p.can_play_ball() or p.shepherd:
 			continue
 		var fp: Vector3 = p.pos + p.facing * 0.25
 		var dx: float = ball.pos.x - fp.x
@@ -644,10 +655,10 @@ func _try_control(p: Footballer) -> void:
 			return
 		# defensor perto do próprio gol cortando cruzamento/passe/chute: muitas vezes manda para escanteio — Agente 5B
 		var own_x: float = -Consts.HALF_LENGTH * attack_dir(p.side)
-		if absf(own_x - ball.pos.x) < 20.0 and absf(ball.pos.z) < 26.0 and not p.is_goalkeeper:
+		if absf(own_x - ball.pos.x) < 26.0 and not p.is_goalkeeper:
 			var pc: float = {"cross": 0.42, "lob": 0.3, "long": 0.3, "free_kick": 0.35, "through": 0.22, "pass": 0.1,
 				"shoot": 0.4, "power": 0.4, "volley": 0.4, "header": 0.25, "header_shot": 0.35}.get(ball.last_kick_kind, 0.08)
-			pc *= 1.15 - 0.4 * p.a_composure + count_opponents_near(p, 2.0) * 0.12
+			pc *= 1.75 - 0.4 * p.a_composure + count_opponents_near(p, 2.0) * 0.15
 			if rng.randf() < pc:
 				_concede_corner(p)
 				return
@@ -657,8 +668,10 @@ func _try_control(p: Footballer) -> void:
 			_deflect(p, 0.5)
 			return
 	if rs > limit:
-		# domínio ruim: a bola espirra
+		# domínio ruim: a bola espirra (perto da linha, muitas vezes para fora — Agente 5B)
 		var away: Vector3 = (ball.vel * -0.35 + Vector3(rng.randf_range(-3, 3), absf(rng.randf_range(0, 2.5)), rng.randf_range(-3, 3)))
+		if absf(ball.pos.z) > 27.0 and rng.randf() < 0.5:
+			away = Vector3(rng.randf_range(-2.0, 2.0), rng.randf_range(0.0, 1.5), signf(ball.pos.z) * rng.randf_range(3.0, 6.0))
 		ball.kick(away, Vector3.ZERO, p, "deflect")
 		p.no_touch_t = 0.35
 		_touch(p)
@@ -687,7 +700,7 @@ func _block(p: Footballer) -> void:
 	v += Vector3(rng.randf_range(-2, 2), rng.randf_range(0.5, 3.0), rng.randf_range(-2, 2))
 	var was_shot: bool = _is_shot_kind(ball.last_kick_kind)
 	# chute/cruzamento travado: muitas vezes a bola segue desviada e sai pela linha de fundo (escanteio) — Agente 5B
-	if (was_shot or ball.last_kick_kind == "cross") and rng.randf() < 0.55:
+	if (was_shot or ball.last_kick_kind == "cross") and rng.randf() < 0.7:
 		var sg: float = 1.0 if rng.randf() < 0.5 else -1.0
 		v = KickSolver.rotate_y(ball.vel, sg * rng.randf_range(0.3, 0.9)) * rng.randf_range(0.4, 0.7)
 		v.y = rng.randf_range(0.5, 4.5)
@@ -744,7 +757,7 @@ func _outward_dir(p: Vector3, def_side: String) -> Vector3:
 	var own_x: float = -Consts.HALF_LENGTH * attack_dir(def_side)
 	var dz: float = Consts.HALF_WIDTH - absf(p.z)
 	var dx: float = absf(own_x - p.x)
-	if dx < 14.0 and absf(p.z) > Consts.GOAL_WIDTH * 0.5 + 3.0 and dx < dz:
+	if dx < 20.0 and absf(p.z) > Consts.GOAL_WIDTH * 0.5 + 3.0 and (dx < dz or dx < 8.0):
 		return Vector3(signf(own_x), 0, signf(p.z) * 0.6).normalized()
 	if dz < 12.0:
 		return Vector3(rng.randf_range(-0.5, 0.5), 0, signf(p.z + 0.001)).normalized()
@@ -768,10 +781,10 @@ func _gk_save_check(gk: Footballer) -> bool:
 	var spd: float = ball.speed()
 	var on_target_shot: bool = _is_shot_kind(ball.last_kick_kind) and lt != null and lt.side != gk.side
 	var handling: float = gk.gk_handling * gk.trait_mod("gk_handling")
-	var catch_lim: float = 11.0 + 13.0 * handling
+	var catch_lim: float = 9.5 + 12.0 * handling
 	var p_catch: float = clampf(1.15 - spd / catch_lim, 0.0, 0.95)
 	if gk.act == Footballer.Act.DIVE and gk.act_name in ["gk_dive_left", "gk_dive_right"]:
-		p_catch *= 0.6
+		p_catch *= 0.45
 	if back_pass:
 		# recuo com o pé: não pode pegar com a mão — domina com o pé (vira condutor)
 		if spd < 14.0 and ball.pos.y < 0.8:
@@ -781,7 +794,7 @@ func _gk_save_check(gk: Footballer) -> bool:
 			_set_possession(gk.side)
 			return true
 		p_catch = 0.0
-	if ball.pos.y > 2.6:
+	if ball.pos.y > 2.6 or gk.act_name == "gk_punch":
 		p_catch = 0.0
 	if (spd < 2.5 or rng.randf() < p_catch) and ball.pos.y < 2.5:
 		ball.holder = gk
@@ -799,7 +812,7 @@ func _gk_save_check(gk: Footballer) -> bool:
 	var gsign: float = float(own_goal_sign)
 	var out := Vector3(-gsign * rng.randf_range(2.0, 6.0), rng.randf_range(1.0, 4.5), signf(ball.pos.z - gk.pos.z + 0.01) * rng.randf_range(3.0, 7.0))
 	# chute forte/no canto: espalma para escanteio (pela linha de fundo) ou por cima do travessão — Agente 5B
-	var p_corner: float = clampf(0.3 + (spd - 12.0) * 0.03 + absf(ball.pos.z - gk.pos.z) * 0.08, 0.3, 0.75)
+	var p_corner: float = clampf(0.5 + (spd - 12.0) * 0.03 + absf(ball.pos.z - gk.pos.z) * 0.08, 0.5, 0.85)
 	if rng.randf() < p_corner:
 		out = Vector3(gsign * rng.randf_range(1.0, 3.0), rng.randf_range(2.0, 5.0), signf(ball.pos.z + 0.01) * rng.randf_range(5.0, 9.0))
 		if ball.pos.y > 1.7 and absf(ball.pos.z) < Consts.GOAL_WIDTH * 0.5:
@@ -897,10 +910,6 @@ func on_kick(fb: Footballer, kind: String, params: Dictionary) -> void:
 		AudioManager.play_sfx("kick", ball.pos, -2.0 + clampf(ball.speed() / 30.0, 0.0, 1.0) * 4.0)
 	_touch(fb)
 	_pending_pass.clear()
-	note_out("chute", kind)
-	if _is_shot_kind(kind):
-		var dg: float = fb.pos.distance_to(Consts.goal_center(attack_dir(fb.side)))
-		note_out("dist", "<12" if dg < 12.0 else ("<18" if dg < 18.0 else ("<25" if dg < 25.0 else "25+")))
 	var shootout: bool = rules.state == "PENALTY_SHOOTOUT"
 	if kind in ["pass", "through", "lob", "cross", "long", "gk_throw", "gk_kick", "throw_in", "header", "corner", "goal_kick", "kickoff"]:
 		if not shootout:
@@ -922,6 +931,18 @@ func on_kick(fb: Footballer, kind: String, params: Dictionary) -> void:
 	if kind == "penalty" or (shootout and _is_shot_kind(kind)):
 		_keeper_penalty_reaction(fb)
 	rules.on_pass_made(fb, kind)
+	# cruzamento com marcador colado na frente: pode bater nele (escanteio/sobra) — Agente 5B
+	_pending_block = null
+	if kind == "cross" and rules.state == "PLAYING":
+		var opp: Footballer = nearest_opponent(fb, 3.0)
+		if opp != null and not opp.is_goalkeeper:
+			var to_o: Vector3 = Vector3(opp.pos.x - ball.pos.x, 0, opp.pos.z - ball.pos.z)
+			var bv: Vector3 = Vector3(ball.vel.x, 0, ball.vel.z)
+			if to_o.length() > 0.1 and bv.length() > 0.1 and to_o.normalized().dot(bv.normalized()) > 0.25 \
+					and rng.randf() < 0.42 + 0.25 * opp.a_mark - 0.15 * fb.a_cross:
+				_pending_block = opp
+				_pending_block_d = to_o.length()
+				_pending_block_from = ball.pos
 
 
 func _is_shot_kind(k: String) -> bool:
@@ -980,10 +1001,12 @@ func resolve_tackle(t: Footballer, _slide: bool) -> void:
 		_touch(t)
 		return
 	stats.add_player(t, "tackles_failed", 1)
-	var p_foul: float = (0.06 + 0.16 * t.a_aggression + (0.28 if behind else 0.0)) * t.trait_mod("foul_risk")
+	var p_foul: float = (0.075 + 0.19 * t.a_aggression + (0.3 if behind else 0.0)) * t.trait_mod("foul_risk")
 	# dentro da própria área o defensor é bem mais cuidadoso (pênaltis eram ~3 por partida) — Agente 5B
 	if Consts.in_penalty_area(c.pos, -attack_dir(t.side)):
 		p_foul *= 0.3
+	if t.yellow_cards > 0:
+		p_foul *= 0.55
 	if rng.randf() < p_foul and dbody < 1.6:
 		_foul(t, c, clampf(0.12 + (0.3 if behind else 0.0) + t.a_aggression * 0.2 + rng.randf() * 0.32, 0.1, 1.1), behind)
 	else:
@@ -1013,8 +1036,6 @@ func _foul(fouler: Footballer, victim: Footballer, severity: float, behind: bool
 	if (ball.carrier == victim or victim.pos.distance_to(ball.pos) < 2.0) and vf.x > 22.0:
 		last_man = defenders_between(fouler.side, victim.pos) <= 1 and absf(vf.y) < 20.0
 	stats.add_player(victim, "fouled", 1)
-	if Consts.in_penalty_area(victim.pos, attack_dir(victim.side)):
-		note_out("pen_src", fouler.act_name + "/" + str(fouler.brain.mode) + ("/hum" if is_human(fouler) else ""))
 	rules.on_foul({"fouler": fouler, "victim": victim, "severity": severity, "pos": victim.pos, "from_behind": behind,
 		"last_man": last_man})
 
@@ -1131,6 +1152,26 @@ func _intercept(fb: Footballer) -> Vector4:
 			k += 2
 	_icache[fb] = res
 	return res
+
+
+## Tempo (s) até a bola solta sair pela lateral ou pela linha de fundo (fora do gol) se ninguém tocar; −1 se ela
+## para dentro do campo (Agente 5B). Usa a previsão da bola já calculada no passo (sem alocação).
+func ball_exit_time() -> float:
+	if _exit_cache_t == sim_time:
+		return _exit_cache
+	_exit_cache_t = sim_time
+	_exit_cache = -1.0
+	if not ball.is_free():
+		return -1.0
+	ball.predict()
+	var k: int = 0
+	while k <= Ball.PRED_STEPS:
+		var bp: Vector3 = ball.pred_pos[k]
+		if absf(bp.z) - Ball.R > Consts.HALF_WIDTH or (absf(bp.x) - Ball.R > Consts.HALF_LENGTH and Ball.goal_side(bp) == 0):
+			_exit_cache = k * Ball.PRED_DT
+			break
+		k += 1
+	return _exit_cache
 
 
 func count_opponents_near(fb: Footballer, r: float) -> int:

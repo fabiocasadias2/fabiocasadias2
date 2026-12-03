@@ -359,7 +359,7 @@ func _card_for(info: Dictionary) -> void:
 	var color: String = ""
 	if bool(info.get("last_man", false)) and sev > 0.85:
 		color = "vermelho"
-	elif sev > 1.08:
+	elif sev > 1.12:
 		color = "vermelho"
 	elif sev > 0.8:
 		color = "amarelo"

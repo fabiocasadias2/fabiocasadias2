@@ -44,6 +44,8 @@ var data: Dictionary = {}
 var side: String = "home"
 var role: String = "MC"
 var is_user: bool = false
+## Modelo do dono usado no visual (1..5; 0 = sem visual / aparência dos dados).
+var model_id: int = 0
 var stamina: float = 1.0
 var has_ball: bool:
 	get:
@@ -234,14 +236,19 @@ func trait_mod(key: String) -> float:
 	return float(tm.get(key, 1.0))
 
 
-## Cria avatar + animador (opcional: testes headless rodam sem visual).
-func build_visual(kit: Dictionary, lod: int) -> void:
+## Cria avatar + animador (opcional: testes headless rodam sem visual). `p_model_id` (1..5) = um dos 5 modelos do
+## dono (ModelosDono; o motor decide por MatchEngine.model_id_for); 0 = aparência dos dados (compatibilidade).
+func build_visual(kit: Dictionary, lod: int, p_model_id: int = 0) -> void:
 	visual = true
-	avatar = PlayerAvatar.new()
+	model_id = p_model_id
+	if p_model_id >= 1:
+		avatar = ModelosDono.build(p_model_id, kit, lod, float(data.get("age", 24)))
+	else:
+		avatar = PlayerAvatar.new()
+		var app: Dictionary = (data.get("appearance", {}) as Dictionary).duplicate()
+		app["age"] = float(data.get("age", 24))
+		avatar.build(app, kit, lod)
 	avatar.name = "Avatar"
-	var app: Dictionary = (data.get("appearance", {}) as Dictionary).duplicate()
-	app["age"] = float(data.get("age", 24))
-	avatar.build(app, kit, lod)
 	add_child(avatar)
 	avatar.set_age(float(data.get("age", 24)))
 	lod_level = lod

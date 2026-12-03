@@ -54,11 +54,8 @@ func _seat_reserves(side: String) -> void:
 	for d: Dictionary in team.bench:
 		if k >= MAX_SEATED:
 			break
-		var av := PlayerAvatar.new()
 		var kit: Dictionary = engine.kit_for(side, d, str(d.get("position", "")) == "GOL")
-		var app: Dictionary = (d.get("appearance", {}) as Dictionary).duplicate()
-		app["age"] = float(d.get("age", 24))
-		av.build(app, kit, 2)
+		var av: PlayerAvatar = ModelosDono.build(engine.model_id_for(side, d), kit, 2, float(d.get("age", 24)))
 		var node := Node3D.new()
 		add_child(node)
 		node.add_child(av)

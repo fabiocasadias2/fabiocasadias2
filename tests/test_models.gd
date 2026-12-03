@@ -191,23 +191,14 @@ func _test_age_and_lod(root: Node3D) -> void:
 	app["height_cm"] = 0
 	app["age"] = 15.0
 	av.build(app, {}, 0)
+	# sem envelhecimento visual (decisão do dono): 15 anos constrói o adulto e set_age não muda nada
 	var h15: float = av.get_height()
 	var w15: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"young"))
-	av.set_age(18.0)
-	var h18: float = av.get_height()
-	var w18: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"young"))
-	check(absf(h15 - 1.68) < 0.03, "idade: 15 anos ~1,68 m (%.2f)" % h15)
-	check(absf(h18 - 1.80) < 0.03, "idade: 18 anos ~1,80 m (%.2f)" % h18)
-	check(w15 == 1.0 and w18 == 0.0, "idade: blend shape young 15->18")
-	av.set_age(16.5)
-	var w165: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"young"))
-	check(absf(w165 - 0.5) < 0.01, "idade: interpolação 16,5")
-	av.set_age(26.0)
-	var bulk: float = av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"bulk"))
-	check(bulk > 0.25, "idade: adulto ganha massa (%.2f)" % bulk)
 	av.set_age(38.0)
 	var ap: Vector4 = av.body.get_instance_shader_parameter("age_params")
-	check(ap.x > 0.3 and ap.y > 0.5, "idade: veterano grisalho e com rugas")
+	check(absf(h15 - 1.80) < 0.03, "idade: altura adulta fixa (%.2f)" % h15)
+	check(w15 == 0.0, "idade: sem forma de 15 anos")
+	check(absf(av.get_height() - h15) < 0.0001 and ap.x == 0.0 and ap.y == 0.0, "idade: set_age não envelhece")
 	var hb: Vector3 = av.get_bone_global_transform("Head").origin
 	av.set_lod(2)
 	check(av.lod == 2 and MeshUtil.triangle_count(av.body.mesh) <= BODY_BUDGET[2], "LOD: troca para 2")

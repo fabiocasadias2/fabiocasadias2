@@ -365,6 +365,42 @@ func _build() -> void:
 	_place_for_entrance()
 
 
+## Modelo do dono (1..5) de um jogador (docs/MODELOS_DO_DONO.md): 1 + hash(id) % 5 para todos; no time do usuário
+## o modelo dele é EXCLUSIVO (o usuário fica com o escolhido e os colegas se distribuem entre os outros 4).
+func model_id_for(side: String, d: Dictionary) -> int:
+	var pid: String = str(d.get("id", ""))
+	if side != user_side:
+		return ModelosDono.model_for_player(pid)
+	return ModelosDono.team_model(pid, user_player_id, user_model_id())
+
+
+var _user_model: int = -1
+
+
+## Modelo do usuário: `config.user_model_id`, senão appearance.model_id do jogador do usuário nos elencos, senão
+## o escolhido na tela ESCOLHE O TEU JOGADOR (ModelosDono.user_model_id), senão o hash do id. 0 = sem jogador do
+## usuário (partida rápida controlando o time: sem exclusividade).
+func user_model_id() -> int:
+	if _user_model >= 0:
+		return _user_model
+	_user_model = 0
+	var cm: int = int(config.get("user_model_id", 0))
+	if cm >= 1 and cm <= ModelosDono.COUNT:
+		_user_model = cm
+	elif user_player_id != "":
+		for side: String in ["home", "away"]:
+			for d: Variant in config.get(side + "_squad", []):
+				if d is Dictionary and str((d as Dictionary).get("id", "")) == user_player_id:
+					var m: int = int(((d as Dictionary).get("appearance", {}) as Dictionary).get("model_id", 0))
+					if m >= 1 and m <= ModelosDono.COUNT:
+						_user_model = m
+		if _user_model == 0:
+			_user_model = ModelosDono.user_model_id()
+		if _user_model == 0:
+			_user_model = ModelosDono.model_for_player(user_player_id)
+	return _user_model
+
+
 func _team_rating(side: String) -> float:
 	var squad: Array = config.get(side + "_squad", [])
 	var s: float = 0.0
@@ -386,7 +422,7 @@ func _spawn_footballer(side: String, d: Dictionary, slot: int, role: String, par
 		var kit: Dictionary = kit_for(side, d, role == "GOL")
 		var cap: String = str(teams[side].takers.get("captain", ""))
 		kit["captain"] = (cap != "" and cap == fb.pid) or (cap == "" and slot == 0 and false)
-		fb.build_visual(kit, 1)
+		fb.build_visual(kit, 1, model_id_for(side, d))
 	stats.register(fb, rules.game_minute() if rules else 0.0)
 	return fb
 

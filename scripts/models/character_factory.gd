@@ -16,7 +16,16 @@ static func _app(base: Dictionary, overrides: Dictionary) -> Dictionary:
 	return a
 
 
+## Com os modelos do dono presentes, o árbitro usa um deles (o mesmo para todo árbitro, pelo hash de "arbitro" ou
+## de `app.id`) com o uniforme preto e amarelo; sem eles, o placeholder abaixo (camisa polo).
 static func referee(lod: int = 0, app: Dictionary = {}) -> PlayerAvatar:
+	var rid: int = ModelosDono.model_for_player(str(app.get("id", "arbitro")))
+	if ModelosDono.has_owner_file(rid) and ModelosDono.using_owner(rid):
+		var ra: PlayerAvatar = ModelosDono.build(rid, {"outfit": "referee", "primary": "#151515", "secondary": "#f2d000",
+			"accent": "#f2d000", "shorts": "#151515", "socks": "#151515", "number": "", "boots_color": "#111111"}, lod,
+			float(app.get("age", 36)))
+		ra.name = "Referee"
+		return ra
 	var av := PlayerAvatar.new()
 	av.name = "Referee"
 	var a: Dictionary = _app(app, {"age": float(app.get("age", 36)), "hair_style": app.get("hair_style", "raspado"),

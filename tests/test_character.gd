@@ -301,36 +301,34 @@ func _test_shape_normals() -> void:
 
 # ------------------------------------------------------------------------------------------ idade
 
+## Decisão do dono (docs/MODELOS_DO_DONO.md): SEM envelhecimento visual. A idade é só dado: construir com 15 ou
+## 38 anos dá o mesmo corpo adulto, e set_age() não muda malha, altura, formas nem cores.
 func _test_aging(root: Node3D) -> void:
-	var app := {"height_cm": 0, "hair_style": "militar", "beard": "barba_curta", "age": 15.0}
-	var av: PlayerAvatar = _avatar(root, app, {})
-	var data: Dictionary = {}
-	for y: float in [15.0, 18.0, 26.0, 38.0]:
-		av.set_age(y)
-		var head_t: Transform3D = av.get_bone_global_transform("Head")
-		var hs: float = av.hair.transform.basis.get_scale().x
-		data[y] = {
-			"h": av.get_height(),
-			"ratio": _head_ratio(av),
-			"bulk": av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"bulk")),
-			"young": av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"young")),
-			"beard": av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"beard_full")),
-			"stubble": (av.body.get_instance_shader_parameter("extra_params") as Vector4).y,
-			"grey": (av.body.get_instance_shader_parameter("age_params") as Vector4).x,
-			"recede": float(av.hair.get_instance_shader_parameter("recede")),
-			"head_y": head_t.origin.y,
-			"hair_s": hs,
-		}
-	check(data[15.0]["h"] < data[18.0]["h"] - 0.08, "15 anos mais baixo que 18 (%.2f x %.2f)" % [data[15.0]["h"], data[18.0]["h"]])
-	check(data[15.0]["ratio"] > data[18.0]["ratio"] * 1.03, "15 anos: cabeça proporcionalmente maior (%.3f x %.3f)" % [
-		data[15.0]["ratio"], data[18.0]["ratio"]])
-	check(data[15.0]["young"] == 1.0 and data[18.0]["young"] == 0.0, "shape young 15 -> 18")
-	check(data[26.0]["bulk"] > data[15.0]["bulk"] + 0.2, "adulto mais musculoso que o de 15")
-	check(data[15.0]["stubble"] == 0.0 and data[26.0]["stubble"] > 0.0, "sombra de barba só depois dos 17")
-	check(data[38.0]["grey"] > 0.3 and data[26.0]["grey"] == 0.0, "veterano grisalho")
-	check(data[38.0]["recede"] > 0.1 and data[26.0]["recede"] == 0.0, "veterano com entradas")
-	check(data[15.0]["hair_s"] != data[26.0]["hair_s"], "cabelo acompanha a escala da cabeça")
-	av.free()
+	var snaps: Array[Dictionary] = []
+	for y: float in [15.0, 38.0]:
+		var av: PlayerAvatar = _avatar(root, {"height_cm": 0, "hair_style": "militar", "beard": "barba_curta", "age": y}, {})
+		snaps.append(_age_snapshot(av))
+		for y2: float in [15.0, 26.0, 40.0]:
+			av.set_age(y2)
+			check(_age_snapshot(av) == snaps[-1], "set_age(%d) não muda o visual (construído com %d)" % [int(y2), int(y)])
+		check(av.age == 40.0, "set_age guarda a idade como dado")
+		av.free()
+	check(snaps[0] == snaps[1], "15 e 38 anos constroem o mesmo visual")
+	check(snaps[0]["young"] == 0.0 and snaps[0]["grey"] == 0.0 and snaps[0]["recede"] == 0.0, "visual adulto fixo")
+	check(absf(float(snaps[0]["h"]) - 1.80) < 0.03, "altura adulta padrão 1,80 m")
+
+
+func _age_snapshot(av: PlayerAvatar) -> Dictionary:
+	return {
+		"h": snappedf(av.get_height(), 0.0001),
+		"head_y": snappedf(av.get_bone_global_transform("Head").origin.y, 0.0001),
+		"bulk": av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"bulk")),
+		"young": av.body.get_blend_shape_value(av.body.find_blend_shape_by_name(&"young")),
+		"grey": (av.body.get_instance_shader_parameter("age_params") as Vector4).x,
+		"wrinkles": (av.body.get_instance_shader_parameter("age_params") as Vector4).y,
+		"recede": float(av.hair.get_instance_shader_parameter("recede")),
+		"hair_s": snappedf(av.hair.transform.basis.get_scale().x, 0.0001),
+	}
 
 
 ## Altura da cabeça (topo do crânio − queixo ~ junta do pescoço) dividida pela altura total.

@@ -24,6 +24,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UITheme.get_theme()
 	Settings.apply_graphics()
+	TranslationServer.set_locale(str(Settings.get_value("game", "language", "pt_BR")))   # textos via tr() / assets/i18n/ui.csv
 	_build()
 	_animate_in()
 

@@ -561,7 +561,14 @@ func _begin(kind: int, n: String, dur: float, params: Dictionary) -> void:
 	action_started.emit(n)
 
 
+## Replay com ações (Agente 5B): avisa o MatchReplay (se houver) de cada clip disparado.
+func _note_replay(clip: String, params: Dictionary) -> void:
+	if engine != null and engine.replay != null:
+		engine.replay.note_action(self, clip, params)
+
+
 func _play(clip: String, params: Dictionary) -> float:
+	_note_replay(clip, params)
 	var d: float = 0.0
 	if anim != null:
 		d = anim.play(clip, params)
@@ -620,10 +627,10 @@ func _end_action() -> void:
 func _get_up() -> void:
 	if act == Act.DIVE:
 		if anim:
-			anim.play("gk_get_up", {"speed": 1.6})
+			play_anim("gk_get_up", {"speed": 1.6})
 	elif act == Act.FALL or act == Act.SLIDE:
 		if anim:
-			anim.play("get_up", {"speed": 1.4})
+			play_anim("get_up", {"speed": 1.4})
 	act = Act.NONE
 	lock_t = 0.35
 	lock_scale = 0.2
@@ -1217,6 +1224,7 @@ func _start_celebration(n: String) -> bool:
 
 
 func play_anim(n: String, params: Dictionary = {}) -> float:
+	_note_replay(n, params)
 	if anim != null:
 		return anim.play(n, params)
 	return PlayerAnimator.action_duration(n)

@@ -4,6 +4,9 @@ extends RefCounted
 ## completo, notas), regras forçadas (lateral, escanteio, tiro de meta, falta → cartão, 2 amarelos = expulsão,
 ## impedimento, substituição), disputa de pênaltis no empate, jogador do usuário entrando do banco, táticas
 ## em jogo e bot humano (InputHub virtual) no modo "team".
+## Agente 5B: frequência de bola fora (laterais/escanteios/tiros de meta) em IA×IA, mão na bola forçada (falta e
+## pênalti, cartão, estatística, evento), replay com ações gravadas e reproduzidas, e proteção do jogador do
+## usuário na carreira (cansaço comum não tira; lesão tira com aviso; depois escolhe assistir/simular).
 
 var failures: Array[String] = []
 var passed: int = 0
@@ -28,6 +31,9 @@ func run(p_host: Node) -> Array[String]:
 	await _test_shootout()
 	await _test_user_from_bench()
 	await _test_bot_team_mode()
+	await _test_handball()
+	await _test_replay_actions()
+	await _test_user_protection()
 	InputHub.release_all_virtual()
 	Engine.time_scale = 1.0
 	print("  test_match: %d ok, %d falhas" % [passed, failures.size()])
@@ -198,7 +204,7 @@ func _test_ai_matches() -> void:
 				goal_events += 1
 			check(int(e["minute"]) >= 0 and int(e["minute"]) <= 135, "minuto do evento válido")
 		check(goal_events == hg + ag, "eventos de gol batem com o placar")
-		for k2: String in ["corners", "throw_ins", "goal_kicks", "fouls", "offsides"]:
+		for k2: String in ["corners", "throw_ins", "goal_kicks", "fouls", "offsides", "handballs"]:
 			totals["stat_" + k2] = int(totals.get("stat_" + k2, 0)) + int(st.get(k2 + "_home", 0)) + int(st.get(k2 + "_away", 0))
 		m.queue_free()
 		await host.get_tree().process_frame
@@ -208,6 +214,14 @@ func _test_ai_matches() -> void:
 	check(int(totals.get("half_time", 0)) >= 3, "intervalo em todas as partidas")
 	check(int(totals.get("stat_fouls", 0)) > 0, "faltas acontecem em jogo corrido")
 	check(total_goals > 0, "gols acontecem")
+	# Agente 5B: bola sai de jogo com frequência realista (3 partidas de 2×1,5 min ≈ 9 min de jogo; a 90' a meta
+	# é 30–45 laterais e 8–12 escanteios — aqui o piso é bem mais baixo que a média medida para não oscilar)
+	var outs: int = int(totals.get("stat_throw_ins", 0))
+	var ends: int = int(totals.get("stat_corners", 0)) + int(totals.get("stat_goal_kicks", 0))
+	print("  bola fora (3 partidas): laterais %d, escanteios %d, tiros de meta %d" % [outs,
+		int(totals.get("stat_corners", 0)), int(totals.get("stat_goal_kicks", 0))])
+	check(outs >= 12, "laterais acontecem com frequência (%d)" % outs)
+	check(ends >= 4, "bola sai pela linha de fundo (escanteios + tiros de meta = %d)" % ends)
 
 
 # ============================================================================================ regras forçadas
@@ -400,3 +414,168 @@ func _test_bot_team_mode() -> void:
 	m.queue_free()
 	await host.get_tree().process_frame
 	InputHub.release_all_virtual()
+
+
+# ============================================================================================ Agente 5B
+
+## Abre o braço de `p` (pose aproximada, abertura forçada) e chuta a bola de fora para dentro na altura da mão.
+func _throw_at_arm(m: MatchEngine, p: Footballer, kicker: Footballer, kind: String) -> void:
+	p.arm_spread_override = 1.0
+	p.update_arms()
+	var hand: Vector3 = p.arm_pts[5]          # mão direita
+	# bola chegando de frente, já no contato com a mão; a checagem roda na hora (sem esperar um passo de
+	# simulação, em que a IA giraria o jogador e tiraria o braço da trajetória)
+	m.ball.reset_to(hand + p.facing * 0.05)
+	m.ball.kick(-p.facing * 11.0, Vector3.ZERO, kicker, kind)
+	m.ball.last_kick_time = m.sim_time - 0.5
+	m._handball_check()
+
+
+func _test_handball() -> void:
+	var m: MatchEngine = _new_match({"half_minutes": 4.0, "seed": 21}, 1)
+	var r: MatchRules = m.rules
+	check(await _step_until(m, func() -> bool: return r.state == "PLAYING"), "mão: jogo começa")
+	var d: int = m.attack_dir("home")
+	var home: TeamAI = m.teams["home"]
+	var away: TeamAI = m.teams["away"]
+	# fora da área → tiro livre + amarelo (braço muito aberto) + estatística + evento
+	var def: Footballer = away.active_players()[4]
+	var att: Footballer = home.active_players()[9]
+	def.place(Vector3(d * 10.0, 0, 6.0), Vector3(-d, 0, 0))
+	att.place(Vector3(d * 2.0, 0, 6.0), Vector3(d, 0, 0))
+	_throw_at_arm(m, def, att, "pass")
+	check(await _step_until(m, func() -> bool: return r.state == "FREE_KICK", 120), "mão fora da área → tiro livre (%s)" % r.state)
+	check(r.restart_side == "home", "tiro livre para o adversário de quem pôs a mão")
+	check(int(m.stats.team["away"]["handballs"]) == 1, "estatística de mão (time)")
+	check(int(m.stats.players[def.pid]["handballs"]) == 1, "estatística de mão (jogador)")
+	var ev_hb: int = 0
+	var ev_fk_hb: int = 0
+	for e: Dictionary in m.stats.events:
+		if str(e["type"]) == "handball":
+			ev_hb += 1
+		if str(e["type"]) == "free_kick" and bool((e["extra"] as Dictionary).get("handball", false)):
+			ev_fk_hb += 1
+	check(ev_hb == 1, "evento de mão na bola registrado")
+	check(ev_fk_hb == 1, "tiro livre marcado por mão na bola")
+	check(def.yellow_cards == 1, "braço muito aberto → amarelo")
+	await _step_until(m, func() -> bool: return r.state == "PLAYING", 900)
+	# dentro da própria área → pênalti
+	var def2: Footballer = away.active_players()[2]
+	def2.place(Vector3(d * 45.0, 0, 5.0), Vector3(-d, 0, 0))
+	att.place(Vector3(d * 36.0, 0, 5.0), Vector3(d, 0, 0))
+	_throw_at_arm(m, def2, att, "cross")
+	check(await _step_until(m, func() -> bool: return r.state == "PENALTY", 120), "mão na área → pênalti (%s)" % r.state)
+	check(def2.yellow_cards >= 1 or def2.sent_off, "mão parando cruzamento → cartão")
+	var res: Dictionary = m.build_result(false)
+	var st: Dictionary = res["stats"]
+	check(int(st.get("handballs_away", 0)) == 2, "estatística de mão na bola no resultado (%d)" % int(st.get("handballs_away", 0)))
+	# braço junto ao corpo: não é mão (a bola só passa/desvia)
+	await _step_until(m, func() -> bool: return r.state == "PLAYING", 1500)
+	var def3: Footballer = away.active_players()[5]
+	def3.place(Vector3(-d * 5.0, 0, -8.0), Vector3(-d, 0, 0))
+	def3.arm_spread_override = 0.1
+	def3.update_arms()
+	var hand: Vector3 = def3.arm_pts[5]
+	m.ball.reset_to(hand + def3.facing * 0.05)
+	m.ball.kick(-def3.facing * 11.0, Vector3.ZERO, att, "pass")
+	m.ball.last_kick_time = m.sim_time - 0.5
+	m._handball_check()
+	for i: int in 30:
+		await host.get_tree().physics_frame
+	var hb_after: int = 0
+	for e2: Dictionary in m.stats.events:
+		if str(e2["type"]) == "handball":
+			hb_after += 1
+	check(hb_after == 2, "braço junto ao corpo não é mão na bola")
+	m.queue_free()
+	await host.get_tree().process_frame
+
+
+func _test_replay_actions() -> void:
+	var m: MatchEngine = _new_match({"half_minutes": 3.0, "seed": 9}, 2)
+	var rp := MatchReplay.new()
+	m.add_child(rp)
+	rp.setup(m)
+	m.replay = rp
+	var r: MatchRules = m.rules
+	check(await _step_until(m, func() -> bool: return r.state == "PLAYING"), "replay: jogo começa")
+	check(await _step_until(m, func() -> bool: return rp.actions_recorded >= 6 and rp._count >= 120, 3000),
+		"ações gravadas no replay (%d)" % rp.actions_recorded)
+	var pos_before: Vector3 = m.all_players[3].pos
+	rp.play_last(6.0)
+	check(rp.playing, "replay começa")
+	var f: int = 0
+	var fired: int = 0
+	while rp.playing and f < 2000:
+		rp.step_playback(1.0 / 30.0)
+		fired = maxi(fired, rp.actions_replayed)
+		f += 1
+	check(not rp.playing, "replay termina sozinho")
+	check(fired >= 1, "ações reproduzidas no replay (%d, última '%s')" % [fired, rp.last_replayed])
+	check(m.all_players[3].pos.is_equal_approx(pos_before), "replay não mexe no estado da simulação")
+	check(rp._ev_t.size() == MatchReplay.MAX_EV and rp._pos.size() == rp.frames * MatchReplay.MAX_ENT,
+		"buffers do replay continuam pré-alocados")
+	m.queue_free()
+	await host.get_tree().process_frame
+
+
+func _test_user_protection() -> void:
+	var teams: Array[Dictionary] = GameData.all_teams()
+	var team: Dictionary = teams[2]
+	var squad: Array = SquadGenerator.generate_squad(team, 2027, "u")
+	var lb: Array = CompetitionRunner.pick_lineup(squad, "4-4-2")
+	var by: Dictionary = {}
+	for p: Dictionary in squad:
+		by[str(p["id"])] = p
+	var ordered: Array = []
+	for pid: Variant in lb[0] + lb[1]:
+		ordered.append(by[pid])
+	var user_id: String = str(lb[0][6])
+	var m: MatchEngine = _new_match({"home_team_id": str(team["id"]), "home_squad": ordered, "home_formation": "4-4-2",
+		"control_mode": "single_player", "user_side": "home", "user_player_id": user_id, "half_minutes": 1.0,
+		"seed": 13}, 8)
+	var r: MatchRules = m.rules
+	await _step_until(m, func() -> bool: return r.state == "PLAYING")
+	var up: Footballer = m.human.active
+	check(up != null and up.pid == user_id, "usuário controla o próprio jogador")
+	check(m.is_protected_user(up), "jogador do usuário protegido na carreira")
+	# cansaço comum (fôlego 20 %, bem abaixo do limite de troca da IA) não tira o usuário
+	up.stamina = 0.2
+	check(m.user_sub_reason(up, 80.0) != "cansaço extremo", "fôlego 20 % não é motivo para tirar o usuário")
+	up.stamina = 0.05
+	check(m.user_sub_reason(up, 80.0) in ["cansaço extremo", "desempenho"], "fôlego 5 % após 70' é motivo")
+	var mate: Footballer = null
+	for p2: Footballer in (m.teams["home"] as TeamAI).active_players():
+		if p2 != up and not p2.is_goalkeeper:
+			mate = p2
+			break
+	var f: int = 0
+	while r.game_minute() < 70.0 and f < 6000:
+		if is_instance_valid(up):
+			up.stamina = 0.2
+		if is_instance_valid(mate) and mate.on_pitch:
+			mate.stamina = 0.2
+		await host.get_tree().physics_frame
+		f += 1
+	var mate_subbed: bool = not is_instance_valid(mate) or not mate.on_pitch or (m.teams["home"] as TeamAI)._already_pending(mate.pid)
+	check(mate_subbed, "colega cansado é substituído pelo técnico IA")
+	check(m.user_subbed_off == false or m.user_sub_pending_reason == "desempenho",
+		"usuário cansado (não extremo) continua em campo (%s)" % m.user_sub_pending_reason)
+	# lesão: aviso + substituição + escolha "simular até o fim"
+	if not m.user_subbed_off and is_instance_valid(up):
+		up.injured = true
+	var warned: bool = false
+	f = 0
+	while not m.user_subbed_off and not m.finished and f < 6000:
+		if m.user_sub_pending_reason != "":
+			warned = true
+		await host.get_tree().physics_frame
+		f += 1
+	check(warned or m.user_sub_pending_reason != "", "aviso de substituição do usuário (%s)" % m.user_sub_pending_reason)
+	check(m.user_subbed_off, "usuário lesionado é substituído")
+	check(m.human.active == null and not m.human.enabled, "controle sai do jogador substituído")
+	m.choose_after_sub("simulate")
+	check(m.user_after_sub == "simulate", "escolha depois da substituição registrada")
+	check(await _wait_finished(m, 4000), "simular até o fim termina a partida")
+	m.queue_free()
+	await host.get_tree().process_frame

@@ -690,9 +690,9 @@ func _try_control(p: Footballer) -> void:
 	ball.last_touch = p
 	_touch(p)
 	if p.anim and ball.pos.y > 0.9:
-		p.anim.play("chest_control", {"contact_time": 0.05})
+		p.play_anim("chest_control", {"contact_time": 0.05})
 	elif p.anim and rs > 6.0 and p.lod_level == 0:
-		p.anim.play("first_touch", {"contact_time": 0.05})
+		p.play_anim("first_touch", {"contact_time": 0.05})
 	if is_opp_pass and opp_had:
 		stats.add_player(p, "interceptions", 1)
 	_set_possession(p.side)

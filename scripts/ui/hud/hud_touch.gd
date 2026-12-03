@@ -179,6 +179,13 @@ func _input(event: InputEvent) -> void:
 		var d: InputEventScreenDrag = event
 		if handle_drag(d.index, d.position):
 			get_viewport().set_input_as_handled()
+	elif editing and event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and event.device != InputEvent.DEVICE_ID_EMULATION:
+		# editor no PC: o mouse arrasta como um dedo
+		if handle_touch(0, (event as InputEventMouseButton).position, event.pressed):
+			get_viewport().set_input_as_handled()
+	elif editing and event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION and _drag_id == 0:
+		handle_drag(0, (event as InputEventMouseMotion).position)
 
 
 ## Converte posição da janela (eventos de toque) para coordenadas deste Control.
@@ -333,6 +340,23 @@ func _move_edit(p: Vector2) -> void:
 	queue_redraw()
 
 
+## Editor: slot selecionado (controle: LB/RB escolhem, direcional move).
+var selected_slot: String = "S0"
+
+
+func select_next_slot(d: int) -> void:
+	var keys: Array = SLOTS.keys()
+	keys.append("stick")
+	selected_slot = str(keys[posmod(keys.find(selected_slot) + d, keys.size())])
+	queue_redraw()
+
+
+func nudge_selected(delta_px: Vector2) -> void:
+	var cur: Vector2 = stick_home if selected_slot == "stick" else (slot_pos[selected_slot] as Vector2)
+	var dx: float = delta_px.x * (1.0 if (selected_slot == "stick") == _buttons_on_right() else -1.0)
+	move_slot(selected_slot, (cur + Vector2(dx, -delta_px.y)).clamp(Vector2(40, 40), Vector2(1400, 680)))
+
+
 ## Editor: move um slot programaticamente (testes).
 func move_slot(slot: String, from_corner: Vector2) -> void:
 	if slot == "stick":
@@ -357,7 +381,7 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([tip, tip - Vector2.from_angle(ang) * 12 + Vector2.from_angle(ang + PI * 0.5) * 8,
 			tip - Vector2.from_angle(ang) * 12 - Vector2.from_angle(ang + PI * 0.5) * 8]), Color(1, 1, 1, 0.4 * a))
 	draw_circle(sc + _stick_knob, r * 0.42, Color(1, 1, 1, (0.85 if _stick_id >= 0 else 0.45) * a))
-	if editing and _drag_slot == "stick":
+	if editing and (_drag_slot == "stick" or selected_slot == "stick"):
 		draw_arc(sc, r + 6, 0, TAU, 48, UITheme.RED, 4.0, true)
 	# botões
 	var font: Font = UITheme.font_bold()
@@ -387,7 +411,8 @@ func _draw() -> void:
 				var gw: float = font.get_string_size(gt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 				draw_string(font, c + Vector2(-gw * 0.5, -rr - 8), gt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(UITheme.GOLD, a))
 		if editing:
-			draw_arc(c, rr + 6, 0, TAU, 40, UITheme.RED if _drag_slot == s else Color(1, 1, 1, 0.4), 3.0, true)
+			var hl: bool = _drag_slot == s or selected_slot == s
+			draw_arc(c, rr + 6, 0, TAU, 40, UITheme.RED if hl else Color(1, 1, 1, 0.4), 3.0, true)
 	# pausa
 	var pr: Rect2 = pause_rect()
 	draw_rect(pr, Color(0.04, 0.05, 0.15, 0.55 * a))

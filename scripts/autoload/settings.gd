@@ -94,6 +94,9 @@ func defaults(mobile: bool = is_mobile) -> Dictionary:
 			"scheme": "auto", "hud_opacity": 0.7, "hud_scale": 1.0, "joystick_side": "esquerda",
 			"vibration": true, "auto_switch": true, "assisted_pass": true, "assisted_shot": true,
 			"deadzone": 0.2, "charge_time": 1.0,
+			# Agente 7 (UI): radar/minimapa no HUD, dicas de botão no HUD de controle e posições dos botões do HUD de
+			# toque editadas pelo jogador ({ação: [x, y]} normalizado 0..1 na tela; vazio = layout padrão).
+			"radar": true, "button_hints": true, "touch_layout": {},
 		},
 		"audio": {"master": 0.9, "music": 0.6, "sfx": 0.8, "crowd": 0.8, "commentary": 0.8},
 		"match": {

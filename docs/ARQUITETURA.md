@@ -87,7 +87,10 @@ Seções/chaves mínimas:
   `fps_limit` (30/60/0), `vsync` bool, `show_fps` bool, `lod_bias`, `post_fx` bool.
 - `camera`: `mode` ("primeira_pessoa","terceira_pessoa","tv","atras_do_jogador","aerea","dinamica"),
   `fov` (60–110), `anti_nausea` bool, `head_bob` (0–1), `sensitivity` (0.1–3), `invert_y` bool,
-  `vignette_on_sprint` bool, `horizon_lock` bool, `smoothing` (0–1), `height_offset`, `distance`.
+  `vignette_on_sprint` bool, `horizon_lock` bool, `smoothing` (0–1), `height_offset`, `distance`;
+  acrescentadas pelo Agente 6: `sensitivity_x`/`sensitivity_y` (0.1–3), `ball_assist`/`gk_assist` (0–1), `vignette` (0–1),
+  `center_dot` bool, `max_turn_speed` (°/s), `transition_time` (s); modos extras `treinador` e `espectador`
+  (tabela completa no HANDOFF [6]).
 - `controls`: `scheme` ("auto","toque","controle","teclado"), `hud_opacity`, `hud_scale`,
   `joystick_side` ("esquerda","direita"), `vibration` bool, `auto_switch` bool, `assisted_pass` bool, `assisted_shot` bool,
   `deadzone` (0.2), `charge_time` (s para carga total do chute/passe, 1.0).
@@ -354,6 +357,12 @@ Extras: `pid`, `display_name`, `number`, `is_goalkeeper`, `on_pitch`, `sent_off`
   ao trocar de jogador, opção de "olhar assistido para a bola".
 - `func set_target(f: Footballer)`, `func set_mode(m: String)`, `func shake(intensity)`, `func play_cinematic(path_points, duration)`.
 - Lê `Settings.camera.*` e reage ao sinal `Settings.changed`.
+- Implementado (Agente 6): + modos `treinador`, `espectador` (diretor automático) e automáticos `banco` (user_on_bench),
+  `goleiro_1p`, `entrada`, `comemoracao`, `replay`; `play_track(CinematicTrack)` + sinal `cinematic_finished(nome, pulou)`,
+  `stop_cinematic()`, `effective_mode()`, `available_modes()`, `cycle_mode()`, `camera_position()`, `control_basis()`.
+  Cinemáticas fora da partida: `CinematicPlayer` + `CinematicLibrary` (entrada/escalação, comemoração, replay, troféu,
+  contratação, jogador↔técnico, intro do menino). Limites sem raycast em `CameraBounds`; vinheta/faixas/fade/legenda em
+  `CameraOverlay` (CanvasLayer 1, abaixo do HUD). Exemplo de uso: `scenes/dev/cinematic_showcase.tscn`.
 
 ## 8. UI (agente UI)
 - Tema único (`res://scripts/ui/theme_builder.gd` gera um `Theme` — fontes padrão do Godot, cores verde-escuro/dourado).

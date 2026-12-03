@@ -675,3 +675,112 @@ scikit-image, numba, PIL)
 - O replay reproduz posições/orientação/locomoção (não repete as ações/clips); bola reproduzida por posição.
 - `user_on_bench` em `single_player`: o técnico IA também pode tirar o usuário por cansaço; então o modo vira espectador.
 - `debug_scenario`, `--bot`, `--perf`, `--nohud`, `--nobench`, `--cam*` são ferramentas de desenvolvimento (inativas sem argumento).
+
+---
+
+## [6] Agente Câmera & Conforto — 2026-12-03
+### Entregue
+- **`CameraRig` definitivo** (`scripts/camera/camera_rig.gd`, mesmo `class_name` e mesmos métodos do provisório do Agente 5 —
+  nada foi removido). Modos escolhidos pelo usuário: `primeira_pessoa` (PADRÃO), `terceira_pessoa` (órbita livre pelo `look`),
+  `atras_do_jogador` (3ª pessoa baixa automática), `tv` (transmissão lateral), `dinamica`, `aerea` (alta/tática, campo sempre
+  "reto"), `treinador` (área técnica, à altura dos olhos, ao lado do técnico) e `espectador` (diretor automático que troca de
+  plano: TV, aberta, atrás do gol, bandeirinha de escanteio, grua, close no condutor, conforme o lance e o estado das regras).
+  Automáticos: `banco` (`user_on_bench`: câmera nos olhos do reserva sentado até o técnico colocá-lo), `goleiro_1p`,
+  `entrada`, `comemoracao`, `replay`, `cinematic`. Troca em tempo real (V / Back / pausa) com blend suave.
+- **1ª pessoa (jogador de linha e goleiro)**: câmera no osso da cabeça (offset do olho em cache), corpo do próprio jogador
+  numa camada fora do `cull_mask` (a SOMBRA continua; nada do interior da malha aparece), near 0,05; olhar livre pelo
+  `InputHub.look`; assistência suave para a bola (volta depois de ~0,6 s sem mexer no olhar), olha para a direção da corrida
+  com a bola, para o ponto mirado nas cobranças com mira e para frente com a bola parada nos pés (sem encarar o chão);
+  balanço de cabeça configurável (filtro vertical da cabeça); troca de jogador com blend em arco (sem corte seco).
+  **Goleiro**: assistência própria e mais forte (`gk_assist`), mira no ponto em que a bola cruza a linha quando há chute,
+  FOV abre um pouco no chute, câmera NUNCA atrás da linha/da rede (`CameraBounds.constrain_keeper`), marcador 2D na borda da
+  tela quando o anel de trajetória do `HumanController` sai do quadro.
+- **Anti-enjoo** (`anti_nausea`, ligado por padrão): sem balanço de cabeça, FOV +8°, horizonte travado (sem rolagem),
+  suavização, **limite de velocidade angular** (`max_turn_speed`, °/s), vinheta dinâmica em giros rápidos/acelerações/sprint,
+  ponto fixo central opcional (`center_dot`), transições mais longas na troca de jogador.
+- **Limites sem raycast** (`scripts/camera/camera_bounds.gd`): envelope analítico do estádio (gramado, placas, bancos,
+  arquibancadas, gols/redes). Toda câmera de jogo e as cinemáticas da partida passam por ele.
+- **Cinemáticas reutilizáveis**: `CinematicTrack` (planos com movimento/órbita/trilho, alvo fixo ou preso a um nó, FOV,
+  rolagem, faixas de cinema, fade, legenda, blend; amostragem sem alocação), `CinematicPlayer` (toca numa Camera3D qualquer;
+  pular por toque/clique/Passe; sinal `finished(skipped)`), `CinematicLibrary` (entrada + escalações, escalação avulsa,
+  comemoração, replay de gol em 3 ângulos, troféu, contratação, jogador ↔ técnico, intro do menino no campo de terra,
+  conversão do formato antigo `play_cinematic(points, dur)`), `CameraOverlay` (vinheta + letterbox + fade num único
+  ColorRect com shader, invisível quando tudo está em zero; legenda; selo REPLAY; ponto central; marcador do goleiro).
+- Na partida o rig toca sozinho: entrada dos times (o motor espera a cinemática: `engine.entrance_min_time`), comemoração do
+  gol e replay (pula com Passe). O motor grava o replay só até ~1,2 s depois do gol.
+- **Vitrine**: `scenes/dev/cinematic_showcase.tscn` (monta cenários simples e toca as cinemáticas da Carreira; teclas 1–5;
+  `--cine=trofeu|contratacao|jogador_tecnico|intro_menino|escalacao`, `--cine-shot=<prefixo> --cine-n=N` captura pelo relógio
+  da cinemática). Serve de EXEMPLO de uso para a Carreira.
+- Ajustes fora da pasta da câmera (só acréscimos): `InputHub` aplica `sensitivity_x/y`; `Consts.CAMERA_MODES` ganhou
+  `treinador` e `espectador`; `match.gd`: `--cam` respeitado junto com `--cam-target`, `--bench-view` (captura da visão do
+  banco); `ball.gd`: sombra da bola redonda e suave (o quadrado aparecia de perto na 1ª pessoa); `stadium_builder.gd`: o banco
+  de reservas estava de costas para o campo (parede e encostos entre os reservas e o gramado) — agora a parede fica atrás.
+
+### Opções (Settings `camera/*`, persistidas em `user://settings.cfg`; o rig reage a `Settings.changed`)
+| chave | padrão | faixa / efeito |
+|---|---|---|
+| `mode` | `"primeira_pessoa"` | um de `CameraRig.USER_MODES` |
+| `fov` | 80 | 50–110 (1ª pessoa; 3ª usa fov−8) |
+| `sensitivity` | 1.0 | 0.1–3 (InputHub, geral) |
+| `sensitivity_x`, `sensitivity_y` | 1.0 | 0.1–3, multiplicam `sensitivity` por eixo |
+| `invert_y` | false | inverte o eixo Y do olhar |
+| `head_bob` | 0.3 | 0–1 (ignorado com anti-enjoo) |
+| `ball_assist` | 0.5 | 0–1 assistência de olhar para a bola (linha) |
+| `gk_assist` | 0.8 | 0–1 assistência do goleiro |
+| `anti_nausea` | true | liga o pacote anti-enjoo |
+| `smoothing` | 0.5 | 0–1 suavização da rotação |
+| `max_turn_speed` | 200 | 45–1080 °/s, limite de giro com anti-enjoo |
+| `horizon_lock` | true | sem rolagem nas curvas |
+| `vignette`, `vignette_on_sprint` | 0.6, true | intensidade da vinheta dinâmica / vinheta no sprint |
+| `center_dot` | false | ponto fixo no centro (1ª pessoa) |
+| `transition_time` | 0.6 | 0–2 s, troca de modo/jogador |
+| `distance`, `height_offset` | 6.0, 0.0 | 3ª pessoa: 2,5–14 m / −1,5–6 m |
+Presets gráficos: no `baixo` a vinheta de sprint (cosmética, tela cheia) é desligada — a do
+anti-enjoo continua — e o plano distante cai de 900 para 450 m. A UI (Agente 7) deve expor essas chaves na tela Câmera.
+
+### API (o que outros agentes chamam)
+```gdscript
+# Partida (engine.camera_rig)
+camera_rig.set_mode("tv")                 # ou cycle_mode(); available_modes(); CameraRig.mode_display_name(m)
+camera_rig.set_target(footballer)         # normalmente o motor chama via HumanController.set_active
+camera_rig.play_track(CinematicLibrary.lineup(jogadores, "TITULARES", "4-3-3"))   # cinemática dentro da partida
+await camera_rig.cinematic_finished       # (nome, pulou) — o controle volta sozinho com blend
+camera_rig.stop_cinematic(); camera_rig.is_cinematic_playing(); camera_rig.effective_mode(); camera_rig.snap()
+camera_rig.shake(0.5); camera_rig.play_cinematic([Vector3(...), {pos=..., look=..., fov=...}], 4.0)   # formato antigo
+camera_rig.auto_cinematics = false        # desliga entrada/comemoração/replay automáticos
+
+# Fora da partida (Carreira de Jogador / Técnico): a cena monta o cenário; a câmera só toca os planos
+var cp := CinematicPlayer.new(); add_child(cp); cp.setup($Camera3D)          # cria faixas/fade/legenda
+cp.play(CinematicLibrary.signing(jogador, presidente, Vector3(0, 0, 1), "Caio Ferreira", "Azulão FC"))
+await cp.finished                                                             # (skipped)
+# Outras: trophy(capitao, taca, centro, frente, "CAMPEÃO!", "Liga 2027"), player_to_coach(jogador, tecnico, nome_j, nome_t),
+#         kid_intro(menino, bola, centro, frente, "Onde tudo começou..."), lineup(fila, titulo, sub), celebration(autor, ponto)
+# Planos próprios: var tr := CinematicTrack.new("x"); tr.shot(3.0).move(a, b).look_at_node(n, Vector3(0, 1.5, 0)).fov(45).bars()
+```
+- **Carreira de Jogador (8)**: intro do menino → `kid_intro` (cenário `varzea`, entardecer, veja `_stage_kid` na vitrine);
+  apresentação no clube → `signing`; conhecer o técnico → `player_to_coach`; título → `trophy`. Partida com o usuário no banco:
+  `user_on_bench` no MatchConfig — a câmera vai sozinha para o banco e volta para o jogador quando ele entra.
+- **Carreira de Técnico (9)**: `control_mode: "spectate"` + `Settings camera/mode = "treinador"` (visão da área técnica) ou
+  `"espectador"` (diretor automático); contratação → `signing(jogador, tecnico, ...)`; título → `trophy`.
+
+### Como testar
+- `tools/check.sh` (inclui `tests/test_camera.gd`, ~125 asserções): limites (geometria, rede), trilhas (duração, blend,
+  órbita, fade), biblioteca inteira, CinematicPlayer termina/pula, persistência de TODAS as chaves `camera/*` (salva, recarrega
+  do disco), todos os modos numa partida real (em uso, fora da geometria, mostram o jogador, `cycle_mode`), 1ª pessoa (corpo
+  escondido, olho na cabeça), anti-enjoo (velocidade angular ≤ limite, sem anti-enjoo gira mais rápido, vinheta, horizonte,
+  FOV maior), troca de jogador sem corte seco, goleiro nunca atrás da rede + assistência centra a bola, `play_cinematic`
+  termina e devolve o modo, espectador, banco, treinador, entrada termina sozinha e libera o motor.
+- Rodar só os testes de câmera: `godot --headless --path . res://tests/dev/run_one_test.tscn -- --test=res://tests/test_camera.gd`.
+- Capturas: `tools/match_capture.sh /tmp/c 40 3 1.5 --cam=<modo> --bot` (modos), `--bench-view`, `--scenario=save --cam=primeira_pessoa
+  '--shot-payload={"pending_match":{"control_mode":"single_player","user_role":"GOL"}}'` (goleiro humano em 1ª pessoa),
+  `tools/screenshot.sh res://scenes/dev/cinematic_showcase.tscn /tmp/t.png 120 "" --cine=trofeu --cine-shot=/tmp/t --cine-n=5`.
+- Capturas em `docs/capturas/camera/` (ver lista na pasta).
+
+### Pendências / avisos
+- A tela de Configurações → Câmera ainda não existe (Agente 7): as chaves acima já funcionam e persistem.
+- O replay do gol reproduz só posições (limitação do `MatchReplay`); em cenários de depuração (`--scenario=`) o início do
+  replay mostra o teleporte do cenário.
+- O rig não usa raycasts: estádios com geometria muito diferente do contrato (105×68, placas a +3/+4 m, arquibancada a
+  +5,5 m) precisam ajustar `CameraBounds`.
+- Em 1ª pessoa, outros jogadores muito próximos podem ocupar a tela (sem fade de oclusão de personagens).
+- O plano "segurando a camisa" da contratação usa o adereço genérico do Animador (bloco liso na cor do clube).

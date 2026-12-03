@@ -35,6 +35,7 @@ const ROUTES: Dictionary = {
 	"presentation": "res://scenes/career/player/presentation.tscn",
 	"stats": "res://scenes/career/player/career_stats.tscn",
 	"national": "res://scenes/career/player/career_national.tscn",
+	"options": "res://scenes/career/player/career_options.tscn",
 }
 
 

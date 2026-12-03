@@ -594,6 +594,10 @@ static func finish_week(c: Dictionary) -> Dictionary:
 				ClubFinance.ai_yearly(w, str(ot), RngUtil.make("%s|aifin|%s|%d" % [w["seed"], ot, old_year]))
 	if employed(c):
 		_emergency_squad(c)
+	# clubes da IA abaixo do mínimo (fim de empréstimo, livre fora da janela): contratam livre/geram um jogador
+	for ot2: Variant in w["teams"]:
+		if str(ot2) != tid and not bool(SquadManager.squad_valid(w, str(ot2))["ok"]):
+			_emergency_squad(c, str(ot2))
 	# temporadas, troféus, diretoria
 	_check_trophies(c)
 	if employed(c):
@@ -677,10 +681,12 @@ static func _expire_contracts(c: Dictionary) -> void:
 			CareerEvents.record(c, "contract_expired", {"pid": p["id"], "name": p["display_name"], "team": tid}, [tid], [p["id"]])
 
 
-## Elenco abaixo do mínimo (vendas/contratos/aposentadorias): promove da base e, se preciso, contrata livres baratos.
-static func _emergency_squad(c: Dictionary) -> void:
+## Elenco abaixo do mínimo (vendas/contratos/aposentadorias/fim de empréstimo): promove da base (só o clube do
+## técnico) e, se preciso, contrata livres baratos — fora da janela também, como no futebol real.
+static func _emergency_squad(c: Dictionary, team_id: String = "") -> void:
 	var w: Dictionary = GameData.world
-	var tid: String = club_id(c)
+	var tid: String = team_id if team_id != "" else club_id(c)
+	var is_user: bool = tid == club_id(c)
 	var t: Dictionary = w["teams"][tid]
 	var guard: int = 0
 	while guard < 10:
@@ -690,7 +696,7 @@ static func _emergency_squad(c: Dictionary) -> void:
 			return
 		var need_gk: bool = int(v["gk"]) < SquadManager.MIN_GK
 		var done: bool = false
-		for pid: Variant in (t["youth"] as Array).duplicate():
+		for pid: Variant in ((t["youth"] as Array).duplicate() if is_user else []):
 			var p: Dictionary = w["players"].get(str(pid), {})
 			if p.is_empty() or int(p.get("age", 15)) < 16:
 				continue

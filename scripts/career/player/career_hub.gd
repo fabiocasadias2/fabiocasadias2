@@ -50,9 +50,6 @@ func _build_career() -> void:
 	_layout()
 	if not report.is_empty():
 		_show_reports.call_deferred([report], [])
-	var msg: String = str(SceneRouter.payload.get("toast", ""))
-	if msg != "":
-		UIToast.show_toast(self, msg, "info")
 
 
 func _go_deferred(path: String, pl: Dictionary) -> void:

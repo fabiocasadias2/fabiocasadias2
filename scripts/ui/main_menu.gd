@@ -6,8 +6,9 @@ extends UIScreen
 ## Payload opcional: {"toast": "texto"} mostra um aviso ao abrir (usado por telas que ainda não existem).
 
 const ROUTES: Dictionary = {
-	"career_player": "res://scenes/menus/player_select.tscn",
-	"career_player_next": "res://scenes/career/player_creation.tscn",
+	"career_player": "res://scenes/career/player/career_slots.tscn",
+	"career_player_select": "res://scenes/menus/player_select.tscn",
+	"career_player_next": "res://scenes/career/player/player_creation.tscn",
 	"career_manager": "res://scenes/menus/manager_setup.tscn",
 	"quick_match": "res://scenes/menus/quick_match.tscn",
 	"training": "res://scenes/training/training_menu.tscn",
@@ -230,8 +231,12 @@ func _on_action(id: String) -> void:
 				UIToast.show_toast(self, "Em breve: chega numa próxima etapa.", "info")
 				return
 		"career_player":
+			# Carreira de Jogador (Agente 8): carreiras salvas → nova carreira (Escolha seu jogador → criação)
 			GameState.mode = "career_player"
-			SceneRouter.goto(ROUTES["career_player"], {"next": ROUTES["career_player_next"], "back": GameState.MAIN_MENU})
+			if SceneRouter.scene_exists(ROUTES["career_player"]):
+				SceneRouter.goto(ROUTES["career_player"])
+			else:
+				SceneRouter.goto(ROUTES["career_player_select"], {"next": ROUTES["career_player_next"], "back": GameState.MAIN_MENU})
 			return
 		"quick_match":
 			if not SceneRouter.scene_exists(ROUTES["quick_match"]):

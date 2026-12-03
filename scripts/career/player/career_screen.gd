@@ -21,6 +21,9 @@ func _build() -> void:
 		_build_empty()
 		return
 	_build_career()
+	var msg: String = str(SceneRouter.payload.get("toast", ""))
+	if msg != "":
+		(func() -> void: UIToast.show_toast(self, msg, "info", 3.0)).call_deferred()
 
 
 func allow_retired() -> bool:

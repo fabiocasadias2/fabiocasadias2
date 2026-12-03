@@ -642,6 +642,12 @@ static func train(c: Dictionary, drill: String, score01: float) -> Dictionary:
 	wk["trained"] = true
 	wk["missed"] = 0
 	wk["training"] = r
+	var tl: Array = c.get("training_log", [])
+	tl.push_front({"drill": drill, "grade": str(r["grade"]), "score10": float(r["score10"]), "xp": int(r["xp"]),
+		"week": int(GameData.world["abs_week"])})
+	while tl.size() > 24:
+		tl.pop_back()
+	c["training_log"] = tl
 	var s: Dictionary = c["season"]
 	s["trainings"] = int(s["trainings"]) + 1
 	s["training_sum"] = float(s["training_sum"]) + float(r["score10"])
@@ -1019,3 +1025,78 @@ static func auto_week(c: Dictionary, with_training: bool = true) -> Dictionary:
 	if with_training and not training_done(c):
 		simulate_training(c)
 	return finish_week(c)
+
+
+# ============================================================================================ calendário
+
+## Agenda do usuário (para o calendário mensal): jogos do clube (passados e futuros), base, seleção de base,
+## seleção principal convocada, treinos semanais (terça) e janelas de transferência.
+## Cada item: {date ("AAAA-MM-DD"), abs_week, day, kind ("jogo"|"treino"|"transferencia"), team_id (adversário),
+##   home, away, home_name, away_name, comp_name, played, home_goals, away_goals, result, src}
+static func agenda(c: Dictionary, weeks_back: int = 30, weeks_ahead: int = 60) -> Array:
+	var out: Array = []
+	if not is_active(c):
+		return out
+	var w: Dictionary = GameData.world
+	var base_year: int = int(w["base_year"])
+	var aw: int = int(w["abs_week"])
+	var club: String = str(c["club_id"])
+	var seen: Dictionary = {}
+	var add_fx := func(info: Dictionary, team: String, src: String) -> void:
+		var key: String = "%s|%s" % [src, str(info.get("ref", ""))]
+		if seen.has(key):
+			return
+		seen[key] = true
+		var abs_w: int = int(info["abs_week"])
+		if abs_w < aw - weeks_back or abs_w > aw + weeks_ahead:
+			return
+		var y: int = SeasonCalendar.year_of(base_year, abs_w)
+		var d: Dictionary = SeasonCalendar.date_of(y, SeasonCalendar.week_of_year(abs_w), int(info["day"]))
+		var played: bool = bool(info.get("played", false))
+		var opp: String = str(info["away"]) if str(info["home"]) == team else str(info["home"])
+		out.append({"date": "%04d-%02d-%02d" % [int(d["year"]), int(d["month"]), int(d["day"])], "abs_week": abs_w,
+			"day": int(info["day"]), "kind": "jogo", "team_id": opp, "home": str(info["home"]), "away": str(info["away"]),
+			"home_name": str(info.get("home_name", CompetitionRunner.team_name(str(info["home"])))),
+			"away_name": str(info.get("away_name", CompetitionRunner.team_name(str(info["away"])))),
+			"comp_name": str(info.get("comp_name", "")), "played": played, "home_goals": int(info.get("home_goals", -1)),
+			"away_goals": int(info.get("away_goals", -1)),
+			"result": ("%d-%d" % [int(info["home_goals"]), int(info["away_goals"])]) if played else "", "src": src})
+	if str(c["phase"]) == "youth":
+		var yfx: Array = c.get("youth", {}).get("fixtures", [])
+		for i: int in yfx.size():
+			var f: Dictionary = yfx[i]
+			if str(f["h"]) == club or str(f["a"]) == club:
+				add_fx.call({"ref": "Y%d" % i, "abs_week": int(f["w"]), "day": int(f["d"]), "home": str(f["h"]), "away": str(f["a"]),
+					"comp_name": CareerYouth.comp_name(c), "played": int(f["hg"]) >= 0, "home_goals": int(f["hg"]),
+					"away_goals": int(f["ag"])}, club, "youth")
+	else:
+		for info: Variant in CompetitionRunner.team_results(w, club, 80):
+			add_fx.call(info, club, "world")
+		for info2: Variant in CompetitionRunner.team_fixtures(w, club, 80, weeks_ahead):
+			add_fx.call(info2, club, "world")
+	var nat: String = str(player(c).get("nationality", ""))
+	for f2: Variant in c.get("national", {}).get("fixtures", []):
+		var fd: Dictionary = f2
+		add_fx.call({"ref": str(fd["id"]), "abs_week": int(fd["w"]), "day": int(fd["d"]), "home": str(fd["h"]), "away": str(fd["a"]),
+			"comp_name": str(fd["comp"]), "played": int(fd["hg"]) >= 0, "home_goals": int(fd["hg"]), "away_goals": int(fd["ag"])},
+			nat, "youth_nat")
+	if CompetitionRunner.is_called_up(w, str(c["player_id"])):
+		for info3: Variant in CompetitionRunner.team_fixtures(w, nat, 4, 3):
+			add_fx.call(info3, nat, "world")
+	# treinos (terça) e janelas de transferência
+	for k: int in range(-4, 9):
+		var a2: int = aw + k
+		var y2: int = SeasonCalendar.year_of(base_year, a2)
+		var wk2: int = SeasonCalendar.week_of_year(a2)
+		var d2: Dictionary = SeasonCalendar.date_of(y2, wk2, 1)
+		var ds: String = "%04d-%02d-%02d" % [int(d2["year"]), int(d2["month"]), int(d2["day"])]
+		out.append({"date": ds, "abs_week": a2, "day": 1, "kind": "treino", "team_id": "", "comp_name": "Treino no CT",
+			"played": a2 < aw or (a2 == aw and training_done(c)), "result": "", "src": "train"})
+	for wk3: int in [CareerMarket.WINDOWS[0][0], CareerMarket.WINDOWS[1][0]]:
+		var y3: int = CompetitionRunner.current_year(w)
+		var d3: Dictionary = SeasonCalendar.date_of(y3, int(wk3), 0)
+		out.append({"date": "%04d-%02d-%02d" % [int(d3["year"]), int(d3["month"]), int(d3["day"])], "abs_week":
+			SeasonCalendar.to_abs(base_year, y3, int(wk3)), "day": 0, "kind": "transferencia", "team_id": "",
+			"comp_name": "Abre a janela de transferências", "played": false, "result": "", "src": "window"})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["abs_week"]) * 10 + int(a["day"]) < int(b["abs_week"]) * 10 + int(b["day"]))
+	return out

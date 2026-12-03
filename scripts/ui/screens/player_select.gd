@@ -12,7 +12,7 @@ extends UIScreen
 ## Depois navega para payload.next (padrão: NEXT_DEFAULT, se existir; senão volta ao menu com aviso).
 
 const SCENE := "res://scenes/menus/player_select.tscn"
-const NEXT_DEFAULT := "res://scenes/career/player_creation.tscn"
+const NEXT_DEFAULT := "res://scenes/career/player/player_creation.tscn"
 const POSES: Array[String] = ["vitrine_bracos_tras", "vitrine_bracos_cruzados", "vitrine_bola", "vitrine_maos_cintura",
 	"vitrine_relaxado"]
 const SPACING := 1.45

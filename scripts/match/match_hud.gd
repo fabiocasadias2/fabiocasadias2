@@ -1,36 +1,56 @@
 class_name MatchHUD
 extends CanvasLayer
-## HUD PROVISÓRIO da partida (Agente 5) — o Agente 7 faz o definitivo (hud_touch/hud_gamepad) usando os sinais
-## e consultas do MatchEngine (ver HANDOFF [5]). Mostra: placar + relógio, notificações, barra de força,
-## jogador controlado + fôlego, mira/curva das cobranças, controles do espectador (1x/2x/4x/pular), menu de pausa
-## (continuar, câmera, substituições, sair), painel de resultado e controles de toque mínimos.
+## HUD DEFINITIVO da partida (Agente 7). Mesma interface usada pelo MatchEngine:
+##   hud = MatchHUD.new(); add_child(hud); hud.setup(engine)
+##   hud.show_result(result)      fim de jogo (estatísticas + Continuar → engine.exit_match(false))
+##   hud.set_paused(bool)         menu de pausa (continuar, câmera, substituições, configurações, abandonar)
+##   hud.show_after_sub()         usuário substituído: assistir do banco ou simular
+## Extras para Carreira/Treinador (Etapas 8/9B):
+##   hud.show_coach_message(texto, de, respostas)  mensagem do técnico (cartão; com respostas = caixa de diálogo)
+##   hud.show_banner(texto, cor)                    faixa grande central (ex.: "GOL!")
+## Partes: placar (HUDScoreboard), radar (HUDRadar, opcional), jogador controlado + fôlego + barra de força,
+## avisos (substituição, cobranças), dicas de botões (HUDGamepad) e HUD de toque (HUDTouch). O HUD mostra o de
+## toque ou o de controle/teclado conforme o ÚLTIMO dispositivo usado (InputHub.active_scheme).
+## Leve: textos a ~10 Hz, sem recriar nós por quadro.
 
 var engine: MatchEngine = null
-var score_label: Label
-var clock_label: Label
+var root: Control
+var scoreboard: HUDScoreboard
+var radar: HUDRadar
+var touch: HUDTouch
+var hints: HUDGamepad
 var info_label: Label
+var notif_panel: PanelContainer
 var notif_label: Label
-var power_bar: ProgressBar
-var power_label: Label
+var banner: PanelContainer
+var banner_label: Label
+var warn_panel: PanelContainer
+var warn_label: Label
+var player_box: VBoxContainer
 var player_label: Label
 var stamina_bar: ProgressBar
+var power_box: VBoxContainer
+var power_bar: ProgressBar
+var power_label: Label
 var aim_label: Label
 var spectate_box: HBoxContainer
-var pause_panel: PanelContainer
-var subs_panel: PanelContainer
-var result_panel: PanelContainer
-var touch_root: Control
-var _notif_t: float = 0.0
+var coach_card: PanelContainer
+var coach_label: Label
+var pause_panel: Control
+var subs_panel: Control
+var settings_panel: Control
+var after_sub_panel: Control
+var result_panel: Control
+var _cam_btn: Button
 var _subs_out: String = ""
 var _subs_list_out: VBoxContainer
 var _subs_list_in: VBoxContainer
 var _subs_info: Label
-var _cam_btn: Button
-var _touch_stick_id: int = -1
-var _touch_stick_origin: Vector2 = Vector2.ZERO
+var _notif_t: float = 0.0
+var _banner_t: float = 0.0
+var _coach_t: float = 0.0
 var _text_acc: float = 0.0
-var warn_label: Label
-var after_sub_panel: PanelContainer
+var _context: String = "attack"
 
 
 func setup(e: MatchEngine) -> void:
@@ -40,229 +60,333 @@ func setup(e: MatchEngine) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	e.notification.connect(_on_notification)
-	e.goal_scored.connect(func(_s: String, _id: String) -> void: _refresh_score())
-	e.clock_updated.connect(func(m: String, _h: int) -> void: clock_label.text = m)
+	e.goal_scored.connect(_on_goal)
+	e.clock_updated.connect(func(_m: String, _h: int) -> void: scoreboard.refresh())
 	e.user_substituted.connect(func(_r: String) -> void: show_after_sub())
+	e.card_shown.connect(_on_card)
+	Settings.changed.connect(_on_settings)
+	if DevTools and DevTools.args.has("hud-demo"):
+		_demo.call_deferred(str(DevTools.args["hud-demo"]))
 
 
-static func _panel_style(alpha: float = 0.62) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.07, 0.04, alpha)
-	sb.border_color = Color("#d9a21b")
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	return sb
+## Capturas/QA: --hud-demo=pause|subs|settings|result|coach|after_sub abre o estado depois de alguns segundos.
+func _demo(what: String) -> void:
+	await get_tree().create_timer(float(DevTools.args.get("hud-demo-at", 3.0)), true).timeout
+	match what:
+		"pause": set_paused(true)
+		"subs":
+			set_paused(true)
+			_open_subs()
+		"settings":
+			set_paused(true)
+			_open_settings()
+		"result": engine.skip_to_end()
+		"coach":
+			show_coach_message("Abre pela direita e cruza na área! O lateral deles está cansado.", "Técnico")
+			show_banner("Gol!  RNC", UITheme.RED, 30.0)
+		"after_sub": show_after_sub()
 
 
-func _label(text: String, size: int, color: Color = Color.WHITE) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	l.add_theme_constant_override("outline_size", 4)
-	return l
-
+# ============================================================================================ construção
 
 func _build() -> void:
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root = Control.new()
+	root.name = "Root"
+	root.theme = UITheme.get_theme()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	# placar
-	var sp := PanelContainer.new()
-	sp.add_theme_stylebox_override("panel", _panel_style())
-	sp.position = Vector2(18, 14)
-	root.add_child(sp)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	sp.add_child(row)
-	score_label = _label("", 24, Color("#f5f1e0"))
-	row.add_child(score_label)
-	clock_label = _label("0'", 24, Color("#ffd75e"))
-	row.add_child(clock_label)
-	info_label = _label("", 16, Color(1, 1, 1, 0.75))
-	info_label.position = Vector2(20, 58)
-	root.add_child(info_label)
-	_refresh_score()
-	# notificação
-	notif_label = _label("", 30, Color("#ffe08a"))
-	notif_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	notif_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	notif_label.offset_left = -400
-	notif_label.offset_right = 400
-	notif_label.offset_top = 70
-	root.add_child(notif_label)
-	# força
-	power_bar = ProgressBar.new()
-	power_bar.show_percentage = false
-	power_bar.custom_minimum_size = Vector2(260, 16)
-	power_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	power_bar.offset_left = -130
-	power_bar.offset_right = 130
-	power_bar.offset_top = -60
-	power_bar.offset_bottom = -44
-	power_bar.max_value = 1.0
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#ffb21b")
-	fill.set_corner_radius_all(4)
-	power_bar.add_theme_stylebox_override("fill", fill)
-	power_bar.visible = false
-	root.add_child(power_bar)
-	power_label = _label("", 16)
-	power_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	power_label.offset_left = -130
-	power_label.offset_top = -86
-	root.add_child(power_label)
-	# jogador controlado
-	player_label = _label("", 18)
-	player_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	player_label.offset_left = 20
-	player_label.offset_top = -62
-	root.add_child(player_label)
-	stamina_bar = ProgressBar.new()
-	stamina_bar.show_percentage = false
-	stamina_bar.max_value = 1.0
-	stamina_bar.custom_minimum_size = Vector2(160, 8)
-	stamina_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	stamina_bar.offset_left = 20
-	stamina_bar.offset_top = -30
-	stamina_bar.offset_right = 180
-	stamina_bar.offset_bottom = -22
-	var sf := StyleBoxFlat.new()
-	sf.bg_color = Color("#3fd16b")
-	stamina_bar.add_theme_stylebox_override("fill", sf)
-	root.add_child(stamina_bar)
-	aim_label = _label("", 18, Color("#bfe8ff"))
-	aim_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	aim_label.offset_left = -220
-	aim_label.offset_right = 220
-	aim_label.offset_top = -120
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var safe := Control.new()
+	safe.name = "Safe"
+	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(safe)
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var sm: Vector4 = UIKit.safe_margins(root)
+	safe.offset_left = 18 + sm.x
+	safe.offset_top = 12 + sm.y
+	safe.offset_right = -(18 + sm.z)
+	safe.offset_bottom = -(10 + sm.w)
+	# toque (embaixo de tudo)
+	touch = HUDTouch.new()
+	touch.name = "Touch"
+	safe.add_child(touch)
+	touch.pause_requested.connect(func() -> void: set_paused(true))
+	# placar + informação da jogada
+	var tl: VBoxContainer = UIKit.vbox(6)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.add_child(tl)
+	tl.position = Vector2.ZERO
+	scoreboard = HUDScoreboard.new()
+	scoreboard.name = "Scoreboard"
+	scoreboard.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	tl.add_child(scoreboard)
+	scoreboard.setup(engine)
+	info_label = _outlined("", 18, UITheme.WHITE)
+	tl.add_child(info_label)
+	# notificação (topo-centro) e faixa grande
+	notif_panel = PanelContainer.new()
+	notif_panel.add_theme_stylebox_override("panel", UITheme.panel(Color(0.04, 0.05, 0.16, 0.85), 2, Color(0, 0, 0, 0), 0,
+		Vector4(22, 6, 22, 6)))
+	notif_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.add_child(notif_panel)
+	notif_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	notif_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	notif_panel.offset_top = 150
+	notif_label = UIKit.label("", "HeaderLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	notif_panel.add_child(notif_label)
+	notif_panel.visible = false
+	banner = UIScreen.make_banner("Gol!", 72)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.add_child(banner)
+	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	banner.grow_vertical = Control.GROW_DIRECTION_BOTH
+	banner_label = banner.get_child(0) as Label
+	banner.visible = false
+	# aviso de substituição
+	warn_panel = PanelContainer.new()
+	warn_panel.add_theme_stylebox_override("panel", UITheme.panel(Color(UITheme.ORANGE, 0.92), 2, Color(0, 0, 0, 0), 0,
+		Vector4(18, 6, 18, 6)))
+	warn_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.add_child(warn_panel)
+	warn_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	warn_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	warn_panel.offset_top = 204
+	warn_label = UIKit.label("", "InkLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	warn_panel.add_child(warn_label)
+	warn_panel.visible = false
+	# mensagem do técnico (cartão à esquerda)
+	coach_card = PanelContainer.new()
+	coach_card.theme_type_variation = "LilacPanel"
+	coach_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coach_card.custom_minimum_size = Vector2(360, 0)
+	safe.add_child(coach_card)
+	coach_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	coach_card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var ch: HBoxContainer = UIKit.hbox(12)
+	coach_card.add_child(ch)
+	ch.add_child(UIIcon.make("whistle", 40, UITheme.INK))
+	coach_label = UIKit.label("", "InkSmall")
+	coach_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	coach_label.custom_minimum_size = Vector2(290, 0)
+	ch.add_child(coach_label)
+	coach_card.visible = false
+	# centro-baixo: mira, força, jogador controlado, radar
+	var bc: VBoxContainer = UIKit.vbox(6)
+	bc.name = "BottomCenter"
+	bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bc.alignment = BoxContainer.ALIGNMENT_END
+	safe.add_child(bc)
+	bc.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bc.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bc.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	aim_label = _outlined("", 17, Color("#bfe8ff"))
 	aim_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(aim_label)
-	# espectador
-	spectate_box = HBoxContainer.new()
-	spectate_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	spectate_box.offset_left = -470
-	spectate_box.offset_top = 14
-	spectate_box.add_theme_constant_override("separation", 6)
-	root.add_child(spectate_box)
-	var lbl := _label("Assistindo", 18, Color("#ffd75e"))
+	bc.add_child(aim_label)
+	power_box = UIKit.vbox(2)
+	power_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bc.add_child(power_box)
+	power_label = _outlined("", 16, UITheme.WHITE)
+	power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	power_box.add_child(power_label)
+	power_bar = _bar(Vector2(280, 16), UITheme.GOLD)
+	power_box.add_child(power_bar)
+	power_box.visible = false
+	player_box = UIKit.vbox(3)
+	player_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bc.add_child(player_box)
+	player_label = _outlined("", 18, UITheme.WHITE)
+	player_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	player_box.add_child(player_label)
+	stamina_bar = _bar(Vector2(200, 7), UITheme.GREEN)
+	stamina_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	player_box.add_child(stamina_bar)
+	radar = HUDRadar.new()
+	radar.name = "Radar"
+	radar.setup(engine)
+	radar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bc.add_child(radar)
+	# dicas de botões (controle/teclado)
+	hints = HUDGamepad.new()
+	hints.name = "Hints"
+	safe.add_child(hints)
+	hints.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	hints.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	hints.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	# espectador (topo-direita)
+	spectate_box = UIKit.hbox(8)
+	spectate_box.name = "Spectate"
+	safe.add_child(spectate_box)
+	spectate_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	spectate_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var lbl: Label = _outlined("Assistindo", 18, UITheme.GOLD)
 	lbl.name = "SpectateLabel"
 	spectate_box.add_child(lbl)
 	for s: float in [1.0, 2.0, 4.0]:
-		var b := Button.new()
-		b.text = "%dx" % int(s)
-		b.custom_minimum_size = Vector2(56, 40)
+		var b: Button = UIKit.button("%dx" % int(s), "ChipButton", "", Vector2(64, 52))
+		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(func() -> void: engine.set_sim_speed(s))
 		spectate_box.add_child(b)
-	var skip := Button.new()
-	skip.text = "Pular p/ o fim"
-	skip.custom_minimum_size = Vector2(150, 40)
+	var skip: Button = UIKit.button("Pular p/ o fim", "ChipButton", "", Vector2(170, 52))
+	skip.focus_mode = Control.FOCUS_NONE
 	skip.pressed.connect(func() -> void: engine.skip_to_end())
 	spectate_box.add_child(skip)
-	_build_pause(root)
-	_build_subs(root)
-	_build_result(root)
-	_build_touch(root)
-	_build_user_sub(root)
+	var pb: Button = UIKit.icon_button("pause", 52, "ChipButton")
+	pb.focus_mode = Control.FOCUS_NONE
+	pb.pressed.connect(func() -> void: set_paused(true))
+	spectate_box.add_child(pb)
+	_build_pause()
+	_build_subs()
+	_build_settings()
+	_build_user_sub()
+	_build_result()
+	_on_settings("controls", "")
 
 
-func _build_pause(root: Control) -> void:
-	pause_panel = PanelContainer.new()
-	pause_panel.add_theme_stylebox_override("panel", _panel_style(0.9))
-	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_panel.offset_left = -200
-	pause_panel.offset_right = 200
-	pause_panel.offset_top = -170
-	pause_panel.offset_bottom = 170
-	pause_panel.visible = false
-	root.add_child(pause_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	pause_panel.add_child(v)
-	var t := _label("PAUSA", 30, Color("#ffd75e"))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+func _outlined(text: String, size_px: int, c: Color) -> Label:
+	var l: Label = UIKit.label(text, "HeaderLabel")
+	l.add_theme_font_size_override("font_size", size_px)
+	l.add_theme_color_override("font_color", c)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+
+func _bar(sz: Vector2, c: Color) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.max_value = 1.0
+	b.custom_minimum_size = sz
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_theme_stylebox_override("background", UITheme.panel(Color(0, 0, 0, 0.55), 2, Color(1, 1, 1, 0.5), 1, Vector4.ZERO))
+	b.add_theme_stylebox_override("fill", UITheme.panel(c, 2, Color(0, 0, 0, 0), 0, Vector4.ZERO))
+	return b
+
+
+## Camada modal: fundo escurecido + painel central. Retorna o painel (conteúdo vai em panel.get_child(0)).
+func _overlay(node_name: String, min_size: Vector2, variation: String = "GlassPanel") -> Control:
+	var ov := Control.new()
+	ov.name = node_name
+	ov.visible = false
+	ov.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(ov)
+	ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.1, 0.72)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var cc := CenterContainer.new()
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ov.add_child(cc)
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var p := PanelContainer.new()
+	p.name = "Panel"
+	p.theme_type_variation = variation
+	p.custom_minimum_size = min_size
+	cc.add_child(p)
+	var v: VBoxContainer = UIKit.vbox(12)
+	v.name = "V"
+	p.add_child(v)
+	return ov
+
+
+func _content(ov: Control) -> VBoxContainer:
+	return ov.find_child("V", true, false) as VBoxContainer
+
+
+func _build_pause() -> void:
+	pause_panel = _overlay("Pause", Vector2(460, 0))
+	var v: VBoxContainer = _content(pause_panel)
+	var t: Label = UIKit.label("Pausa", "TitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	t.text = t.text.to_upper()
+	t.add_theme_font_override("font", UITheme.font_title())
 	v.add_child(t)
-	var cont := Button.new()
-	cont.text = "Continuar"
+	var cont: Button = UIKit.button("Continuar", "PrimaryButton", "play", Vector2(420, 68))
+	cont.name = "Continue"
 	cont.pressed.connect(func() -> void: set_paused(false))
 	v.add_child(cont)
-	_cam_btn = Button.new()
+	_cam_btn = UIKit.button("Câmera", "Button", "camera", Vector2(420, 64))
+	_cam_btn.name = "Camera"
 	_cam_btn.pressed.connect(func() -> void:
 		if engine.camera_rig:
 			engine.camera_rig.cycle_mode()
 		_update_cam_btn())
 	v.add_child(_cam_btn)
-	var subs := Button.new()
-	subs.text = "Substituições"
-	subs.pressed.connect(func() -> void: _open_subs())
+	var subs: Button = UIKit.button("Substituições", "Button", "swap", Vector2(420, 64))
+	subs.name = "Subs"
+	subs.pressed.connect(_open_subs)
 	v.add_child(subs)
-	var quit := Button.new()
-	quit.text = "Abandonar partida"
-	quit.pressed.connect(func() -> void: engine.exit_match(true))
+	var cfg: Button = UIKit.button("Configurações", "Button", "gear", Vector2(420, 64))
+	cfg.name = "Settings"
+	cfg.pressed.connect(_open_settings)
+	v.add_child(cfg)
+	var quit: Button = UIKit.button("Abandonar partida", "DarkButton", "close", Vector2(420, 64))
+	quit.name = "Quit"
+	quit.pressed.connect(func() -> void:
+		var d: UIDialog = UIDialog.confirm(root, "Abandonar partida", "O resultado conta como abandono. Sair mesmo?", "Abandonar",
+			"Cancelar")
+		d.closed.connect(func(i: int) -> void:
+			if i == 0:
+				get_tree().paused = false
+				engine.exit_match(true)
+			else:
+				quit.grab_focus()))
 	v.add_child(quit)
 	for b: Node in v.get_children():
 		if b is Button:
-			(b as Button).custom_minimum_size = Vector2(320, 48)
-	cont.name = "Continue"
+			(b as Button).alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _update_cam_btn() -> void:
 	if engine.camera_rig:
-		_cam_btn.text = "Câmera: %s" % str(Consts.CAMERA_MODE_NAMES.get(engine.camera_rig.mode, engine.camera_rig.mode))
+		_cam_btn.text = "%s: %s" % [UIKit.tr_ui("Câmera"), CameraRig.mode_display_name(engine.camera_rig.mode)]
 
 
-func _build_subs(root: Control) -> void:
-	subs_panel = PanelContainer.new()
-	subs_panel.add_theme_stylebox_override("panel", _panel_style(0.94))
-	subs_panel.set_anchors_preset(Control.PRESET_CENTER)
-	subs_panel.offset_left = -430
-	subs_panel.offset_right = 430
-	subs_panel.offset_top = -280
-	subs_panel.offset_bottom = 280
-	subs_panel.visible = false
-	root.add_child(subs_panel)
-	var v := VBoxContainer.new()
-	subs_panel.add_child(v)
-	_subs_info = _label("Escolha quem sai e depois quem entra", 20, Color("#ffd75e"))
+func _build_subs() -> void:
+	subs_panel = _overlay("Subs", Vector2(940, 560), "CardPanel")
+	var v: VBoxContainer = _content(subs_panel)
+	_subs_info = UIKit.label("", "HeaderLabel")
 	v.add_child(_subs_info)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 20)
+	var h: HBoxContainer = UIKit.hbox(20)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(h)
-	var s1 := ScrollContainer.new()
-	s1.custom_minimum_size = Vector2(400, 420)
-	h.add_child(s1)
-	_subs_list_out = VBoxContainer.new()
-	s1.add_child(_subs_list_out)
-	var s2 := ScrollContainer.new()
-	s2.custom_minimum_size = Vector2(400, 420)
-	h.add_child(s2)
-	_subs_list_in = VBoxContainer.new()
-	s2.add_child(_subs_list_in)
-	var close := Button.new()
-	close.text = "Voltar"
-	close.custom_minimum_size = Vector2(200, 44)
-	close.pressed.connect(func() -> void:
-		subs_panel.visible = false
-		pause_panel.visible = true)
-	v.add_child(close)
+	for k: int in 2:
+		var col: VBoxContainer = UIKit.vbox(6)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(col)
+		col.add_child(UIKit.label("Em campo (sai)" if k == 0 else "Banco (entra)", "SmallLabel"))
+		var s := ScrollContainer.new()
+		s.custom_minimum_size = Vector2(440, 400)
+		s.follow_focus = true
+		s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		col.add_child(s)
+		var list: VBoxContainer = UIKit.vbox(4)
+		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.add_child(list)
+		if k == 0:
+			_subs_list_out = list
+		else:
+			_subs_list_in = list
+	var back: Button = UIKit.back_button()
+	back.pressed.connect(_close_subs)
+	v.add_child(back)
 
 
 func _open_subs() -> void:
-	var side: String = engine.user_side
-	if side == "none" or engine.control_mode == "single_player":
-		_on_notification("Substituições: decisão do técnico")
+	if engine.user_side == "none" or engine.control_mode == "single_player":
+		_on_notification(UIKit.tr_ui("Substituições: decisão do técnico"))
 		return
 	pause_panel.visible = false
 	subs_panel.visible = true
 	_subs_out = ""
 	_fill_subs()
+
+
+func _close_subs() -> void:
+	subs_panel.visible = false
+	pause_panel.visible = true
+	(pause_panel.find_child("Subs", true, false) as Button).grab_focus()
 
 
 func _fill_subs() -> void:
@@ -271,12 +395,13 @@ func _fill_subs() -> void:
 	for c: Node in _subs_list_in.get_children():
 		c.queue_free()
 	var t: TeamAI = engine.teams[engine.user_side]
-	_subs_info.text = "Substituições: %d/%d  —  %s" % [t.subs_used + t.pending_subs.size(), t.max_subs,
-		"agora escolha quem entra" if _subs_out != "" else "escolha quem sai"]
+	_subs_info.text = "%s %d/%d — %s" % [UIKit.tr_ui("Substituições"), t.subs_used + t.pending_subs.size(), t.max_subs,
+		UIKit.tr_ui("agora escolha quem entra") if _subs_out != "" else UIKit.tr_ui("escolha quem sai")]
+	var first: Button = null
 	for p: Footballer in t.active_players():
-		var b := Button.new()
-		b.text = "%s  %s  (%.0f%% fôlego)%s" % [p.role, p.display_name, p.stamina * 100.0, "  ⚠" if p.injured else ""]
-		b.custom_minimum_size = Vector2(380, 36)
+		var b: Button = UIKit.button("%s  %d %s  ·  %d%% %s%s" % [p.role, p.number, p.display_name, roundi(p.stamina * 100.0),
+			UIKit.tr_ui("fôlego"), "  ✚" if p.injured else ""], "Button", "", Vector2(420, 52))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.toggle_mode = true
 		b.button_pressed = p.pid == _subs_out
 		var pid: String = p.pid
@@ -284,62 +409,80 @@ func _fill_subs() -> void:
 			_subs_out = pid
 			_fill_subs())
 		_subs_list_out.add_child(b)
+		if first == null or p.pid == _subs_out:
+			first = b
+	var first_in: Button = null
 	for d: Dictionary in t.bench:
-		var b2 := Button.new()
-		b2.text = "%s  %s  (%d)" % [str(d.get("position", "")), str(d.get("display_name", "")), int(d.get("overall", 0))]
-		b2.custom_minimum_size = Vector2(380, 36)
+		var b2: Button = UIKit.button("%s  %s  (%d)" % [str(d.get("position", "")), str(d.get("display_name", "")),
+			int(d.get("overall", 0))], "Button", "", Vector2(420, 52))
+		b2.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b2.disabled = _subs_out == ""
 		var in_id: String = str(d["id"])
 		b2.pressed.connect(func() -> void:
 			if engine.request_substitution(engine.user_side, _subs_out, in_id):
-				_on_notification("Substituição confirmada (na próxima parada)")
+				UIToast.show_toast(root, UIKit.tr_ui("Substituição confirmada (na próxima parada)"), "ok")
 			_subs_out = ""
 			_fill_subs())
 		_subs_list_in.add_child(b2)
+		if first_in == null:
+			first_in = b2
+	var f: Button = first_in if (_subs_out != "" and first_in) else first
+	if f:
+		f.grab_focus.call_deferred()
 
 
-## Carreira (Agente 5B): aviso fixo de substituição iminente do jogador do usuário e, depois que ele sai, a
-## escolha entre continuar assistindo do banco ou simular até o fim (nunca vira espectador sem aviso).
-func _build_user_sub(root: Control) -> void:
-	warn_label = _label("", 20, Color("#ff9d5c"))
-	warn_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	warn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	warn_label.offset_left = -420
-	warn_label.offset_right = 420
-	warn_label.offset_top = 118
-	warn_label.visible = false
-	root.add_child(warn_label)
-	after_sub_panel = PanelContainer.new()
-	after_sub_panel.add_theme_stylebox_override("panel", _panel_style(0.9))
-	after_sub_panel.set_anchors_preset(Control.PRESET_CENTER)
-	after_sub_panel.offset_left = -300
-	after_sub_panel.offset_right = 300
-	after_sub_panel.offset_top = -110
-	after_sub_panel.offset_bottom = 110
-	after_sub_panel.visible = false
-	root.add_child(after_sub_panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	after_sub_panel.add_child(v)
-	var t := _label("Você foi substituído", 26, Color("#ffd75e"))
+func _build_settings() -> void:
+	settings_panel = _overlay("SettingsOverlay", Vector2(1100, 600), "GlassPanel")
+	var v: VBoxContainer = _content(settings_panel)
+	var sp := SettingsPanel.new()
+	sp.name = "SettingsPanel"
+	sp.in_match = true
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp.custom_minimum_size = Vector2(1060, 470)
+	v.add_child(sp)
+	sp.hud_editor_requested.connect(func() -> void:
+		_on_notification(UIKit.tr_ui("Edite o layout pelo menu Configurações → Controles")))
+	var back: Button = UIKit.back_button()
+	back.pressed.connect(_close_settings)
+	v.add_child(back)
+
+
+func _open_settings() -> void:
+	pause_panel.visible = false
+	settings_panel.visible = true
+	var sp: SettingsPanel = settings_panel.find_child("SettingsPanel", true, false) as SettingsPanel
+	var r: Control = sp.first_row()
+	if r:
+		r.grab_focus.call_deferred()
+
+
+func _close_settings() -> void:
+	var sp: SettingsPanel = settings_panel.find_child("SettingsPanel", true, false) as SettingsPanel
+	sp.save()
+	settings_panel.visible = false
+	pause_panel.visible = true
+	(pause_panel.find_child("Settings", true, false) as Button).grab_focus()
+
+
+## Carreira (Agente 5B): depois que o usuário sai, escolher entre assistir do banco ou simular até o fim.
+func _build_user_sub() -> void:
+	after_sub_panel = _overlay("AfterSub", Vector2(620, 0), "GlassPanel")
+	var v: VBoxContainer = _content(after_sub_panel)
+	var t: Label = UIKit.label("Você foi substituído", "HeaderLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	t.name = "Title"
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
-	var h := HBoxContainer.new()
+	var h: HBoxContainer = UIKit.hbox(16)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 16)
 	v.add_child(h)
-	var watch := Button.new()
+	var watch: Button = UIKit.button("Assistir do banco", "PrimaryButton", "camera", Vector2(280, 68))
 	watch.name = "Watch"
-	watch.text = "Assistir do banco"
-	watch.custom_minimum_size = Vector2(230, 56)
 	watch.pressed.connect(func() -> void:
 		after_sub_panel.visible = false
 		engine.choose_after_sub("watch"))
 	h.add_child(watch)
-	var sim := Button.new()
-	sim.text = "Simular até o fim"
-	sim.custom_minimum_size = Vector2(230, 56)
+	var sim: Button = UIKit.button("Simular até o fim", "DarkButton", "stopwatch", Vector2(280, 68))
+	sim.name = "Simulate"
 	sim.pressed.connect(func() -> void:
 		after_sub_panel.visible = false
 		engine.choose_after_sub("simulate"))
@@ -349,117 +492,97 @@ func _build_user_sub(root: Control) -> void:
 func show_after_sub() -> void:
 	if after_sub_panel == null or engine.finished:
 		return
-	(after_sub_panel.find_child("Title", true, false) as Label).text = "Você foi substituído (%s)" % \
-		(engine.user_sub_pending_reason if engine.user_sub_pending_reason != "" else "decisão do técnico")
+	(after_sub_panel.find_child("Title", true, false) as Label).text = "%s (%s)" % [UIKit.tr_ui("Você foi substituído"),
+		engine.user_sub_pending_reason if engine.user_sub_pending_reason != "" else UIKit.tr_ui("decisão do técnico")]
 	after_sub_panel.visible = true
+	touch.reset()
 	InputHub.set_mouse_look(false)
 	(after_sub_panel.find_child("Watch", true, false) as Button).grab_focus.call_deferred()
 
 
-func _build_result(root: Control) -> void:
-	result_panel = PanelContainer.new()
-	result_panel.add_theme_stylebox_override("panel", _panel_style(0.92))
-	result_panel.set_anchors_preset(Control.PRESET_CENTER)
-	result_panel.offset_left = -360
-	result_panel.offset_right = 360
-	result_panel.offset_top = -240
-	result_panel.offset_bottom = 240
-	result_panel.visible = false
-	root.add_child(result_panel)
+func _build_result() -> void:
+	result_panel = _overlay("Result", Vector2(1120, 600), "GlassPanel")
 
 
 func show_result(r: Dictionary) -> void:
-	for c: Node in result_panel.get_children():
+	var v: VBoxContainer = _content(result_panel)
+	for c: Node in v.get_children():
 		c.queue_free()
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	result_panel.add_child(v)
-	var t := _label("FIM DE JOGO", 30, Color("#ffd75e"))
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var t: Label = UIKit.label("Fim de jogo", "TitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	t.text = t.text.to_upper()
+	t.add_theme_font_override("font", UITheme.font_title())
 	v.add_child(t)
-	var sc: String = "%s  %d x %d  %s" % [engine.team_name("home"), int(r["home_goals"]), int(r["away_goals"]), engine.team_name("away")]
-	if int(r["home_pens"]) + int(r["away_pens"]) > 0:
-		sc += "\n(pênaltis %d x %d)" % [int(r["home_pens"]), int(r["away_pens"])]
-	var s := _label(sc, 24)
-	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(s)
-	var st: Dictionary = r["stats"]
-	var lines: Array[String] = [
-		"Posse: %.0f%% x %.0f%%" % [float(st.get("possession_home", 50)), float(st.get("possession_away", 50))],
-		"Finalizações: %d (%d no alvo) x %d (%d no alvo)" % [int(st.get("shots_home", 0)), int(st.get("shots_on_target_home", 0)), int(st.get("shots_away", 0)), int(st.get("shots_on_target_away", 0))],
-		"Escanteios: %d x %d   Faltas: %d x %d" % [int(st.get("corners_home", 0)), int(st.get("corners_away", 0)), int(st.get("fouls_home", 0)), int(st.get("fouls_away", 0))],
-	]
-	for e: Dictionary in r["events"]:
-		if str(e["type"]) in ["goal", "own_goal"]:
-			var ps: Dictionary = (r.get("player_stats", {}) as Dictionary).get(str(e["player_id"]), {})
-			lines.append("⚽ %d' %s (%s)%s" % [int(e["minute"]), str(ps.get("name", "?")), engine.team_short(str(e["team"])), " (contra)" if str(e["type"]) == "own_goal" else ""])
-	var up: Dictionary = r.get("user_player", {})
-	if engine.user_player_id != "":
-		lines.append("Sua nota: %.1f  (%d min, %d gols, %d assist.)" % [float(up.get("rating", 6.0)), int(up.get("minutes", 0)), int(up.get("goals", 0)), int(up.get("assists", 0))])
-	for l: String in lines:
-		v.add_child(_label(l, 18))
-	var b := Button.new()
-	b.text = "Continuar"
-	b.custom_minimum_size = Vector2(240, 50)
+	var sv := MatchStatsView.new()
+	sv.name = "Stats"
+	sv.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sv)
+	sv.setup(r, engine.config, engine.user_player_id)
+	var bar: HBoxContainer = UIKit.hbox(12)
+	bar.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(bar)
+	var b: Button = UIKit.button("Continuar", "PrimaryButton", "check", Vector2(300, 68))
+	b.name = "Continue"
 	b.pressed.connect(func() -> void: engine.exit_match(false))
-	v.add_child(b)
+	bar.add_child(b)
+	for ov: Control in [pause_panel, subs_panel, settings_panel, after_sub_panel]:
+		ov.visible = false
 	result_panel.visible = true
+	touch.reset()
 	InputHub.set_mouse_look(false)
 	b.grab_focus.call_deferred()
 
 
-func _build_touch(root: Control) -> void:
-	touch_root = Control.new()
-	touch_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	touch_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(touch_root)
-	var buttons: Array = [["shoot", "Chute", Vector2(-130, -150)], ["pass", "Passe", Vector2(-250, -90)],
-		["through_pass", "Prof.", Vector2(-130, -270)], ["lob_pass", "Cruz.", Vector2(-250, -210)],
-		["sprint", "Correr", Vector2(-370, -90)], ["skill", "Drible", Vector2(-370, -210)],
-		["switch_player", "Trocar", Vector2(-250, -330)], ["tackle", "Desarme", Vector2(-130, -390)]]
-	for b: Array in buttons:
-		var btn := Button.new()
-		btn.text = str(b[1])
-		btn.custom_minimum_size = Vector2(104, 104)
-		btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		btn.offset_left = (b[2] as Vector2).x
-		btn.offset_top = (b[2] as Vector2).y
-		btn.offset_right = (b[2] as Vector2).x + 104
-		btn.offset_bottom = (b[2] as Vector2).y + 104
-		btn.modulate.a = float(Settings.controls.get("hud_opacity", 0.7))
-		var action: String = str(b[0])
-		btn.button_down.connect(func() -> void: InputHub.press_virtual(action))
-		btn.button_up.connect(func() -> void: InputHub.release_virtual(action))
-		touch_root.add_child(btn)
-	var pause := Button.new()
-	pause.text = "II"
-	pause.custom_minimum_size = Vector2(64, 52)
-	pause.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	pause.offset_left = -80
-	pause.offset_top = 70
-	pause.pressed.connect(func() -> void: set_paused(true))
-	touch_root.add_child(pause)
+# ============================================================================================ API extra
+
+## Mensagem do técnico/clube. Sem respostas: cartão à esquerda por alguns segundos. Com respostas: caixa de diálogo
+## (UIDialog.message) — conecte `closed(índice)` no retorno.
+func show_coach_message(text: String, from: String = "Técnico", replies: Array = []) -> UIDialog:
+	if replies.is_empty():
+		coach_label.text = "%s\n%s" % [UIKit.tr_ui(from).to_upper(), text]
+		coach_card.visible = true
+		_coach_t = 5.0
+		UIKit.slide_in(coach_card, Vector2(-80, 0))
+		return null
+	touch.reset()
+	return UIDialog.message(root, from, text, replies, "whistle")
 
 
-func _input(event: InputEvent) -> void:
-	if touch_root == null or not touch_root.visible:
+func show_banner(text: String, c: Color = UITheme.RED, seconds: float = 2.4) -> void:
+	banner_label.text = UIKit.tr_ui(text).to_upper()
+	var sb: StyleBoxFlat = (banner.get_theme_stylebox("panel") as StyleBoxFlat).duplicate()
+	sb.bg_color = c
+	banner.add_theme_stylebox_override("panel", sb)
+	banner.visible = true
+	banner.reset_size()
+	UIKit.pop_in(banner, 0.0, 0.6)
+	_banner_t = seconds
+
+
+func _on_goal(side: String, _scorer: String) -> void:
+	scoreboard.refresh()
+	var k: Dictionary = engine.kit_for(side, {}, false)
+	show_banner("%s  %s" % [UIKit.tr_ui("Gol!"), engine.team_short(side)], UIKit.color(k.get("primary", "#e8173f")).darkened(0.1))
+
+
+func _on_card(_pid: String, color: String) -> void:
+	UIToast.show_toast(root, UIKit.tr_ui("Cartão amarelo") if color == "yellow" else UIKit.tr_ui("Cartão vermelho"), "cartao", 2.0)
+
+
+func _on_notification(text: String) -> void:
+	notif_label.text = text
+	notif_panel.visible = text != ""
+	notif_panel.reset_size()
+	notif_panel.modulate.a = 1.0
+	_notif_t = 2.6
+
+
+func _on_settings(section: String, _key: String) -> void:
+	if section != "controls" or radar == null:
 		return
-	# joystick virtual flutuante na metade esquerda
-	if event is InputEventScreenTouch:
-		var t: InputEventScreenTouch = event
-		var half: float = get_viewport().get_visible_rect().size.x * 0.45
-		if t.pressed and t.position.x < half and _touch_stick_id < 0:
-			_touch_stick_id = t.index
-			_touch_stick_origin = t.position
-		elif not t.pressed and t.index == _touch_stick_id:
-			_touch_stick_id = -1
-			InputHub.set_virtual_move(Vector2.ZERO)
-	elif event is InputEventScreenDrag:
-		var d: InputEventScreenDrag = event
-		if d.index == _touch_stick_id:
-			var v: Vector2 = (d.position - _touch_stick_origin) / 90.0
-			InputHub.set_virtual_move(Vector2(v.x, -v.y).limit_length(1.0))
+	radar.visible = bool(Settings.get_value("controls", "radar", true))
 
+
+# ============================================================================================ pausa / entrada
 
 func set_paused(p: bool) -> void:
 	if engine.finished and p:
@@ -467,79 +590,135 @@ func set_paused(p: bool) -> void:
 	get_tree().paused = p
 	pause_panel.visible = p
 	subs_panel.visible = false
+	settings_panel.visible = false
 	InputHub.gameplay_enabled = not p
 	InputHub.set_mouse_look(not p)
+	touch.reset()
 	if p:
+		InputHub.release_all_virtual()
 		_update_cam_btn()
 		(pause_panel.find_child("Continue", true, false) as Button).grab_focus.call_deferred()
 
 
-func _refresh_score() -> void:
-	var t: String = "%s %d x %d %s" % [engine.team_short("home"), engine.home_goals, engine.away_goals, engine.team_short("away")]
-	if score_label.text != t:
-		score_label.text = t
+func is_paused() -> bool:
+	return pause_panel.visible or subs_panel.visible or settings_panel.visible
 
 
-func _on_notification(text: String) -> void:
-	notif_label.text = text
-	_notif_t = 2.6
+func _input(event: InputEvent) -> void:
+	if engine == null or UIDialog.open_count() > 0:
+		return
+	if subs_panel.visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_close_subs()
+	elif settings_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_settings()
+		else:
+			var st: int = UIKit.tab_step(event)
+			if st != 0:
+				get_viewport().set_input_as_handled()
+				(settings_panel.find_child("SettingsPanel", true, false) as SettingsPanel).tabs.step(st)
+	elif pause_panel.visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
+		get_viewport().set_input_as_handled()
+		set_paused(false)
 
+
+# ============================================================================================ atualização
 
 func _process(delta: float) -> void:
 	if engine == null:
 		return
-	if InputHub.just_pressed("pause") and not engine.finished:
-		set_paused(not get_tree().paused)
+	if InputHub.just_pressed("pause") and not engine.finished and not is_paused():
+		set_paused(true)
 	if _notif_t > 0.0:
 		_notif_t -= delta
-		notif_label.modulate.a = clampf(_notif_t, 0.0, 1.0)
-	# textos a ~10 Hz (barra de força todo quadro)
-	_text_acc += delta
-	var do_text: bool = _text_acc > 0.1
-	if do_text:
-		_text_acc = 0.0
-		_refresh_score()
-	var st: String = engine.rules.state
-	var extra: String = ""
-	if engine.rules.state == "PENALTY_SHOOTOUT":
-		extra = "Pênaltis: %d x %d" % [engine.rules.shootout_score("home"), engine.rules.shootout_score("away")]
-	elif st == "HALF_TIME":
-		extra = "Intervalo"
-	elif st in MatchRules.RESTARTS:
-		extra = {"KICKOFF": "Saída de bola", "THROW_IN": "Lateral", "CORNER": "Escanteio", "GOAL_KICK": "Tiro de meta",
-			"FREE_KICK": "Falta", "PENALTY": "Pênalti", "OFFSIDE": "Impedimento"}.get(st, "")
-	if st in MatchRules.RESTARTS and engine.rules.human_restart and not engine.rules.restart_executed and engine.rules.restart_ready_t >= 0.0:
-		extra += " — sua cobrança: Passe / Chute / Cruzamento"
-	elif st == "PRE_MATCH":
-		extra = "Entrada dos times — aperte Passe para pular"
-	if do_text:
-		info_label.text = extra
-		var warn: bool = engine.user_sub_pending_reason != "" and not engine.user_subbed_off and not engine.finished
-		warn_label.visible = warn
-		if warn:
-			warn_label.text = "Atenção: o técnico vai te substituir na próxima parada (%s)" % engine.user_sub_pending_reason
+		notif_panel.modulate.a = clampf(_notif_t * 2.0, 0.0, 1.0)
+		if _notif_t <= 0.0:
+			notif_panel.visible = false
+	if _banner_t > 0.0:
+		_banner_t -= delta
+		if _banner_t <= 0.0:
+			banner.visible = false
+	if _coach_t > 0.0:
+		_coach_t -= delta
+		if _coach_t <= 0.0:
+			coach_card.visible = false
 	var h: HumanController = engine.human
 	var fb: Footballer = h.active if h else null
-	var ctrl: bool = fb != null and h.enabled
-	player_label.visible = ctrl
-	stamina_bar.visible = ctrl
-	if ctrl and do_text:
-		player_label.text = "%d %s (%s)" % [fb.number, fb.display_name, fb.role]
-		stamina_bar.value = fb.stamina
+	var ctrl: bool = fb != null and h.enabled and not engine.finished
+	# barra de força: todo quadro (é a única coisa que precisa ser fluida)
 	var charging: String = ""
-	for a: String in ["shoot", "pass", "through_pass", "lob_pass"]:
-		if InputHub.is_pressed(a) and InputHub.charge(a) > 0.02:
-			charging = a
-	power_bar.visible = ctrl and charging != ""
-	power_label.visible = power_bar.visible
+	if ctrl:
+		for a: String in ["shoot", "pass", "through_pass", "lob_pass"]:
+			if InputHub.is_pressed(a) and InputHub.charge(a) > 0.02:
+				charging = a
+	power_box.visible = charging != ""
 	if charging != "":
-		power_bar.value = InputHub.charge(charging)
-		power_label.text = {"shoot": "Força do chute", "pass": "Passe", "through_pass": "Profundidade", "lob_pass": "Lançamento"}[charging]
+		var c: float = InputHub.charge(charging)
+		power_bar.value = c
+		(power_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UITheme.GOLD.lerp(UITheme.RED, clampf(c * 1.2 - 0.2, 0.0, 1.0))
+	_text_acc += delta
+	if _text_acc < 0.1:
+		return
+	_text_acc = 0.0
+	scoreboard.refresh()
+	_refresh_info()
+	var warn: bool = engine.user_sub_pending_reason != "" and not engine.user_subbed_off and not engine.finished
+	warn_panel.visible = warn
+	if warn:
+		var wt: String = "%s (%s)" % [UIKit.tr_ui("Atenção: o técnico vai te substituir na próxima parada"), engine.user_sub_pending_reason]
+		if warn_label.text != wt:
+			warn_label.text = wt
+			warn_panel.reset_size()
+	player_box.visible = ctrl
+	if ctrl:
+		var pt: String = "%d  %s  ·  %s" % [fb.number, fb.display_name.to_upper(), fb.role]
+		if player_label.text != pt:
+			player_label.text = pt
+		stamina_bar.value = fb.stamina
+		(stamina_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = UITheme.GREEN if fb.stamina > 0.45 else \
+			(UITheme.ORANGE if fb.stamina > 0.2 else UITheme.RED)
+	if charging != "":
+		power_label.text = UIKit.tr_ui({"shoot": "Força do chute", "pass": "Passe", "through_pass": "Enfiada",
+			"lob_pass": "Cruzamento"}[charging])
 	aim_label.visible = h != null and h.aiming
 	if aim_label.visible:
-		aim_label.text = "Mira: analógico   Curva: %+.2f (RS / Prof.)   Chute: segure e solte" % h.curve
+		aim_label.text = "%s   %s %+.2f" % [UIKit.tr_ui("Mira: analógico · Chute: segure e solte"), UIKit.tr_ui("Curva"), h.curve]
 	var spect: bool = engine.control_mode == "spectate" or (h != null and not h.enabled)
 	spectate_box.visible = spect and not engine.finished
-	var sl: Label = spectate_box.get_node("SpectateLabel") as Label
-	sl.text = "Assistindo do banco" if engine.user_on_bench or engine.user_subbed_off else "Assistindo"
-	touch_root.visible = InputHub.active_scheme == "toque" and ctrl and not get_tree().paused and not engine.finished
+	(spectate_box.get_node("SpectateLabel") as Label).text = UIKit.tr_ui("Assistindo do banco") \
+		if engine.user_on_bench or engine.user_subbed_off else UIKit.tr_ui("Assistindo")
+	# contexto dos botões e dispositivo
+	_context = "attack"
+	if ctrl and not fb.has_ball and not _human_restart():
+		_context = "gk" if fb.is_goalkeeper else "defense"
+	var scheme: String = InputHub.active_scheme
+	var modal: bool = is_paused() or result_panel.visible or after_sub_panel.visible
+	touch.visible = scheme == "toque" and ctrl and not modal
+	touch.set_context(_context)
+	hints.visible = scheme != "toque" and ctrl and not modal and bool(Settings.get_value("controls", "button_hints", true))
+	if hints.visible:
+		hints.set_context(_context, scheme)
+
+
+func _human_restart() -> bool:
+	return engine.rules.state in MatchRules.RESTARTS and engine.rules.human_restart and not engine.rules.restart_executed
+
+
+func _refresh_info() -> void:
+	var st: String = engine.rules.state
+	var extra: String = ""
+	if st == "PENALTY_SHOOTOUT":
+		extra = "%s %d x %d" % [UIKit.tr_ui("Pênaltis:"), engine.rules.shootout_score("home"), engine.rules.shootout_score("away")]
+	elif st == "HALF_TIME":
+		extra = UIKit.tr_ui("Intervalo")
+	elif st in MatchRules.RESTARTS:
+		extra = UIKit.tr_ui(str({"KICKOFF": "Saída de bola", "THROW_IN": "Lateral", "CORNER": "Escanteio", "GOAL_KICK": "Tiro de meta",
+			"FREE_KICK": "Falta", "PENALTY": "Pênalti", "OFFSIDE": "Impedimento"}.get(st, "")))
+	if _human_restart() and engine.rules.restart_ready_t >= 0.0:
+		extra += " — " + UIKit.tr_ui("sua cobrança: Passe / Chute / Cruzar")
+	elif st == "PRE_MATCH":
+		extra = UIKit.tr_ui("Entrada dos times — aperte Passe para pular")
+	if info_label.text != extra:
+		info_label.text = extra

@@ -1346,3 +1346,181 @@ Idade só nos dados (sem envelhecimento visual). Save v3: o mundo vai em `user:/
 - Minijogos de treino são 3D simples (finalização, passe, drible, velocidade, cabeceio, reflexos, defesa); vale
   um polimento de animação/áudio (Agente 10).
 - Balanceamento de XP/propostas/prêmios foi feito por simulação de temporadas no teste; revisar com QA (Agente 11).
+
+---
+
+## [9A] Agente Sistemas do Modo Treinador — 2026-12-03
+
+**Escopo:** núcleo de regras da Carreira de Técnico, sem telas completas. Os 14 módulos ficam em `scripts/career/manager/`.
+A fachada é `ManagerCareer`; a 9B (telas) e a 9C (partida 3D) só precisam dela. Os módulos internos podem ser lidos
+para exibição.
+
+### Fonte única e onde cada dado mora
+- **`GameData.world`** guarda clubes, jogadores, escalação (`teams[t].lineup/bench`, com `manual = true` no clube do
+  técnico), a tática ativa (`teams[t].tactics`), a familiaridade (`teams[t].familiarity`), o bônus do técnico
+  (`teams[t].manager_bonus/card_factor`) e as finanças de todos os clubes (`teams[t].finance`).
+- Também no world: livres (`world.free_agents`), emprestados (`world.loans`), `world.market_stats`, a personalidade
+  (`players[p].personality`) e a marca do usuário (`world.user = {team_id, player_id:"", manager:true}`).
+- **`GameState.career`** (kind `"manager"`, mode `"career_manager"`) guarda só o estado do técnico: `manager` (XP,
+  nível, habilidades, reputação, troféus), `contract`, `board`, `events`, `news`, `press`, `training`, `market`
+  (negociações), `youth` (olheiros/promessas), `season`, `seasons`, `job_offers` e `tactic_presets`.
+- O world nunca é copiado. Um jogador só muda de clube por `TransferMarket.execute`, que valida tudo antes e depois
+  chama `CompetitionRunner.transfer_player`. Assim nenhum jogador fica em dois clubes.
+
+### API da fachada (`ManagerCareer`), todas `static`, com `c = GameState.career`
+| Grupo | Funções |
+|---|---|
+| criação | `clubs_for_setup(país, prestígio_máx)`, `create(spec, opções, world_opts)`, `start_with_world(spec, world)`. O spec é `{name, nationality, age, club_id, seed, start_year}`. |
+| estado | `is_active`, `employed`, `club_id`, `club_name`, `manager_name`, `dashboard(c)` (painel do hub), `inbox(c)` (pendências `{kind, ref, title, text, actions}`), `refresh_summary` |
+| tática | `tactics(c)`, `set_tactics(c, t)` (trocar a formação tira 40 % da familiaridade), `save_preset/load_preset`, `TacticsData.apply_quick(t, "segurar_resultado"\|"equilibrar"\|"buscar_vitoria")` |
+| elenco | `squad(c)` (linhas com status, moral, condição e contrato), `set_lineup(c, xi, banco)` (validado), `auto_lineup(c)`, `set_captain(c, pid)` |
+| jogos | `week_fixtures(c)`, `next_fixture(c)`, `simulate_fixture(c, fx)`, `prepare_match(c, fx, "team"\|"spectate")` → MatchConfig com `home_tactics/away_tactics`, `resolve_returned_match(c)`, `apply_match_result(c, info, res)` |
+| treino/base | `set_training(c, foco, intensidade)`, `train_now(c)`, `promote_youth(c, pid)`, `sign_prospect(c, id)`, `YouthAcademy.assign_scout(...)` |
+| mercado | `make_offer(c, pid, taxa, salário, anos, "compra"\|"emprestimo"\|"livre", semanas_empr, opção)`, `respond_offer(c, deal, "accept"\|"reject"\|"counter", taxa)`, `TransferMarket.accept_counter/improve`, `renew_player`, `release_player`, `TransferMarket.search(world, c, filtros)` |
+| diretoria/carreira | `accept_renewal(c)`, `accept_job(c, tid)`, `resign(c)`, `learn_skill(c, id)`, `press_answer(c, coletiva, q, a)` |
+| semana | `finish_week(c)` → `{week, results, events, news, sacked, ai_market, finance, training}`; `auto_week(c, assistente)` faz `finish_week` com decisões automáticas (usado em testes e pelo botão "simular semana") |
+| save | `save(slot)`, `load_slot(slot)`, `migrate_world(w)`, `migrate(c)` |
+
+**Ordem do laço semanal (`finish_week`):**
+1. Escalação válida.
+2. Treino, se ainda não feito.
+3. Jogos pendentes do técnico: simulados, ou os já jogados no 3D.
+4. `CompetitionRunner.advance_week`, que cuida do resto do mundo e da virada anual.
+5. Finanças, elenco (crises) e base.
+6. Mercado: empréstimos, IA e propostas.
+7. Elenco mínimo, inclusive dos clubes da IA.
+8. Troféus e fim de temporada.
+9. Diretoria: reunião, ultimato, demissão, renovação e vagas.
+10. Imprensa, depois notícias.
+
+### Eventos (`CareerEvents`)
+- Todo fato é gravado uma vez, no momento em que acontece, em `c.events.list` (são mantidos 700).
+- Formato: `{id, week, year, date, type, teams, players, data}`.
+- Consulta: `CareerEvents.query(c, {type, team, player, since_id, since_week, limit})`, do mais novo para o mais antigo.
+- Tipos: `match`, `injury`, `red_card`, `transfer`, `loan_return`, `option_exercised`, `release`, `contract_expired`,
+  `contract_renewed`, `transfer_interest`, `offer_received`, `offer_rejected`, `transfer_request`, `player_unhappy`,
+  `squad_conflict`, `position_dispute`, `youth_promoted`, `prospect_found`, `prospect_signed`, `trophy`, `season_end`,
+  `board_goals`, `board_warning`, `board_meeting`, `manager_sacked`, `manager_hired`, `manager_contract`, `job_offer`,
+  `press`, `level_up`, `promoted`, `relegated`, `bad_run`, `league_leader`, `budget`, `retired`, `world_news`.
+- O `data` de cada tipo está no cabeçalho de `career_events.gd`.
+- **Notícias** (`News`) e **coletivas** (`Press`) são geradas só a partir desses fatos. Cada notícia guarda o
+  `event_id`. `News.verify(c, world)` confere placares, destinos de transferência, rescisões e promoções contra o world.
+
+### Fórmulas principais (o detalhe está no cabeçalho de cada módulo)
+- **Simulação:**
+  - λ ∝ exp(0,046·(ataque − defesa)).
+  - A tática (`TacticsData.sim_modifiers`) mexe em ataque, defesa, meio, posse e cartões:
+    - mentalidade: ataque +3,2·m e defesa −2,6·m;
+    - pressão: meio e defesa +(p − 0,5)·4.
+  - A linha defensiva e o estilo também entram. Familiaridade (0–100) vale ±2 e o Estrategista +0,6 por nível.
+  - Quem joga fora de posição usa `Ratings.overall_at`.
+  - Moral e condição contam para todos os times: `(moral − 70)·0,05 + min(condição − 92, 0)·0,15`.
+- **Moral pós-jogo:** (±4 pelo resultado + (nota − 6,5)·2) × sensibilidade da personalidade × Motivador. Clássico ×1,5.
+- **Condição pós-jogo:** −22·min/90·(1,25 − fôlego/200) × desgaste da tática.
+- **Treino:**
+  - O XP de `Progression.training_xp` é multiplicado pela intensidade (0,6 / 1 / 1,35), pelo profissionalismo, pelo
+    Formador e pela estrutura, e é gasto na hora nos atributos do foco.
+  - Lesão: 0,2 / 0,6 / 1,4 % por semana. Familiaridade: +12 no treino tático.
+- **Mercado:**
+  - O vendedor aceita a partir de 97 % do pedido, e com 80 % ou mais devolve uma contraproposta.
+  - Pedido = valor × fator de contrato × titular 1,25 × (pediu para sair 0,8) × (vendedor no vermelho 0,85).
+  - O jogador decide pela vontade de mudar (ambição, lealdade, prestígio, papel esperado, reputação do técnico) e pelo
+    salário pedido.
+  - Uma mudança por janela por jogador. A janela fica aberta nas semanas 0–7 e 26–35. Livres podem ser contratados
+    fora da janela.
+- **Finanças:**
+  - Invariante: `balance == initial + carry + Σledger`. Taxa: o que um clube paga, o outro recebe.
+  - Despesas semanais: folha + técnico + staff + base.
+  - Receitas: TV, patrocínio e bilheteria (capacidade × ocupação pelo humor da torcida).
+  - Prêmios por posição e por títulos.
+- **Diretoria:**
+  - Confiança após o jogo: += (pontos − pontos esperados)·2,2.
+  - Reunião a cada 4 semanas. Abaixo de 30, ultimato. Abaixo de 15 com ultimato, demissão.
+  - No fim da temporada: meta principal falhou e confiança abaixo de 45, demissão. Rebaixado, demissão.
+  - Um clube aceita o técnico se a reputação for ≥ 18 + 12·(prestígio − 1).
+- **Personalidade:**
+  - Cinco traços de 1 a 20, determinísticos por id + nome, gerados por `SquadGenerator.make_personality` sem consumir
+    o RNG da geração. Os worlds gerados ficam idênticos aos de antes.
+  - Saves antigos são migrados com a mesma função e dão o mesmo resultado.
+
+### Integrações feitas em sistemas existentes (aditivas)
+- **`MatchSimulator`:** contexto opcional `tactics/familiarity/manager_bonus/card_factor`. Moral e condição contam para
+  todos. A posse passou a ficar entre 25 e 75.
+- **`CompetitionRunner`:**
+  - `repair_manual_lineup`: a escalação manual do técnico é respeitada e só tem os indisponíveis trocados.
+  - `team_context` repassa a tática.
+  - O `yearly_update` não renova contratos nem repõe o elenco do clube do técnico (isso é decisão dele), e não renova
+    contratos de livres.
+  - `fixture_info` ganhou `ko_slots/stage_type`.
+  - `record_result` aceita `minutes` int do resultado 3D. Isso corrige um crash latente em `_apply_stats`.
+- **`SaveSystem`:** `SAVE_VERSION` 4. O v3 → v4 chama `ManagerCareer.migrate_world` e `ManagerCareer.migrate`.
+- **`GameState.is_manager_career()`.**
+- **`SquadGenerator.make_personality`.**
+- **`scenes/menus/manager_setup.tscn`** (`scripts/career/manager/ui/manager_setup.gd`): criação mínima com nome,
+  nacionalidade, país do clube, prestígio máximo e clube. Gera o world numa thread, salva no 1º slot livre e abre
+  `ManagerCareer.ROUTES.hub`. Sem o hub, volta ao menu com um aviso. O cartão "CARREIRA DE TREINADOR" do menu já
+  apontava para essa rota.
+
+### Como a 9B usa
+- **Hub:**
+  - `dashboard(c)` traz data, próximo jogo, tabela, confiança, metas, finanças, reputação/XP, contagem da inbox e as
+    últimas notícias.
+  - `inbox(c)` traz as ações com seus `actions`.
+  - O botão "Avançar" chama `finish_week(c)`.
+- **Telas:**
+  - Elenco: `squad(c)`.
+  - Tática: `tactics`, `set_tactics` e `TacticsData.FORMATIONS/ROLES/slot_positions`. Para o campinho, usar o `TacticalBoard` da 7
+    com `TacticsData.slot_positions`.
+  - Treino: `TrainingPlan.FOCI/INTENSITY`.
+  - Mercado: `TransferMarket.search`, `make_offer`, `inbox`. O `NegotiationDialog` da 7 mostra deal/counter.
+  - Finanças: `ClubFinance.summary`. Base: `YouthAcademy.players/prospects/scouts`.
+  - Diretoria: `Board.state(c)`. Imprensa: `Press.pending(c)` + `press_answer`. Notícias: `News.latest(c, n)`.
+  - Habilidades: `ManagerProgression.skill_rows(c)` + `learn_skill`.
+- **Regras para as telas:**
+  - Nunca editar o world direto: sempre pelas funções acima, que validam e geram os fatos.
+  - Salvar com `ManagerCareer.save(slot)` (de preferência no fim de cada `finish_week`).
+
+### Como a 9C usa
+- `var fx := ManagerCareer.next_fixture(c)`, depois `var cfg := ManagerCareer.prepare_match(c, fx, "spectate"|"team")`.
+- Na sequência: `GameState.pending_match = cfg` e entrar na cena da partida.
+- O cfg traz `home_tactics/away_tactics` no formato do `TeamAI.apply_tactics`, com as escalações reais do world.
+- O adversário recebe uma tática coerente com o técnico da IA (`TacticsData.for_ai_manager`).
+- Mudanças rápidas durante o jogo: `TacticsData.apply_quick` + `TacticsData.to_match` aplicados ao TeamAI do usuário.
+- Na volta: `ManagerCareer.resolve_returned_match(c)` registra o resultado. Uma partida abandonada é simulada. Depois
+  vêm todas as consequências (moral, diretoria, XP, fatos). Em seguida, `finish_week(c)`.
+
+### Testes e medições
+- `tests/test_manager.gd` roda no smoke e tem 84 verificações. Usa o world reduzido BRA_1 + BRA_2 e cobre:
+  - personalidade em todos, determinística, com migração;
+  - criação e MatchConfig com táticas;
+  - tática alterando a simulação: buscar vitória marca e sofre mais; fora de posição e cansaço pioram o time;
+  - treino subindo atributos, condição e familiaridade;
+  - mercado: proposta baixa recusada, compra com taxa conservada, segunda mudança na janela bloqueada sem efeito,
+    sem orçamento, rescisão, livre, renovação, empréstimo e devolução;
+  - **3 temporadas** como técnico com checagem semanal: sem duplicados, elencos válidos (18–32, ≥ 2 goleiros),
+    finanças consistentes e notícias coerentes;
+  - IA com 58+ transferências reais (44+ entre clubes da IA registradas como fato), além de livres e empréstimos;
+  - regra de demissão;
+  - save/load no meio da temporada, continuando depois;
+  - save **v3 antigo** sem personalidade nem chaves novas, migrado e rodando;
+  - demissão por ultimato e novo emprego depois.
+- **World reduzido** (BRA_1 + BRA_2, desktop headless):
+  - semana média de 56 ms (pior 331 ms, na virada anual) e temporada de cerca de 3 s;
+  - criação em 0,25 s, save em 0,19 s e load em 0,14 s;
+  - um jogo simulado em cerca de 0,55 ms.
+- **World completo** (439 times, 11 180 jogadores), medido com `tests/dev/bench_manager.gd`:
+  - criação em 3,6 s;
+  - semana média de 230 ms (mediana 210, p90 314, pior 951 na virada anual);
+  - temporada de cerca de 12 s;
+  - save de 0,48 s.
+- Num celular médio (3–5× mais lento), a estimativa é de 0,7–1,2 s por semana e 40–60 s por temporada inteira
+  simulada. Isso é aceitável para "simular semana", mas o fim de semana deve ter um spinner ou rodar numa thread.
+
+### Pendências e observações
+- As telas do hub/tática/mercado/etc. ficam com a 9B, e a integração da partida 3D com a 9C. A rota
+  `scenes/career/manager/manager_hub.tscn` ainda não existe.
+- Os clubes da IA só ganham tática nos jogos contra o técnico. A simulação em massa continua sem tática para manter a
+  calibração das ligas.
+- O ledger detalhado só existe para o clube do técnico. Os clubes da IA têm saldo e totais da temporada.
+- A virada anual (semana 27) é o pico de tempo e é candidata a rodar numa thread.
+- `world_news` traz as manchetes resumidas do `CompetitionRunner`, que são fatos do mundo e não do técnico.

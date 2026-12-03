@@ -26,6 +26,7 @@ extends RefCounted
 ##   press            {topic, tone, quote, pid}         level_up {level, skill_points}
 ##   promoted / relegated {team, league}                bad_run {team, games, losses}
 ##   league_leader    {comp, team, points}              budget {team, transfer_budget, wage_budget}
+##   retired          {pid, name, age} (livre que encerrou a carreira)  world_news {text} (resumo do CompetitionRunner)
 
 const KEEP := 700
 

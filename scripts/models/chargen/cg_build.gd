@@ -172,7 +172,7 @@ static func body_mesh(base_p: Dictionary, lod: int, shapes: Dictionary, verbose:
 	var pos0: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var mesh := ArrayMesh.new()
-	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	var shape_arrays: Array = []
 	for nm: String in shapes:
 		var ps: Dictionary = base_p.duplicate()
@@ -184,15 +184,7 @@ static func body_mesh(base_p: Dictionary, lod: int, shapes: Dictionary, verbose:
 			push_error("CgBuild: shape '%s' mudou a topologia (%d != %d)" % [nm, pp.size(), pos0.size()])
 			continue
 		mesh.add_blend_shape(nm)
-		var nn: PackedVector3Array = normals_of(pp, idx)
-		var d := PackedVector3Array()
-		d.resize(pp.size())
-		for i: int in pp.size():
-			d[i] = pp[i] - pos0[i]
-		var sa: Array = []
-		sa.resize(Mesh.ARRAY_MAX)
-		sa[Mesh.ARRAY_VERTEX] = d
-		sa[Mesh.ARRAY_NORMAL] = nn
+		var sa: Array = CgAssets._shape_arrays(pp, pos0, idx)
 		shape_arrays.append(sa)
 		if verbose:
 			print("  shape %s (%d ms)" % [nm, Time.get_ticks_msec() - t0])

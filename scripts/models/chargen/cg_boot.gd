@@ -15,17 +15,17 @@ const KINDS: Array[String] = ["boots_redondas", "boots_laminas", "boots_mistas",
 ## Seções-chave (espaço do pé: x lateral, y cima, z para o bico; origem no chão sob o tornozelo):
 ## [centro, eixo, raio frente(dorso), lateral, trás(sola/calcanhar), medial]
 const SECTIONS: Array = [
-	[Vector3(0.0, 0.124, 0.004), Vector3(0, -1, 0.02), 0.047, 0.045, 0.050, 0.043],
-	[Vector3(0.0, 0.094, 0.004), Vector3(0, -1, 0.10), 0.048, 0.047, 0.056, 0.045],
-	[Vector3(0.0, 0.064, 0.012), Vector3(0, -0.74, 0.67), 0.046, 0.051, 0.066, 0.048],
-	[Vector3(0.0, 0.050, 0.048), Vector3(0, -0.26, 0.97), 0.044, 0.053, 0.047, 0.049],
-	[Vector3(0.003, 0.043, 0.098), Vector3(0, -0.12, 0.99), 0.037, 0.055, 0.040, 0.048],
-	[Vector3(0.005, 0.039, 0.146), Vector3(0, -0.07, 1.0), 0.030, 0.057, 0.035, 0.049],
-	[Vector3(0.004, 0.036, 0.186), Vector3(0, -0.03, 1.0), 0.024, 0.051, 0.031, 0.046],
-	[Vector3(0.002, 0.034, 0.214), Vector3(0, 0.06, 1.0), 0.018, 0.038, 0.027, 0.036],
-	[Vector3(0.0, 0.033, 0.230), Vector3(0, 0.18, 1.0), 0.011, 0.021, 0.020, 0.021],
+	[Vector3(0.0, 0.108, 0.004), Vector3(0, -1, 0.02), 0.046, 0.044, 0.049, 0.042],
+	[Vector3(0.0, 0.086, 0.004), Vector3(0, -1, 0.10), 0.047, 0.046, 0.055, 0.044],
+	[Vector3(0.0, 0.062, 0.012), Vector3(0, -0.74, 0.67), 0.044, 0.051, 0.064, 0.048],
+	[Vector3(0.0, 0.048, 0.048), Vector3(0, -0.26, 0.97), 0.040, 0.053, 0.045, 0.049],
+	[Vector3(0.003, 0.041, 0.098), Vector3(0, -0.12, 0.99), 0.032, 0.055, 0.038, 0.048],
+	[Vector3(0.005, 0.037, 0.146), Vector3(0, -0.07, 1.0), 0.025, 0.057, 0.033, 0.049],
+	[Vector3(0.004, 0.034, 0.186), Vector3(0, -0.03, 1.0), 0.019, 0.051, 0.029, 0.046],
+	[Vector3(0.002, 0.032, 0.214), Vector3(0, 0.06, 1.0), 0.014, 0.038, 0.025, 0.036],
+	[Vector3(0.0, 0.031, 0.230), Vector3(0, 0.18, 1.0), 0.009, 0.021, 0.019, 0.021],
 ]
-const TIP := Vector3(0.0, 0.032, 0.240)
+const TIP := Vector3(0.0, 0.030, 0.240)
 
 var kind: String
 var lod: int
@@ -363,12 +363,12 @@ func _tongue_and_laces() -> void:
 			for k: int in 13:
 				var a: float = PI * float(k) / 12.0
 				var dirv: Vector3 = across * float(side)
-				loop.append(c + dirv * (0.012 * sin(a) + 0.002) + along * (0.006 * cos(a)) + n0 * (0.003 * sin(a)))
+				loop.append(c + dirv * (0.011 * sin(a) + 0.002) + along * (0.006 * cos(a)) + n0 * (0.0015 * sin(a)))
 			_tube(loop, rad, sides, 54.0, false)
 			var tail: Array = []
 			for k: int in 6:
 				var t: float = float(k) / 5.0
-				tail.append(c + across * float(side) * (0.004 + 0.01 * t) - along * (0.004 + 0.026 * t) + n0 * (0.002 - 0.004 * t * t))
+				tail.append(c + across * float(side) * (0.004 + 0.008 * t) + along * (0.003 + 0.020 * t) + n0 * (0.002 - 0.0015 * t))
 			_tube(tail, rad * 0.95, sides, 54.0, true)
 
 
@@ -702,19 +702,15 @@ static func pair_mesh(kind_id: String, lod_level: int) -> ArrayMesh:
 	arr[Mesh.ARRAY_WEIGHTS] = b["weights"]
 	arr[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
-	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	var shapes: Array = []
 	for nm: String in CgAssets.BODY_SHAPES:
 		mesh.add_blend_shape(nm)
 		var pp: PackedVector3Array = y["pos"] if nm == "young" else pos0
-		var d := PackedVector3Array()
-		d.resize(pp.size())
-		for i: int in pp.size():
-			d[i] = pp[i] - pos0[i]
 		var sa: Array = []
 		sa.resize(Mesh.ARRAY_MAX)
-		sa[Mesh.ARRAY_VERTEX] = d
-		sa[Mesh.ARRAY_NORMAL] = _normals_cw(pp, idx)
+		sa[Mesh.ARRAY_VERTEX] = pp                      # absolutos (modo NORMALIZED)
+		sa[Mesh.ARRAY_NORMAL] = _normals_cw(pp, idx) if nm == "young" else arr[Mesh.ARRAY_NORMAL]
 		shapes.append(sa)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, shapes, {}, CgBuild.SURFACE_FLAGS)
 	mesh.resource_name = "%s_lod%d" % [kind_id, lod_level]

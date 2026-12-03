@@ -33,6 +33,7 @@ func run(host: Node) -> Array[String]:
 	_test_weights()
 	_test_faces(root)
 	_test_lods(root)
+	_test_shape_normals()
 	_test_aging(root)
 	await host.get_tree().process_frame
 	root.queue_free()
@@ -218,20 +219,21 @@ func _dist(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
 	return sqrt(s)
 
 
-## Maior deslocamento (m) entre as cabeças dos dois avatares, somando os deltas dos blend shapes do rosto.
+## Maior deslocamento (m) entre as cabeças dos dois avatares, somando os deltas (shape − base) dos blend shapes.
 func _head_shape_delta(a: PlayerAvatar, b: PlayerAvatar) -> float:
 	var m: ArrayMesh = a.body.mesh
 	var nv: int = m.surface_get_array_len(0)
 	var acc := PackedVector3Array()
 	acc.resize(nv)
 	var shapes: Array = m.surface_get_blend_shape_arrays(0)
+	var base: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for s: int in m.get_blend_shape_count():
 		var dw: float = a.body.get_blend_shape_value(s) - b.body.get_blend_shape_value(s)
 		if absf(dw) < 1e-5:
 			continue
 		var d: PackedVector3Array = shapes[s][Mesh.ARRAY_VERTEX]
 		for v: int in nv:
-			acc[v] += d[v] * dw
+			acc[v] += (d[v] - base[v]) * dw   # modo NORMALIZED: shapes absolutos
 	var mx: float = 0.0
 	for v: int in nv:
 		mx = maxf(mx, acc[v].length())
@@ -266,6 +268,29 @@ func _test_lods(root: Node3D) -> void:
 	check(CgAssets.body(1) == CgAssets.body(1), "malhas compartilhadas (cache)")
 	check(ResourceLoader.exists(CgAssets.body_path(0)) and ResourceLoader.exists(CgAssets.hair_path("afro", 0)),
 		"malhas gravadas em res://assets/characters/")
+
+
+## Regressão: no modo RELATIVO o Godot soma peso × normal do shape à normal base; com os pesos negativos do rosto a
+## normal da perna virava e a pele "engolia" o meião. Os shapes são NORMALIZED (absolutos) e um shape do rosto não
+## pode mexer na normal do corpo.
+func _test_shape_normals() -> void:
+	for m: ArrayMesh in [CgAssets.body(0), CgAssets.body(1), CgAssets.outfit([CgOutfit.shirt_id("v", false), "shorts",
+			"socks_high", "boots_redondas"], 0)]:
+		check(m.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED, "%s: blend shapes NORMALIZED" % m.resource_name)
+	var m: ArrayMesh = CgAssets.body(0)
+	var a: Array = m.surface_get_arrays(0)
+	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var shapes: Array = m.surface_get_blend_shape_arrays(0)
+	var bad: int = 0
+	for s: int in m.get_blend_shape_count():
+		if str(m.get_blend_shape_name(s)) in CgAssets.BODY_SHAPES:
+			continue
+		var sn: PackedVector3Array = shapes[s][Mesh.ARRAY_NORMAL]
+		for v: int in range(0, pos.size(), 13):
+			if pos[v].y < 1.2 and sn[v].dot(nrm[v]) < 0.99:
+				bad += 1
+	check(bad == 0, "shapes do rosto não mexem nas normais do corpo (%d)" % bad)
 
 
 # ------------------------------------------------------------------------------------------ idade

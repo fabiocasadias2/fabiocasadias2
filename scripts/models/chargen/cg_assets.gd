@@ -97,7 +97,7 @@ static func bake_body(lod: int, verbose: bool = true) -> Dictionary:
 	var nrm0: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var mesh := ArrayMesh.new()
-	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	var shape_arrays: Array = []
 	var runs: Dictionary = {"": res}
 	for nm: String in shapes_for_lod(lod):
@@ -109,7 +109,7 @@ static func bake_body(lod: int, verbose: bool = true) -> Dictionary:
 		if nm in BODY_SHAPES:
 			runs[nm] = rs
 		mesh.add_blend_shape(nm)
-		shape_arrays.append(_shape_arrays(pp, pos0, idx))
+		shape_arrays.append(_shape_arrays(pp, pos0, idx, nrm0))
 		if verbose:
 			print("  lod%d shape %s (%d ms)" % [lod, nm, Time.get_ticks_msec() - t0])
 	if lod < 2:
@@ -125,7 +125,7 @@ static func bake_body(lod: int, verbose: bool = true) -> Dictionary:
 					d = beard_thickness(nm, head, head.to_local(pos0[v])) * head.hs
 				pp2[v] = pos0[v] + nrm0[v] * d
 			mesh.add_blend_shape(nm)
-			shape_arrays.append(_shape_arrays(pp2, pos0, idx))
+			shape_arrays.append(_shape_arrays(pp2, pos0, idx, nrm0))
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, shape_arrays, {}, CgBuild.SURFACE_FLAGS)
 	mesh.resource_name = "player_body_lod%d" % lod
 	mesh.set_meta("rig", _rig_meta(res, runs.get("young", res)))
@@ -217,15 +217,20 @@ static func _gather(src: Variant, keep: PackedInt32Array, n: int) -> Variant:
 	return out
 
 
-static func _shape_arrays(pp: PackedVector3Array, pos0: PackedVector3Array, idx: PackedInt32Array) -> Array:
-	var nn: PackedVector3Array = CgBuild.normals_of(pp, idx)
-	var d := PackedVector3Array()
-	d.resize(pp.size())
-	for i: int in pp.size():
-		d[i] = pp[i] - pos0[i]
+static func _shape_arrays(pp: PackedVector3Array, pos0: PackedVector3Array, idx: PackedInt32Array,
+		nbase: PackedVector3Array = PackedVector3Array()) -> Array:
+	# Modo NORMALIZED (o Godot faz base·(1−Σw) + Σ w·shape): posições e normais ABSOLUTAS. No modo relativo o
+	# Godot SOMA w·normal do shape à normal base; com os pesos negativos do rosto a soma virava a normal da perna
+	# e o recuo da pele sob a roupa empurrava a pele 4 mm para fora (o meião sumia). `pos0` fica na assinatura.
 	var sa: Array = []
 	sa.resize(Mesh.ARRAY_MAX)
-	sa[Mesh.ARRAY_VERTEX] = d
+	sa[Mesh.ARRAY_VERTEX] = pp
+	var nn: PackedVector3Array = CgBuild.normals_of(pp, idx)
+	if nbase.size() == pp.size():
+		# mantém o "estilo" das normais da base (bordas duras, olhos): só soma a variação causada pelo shape
+		var n0: PackedVector3Array = CgBuild.normals_of(pos0, idx)
+		for i: int in nn.size():
+			nn[i] = nbase[i] if pp[i] == pos0[i] else (nn[i] - n0[i] + nbase[i]).normalized()
 	sa[Mesh.ARRAY_NORMAL] = nn
 	return sa
 
@@ -372,9 +377,7 @@ static func merge(meshes: Array) -> ArrayMesh:
 		for s: int in ns:
 			var sa: Array = bs[s] if s < bs.size() else []
 			if sa.is_empty():
-				var z := PackedVector3Array()
-				z.resize((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-				sacc[s][0].append_array(z)
+				sacc[s][0].append_array(a[Mesh.ARRAY_VERTEX])   # shape ausente = a própria base (modo NORMALIZED)
 				sacc[s][1].append_array(a[Mesh.ARRAY_NORMAL])
 			else:
 				sacc[s][0].append_array(sa[Mesh.ARRAY_VERTEX])
@@ -389,7 +392,7 @@ static func merge(meshes: Array) -> ArrayMesh:
 	acc[Mesh.ARRAY_INDEX] = idx
 	var shapes: Array = []
 	var out := ArrayMesh.new()
-	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	out.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	for s: int in ns:
 		out.add_blend_shape(first.get_blend_shape_name(s))
 		var sa2: Array = []

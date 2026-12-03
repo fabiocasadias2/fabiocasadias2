@@ -661,12 +661,12 @@ static func piece_mesh(piece: String, runs: Dictionary, lod: int) -> ArrayMesh:
 	var pos0: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 	var mesh := ArrayMesh.new()
-	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	var shapes: Array = []
 	for nm: String in CgAssets.BODY_SHAPES:
 		mesh.add_blend_shape(nm)
 		var pp: PackedVector3Array = realize(rec, body_ctx(runs[nm])) if runs.has(nm) else pos0
-		shapes.append(CgAssets._shape_arrays(pp, pos0, idx))
+		shapes.append(CgAssets._shape_arrays(pp, pos0, idx, arr[Mesh.ARRAY_NORMAL]))
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, shapes, {}, CgBuild.SURFACE_FLAGS)
 	mesh.resource_name = "%s_lod%d" % [piece, lod]
 	return mesh

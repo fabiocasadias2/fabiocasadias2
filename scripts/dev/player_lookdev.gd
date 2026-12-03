@@ -70,6 +70,8 @@ func _app(over: Dictionary = {}) -> Dictionary:
 	var a: Dictionary = {"skin_tone": int(args.get("skin", 4)), "hair_style": str(args.get("hair", "militar")),
 		"hair_color": "#2a1a10", "face": str(args.get("face", "oval")), "eye_color": "#5e3b1d", "brows": "media",
 		"nose": "medio", "beard": "nenhuma", "body_build": "atletico", "boots": "laranja_fogo"}
+	if args.has("acc"):
+		a["accessories"] = Array(str(args["acc"]).split(","))
 	for k: Variant in over:
 		a[k] = over[k]
 	return a
@@ -91,6 +93,20 @@ func _add(app: Dictionary, kit: Dictionary, pos: Vector3, yaw: float = 0.0, age:
 	av.build(a, kit, lod if lod >= 0 else int(args.get("lod", 0)))
 	av.position = pos
 	av.rotation.y = yaw + PI
+	if args.has("hidebody"):
+		av.body.visible = false
+	if args.has("noshapes"):
+		for mi: MeshInstance3D in [av.body, av.outfit]:
+			for k: int in mi.get_blend_shape_count():
+				mi.set_blend_shape_value(k, 0.0)
+			if args.has("oneshape"):
+				var si: int = mi.find_blend_shape_by_name(StringName(str(args["oneshape"])))
+				if si >= 0:
+					mi.set_blend_shape_value(si, 1.0)
+	if args.has("coverz"):
+		var cp: Vector4 = av.body.get_instance_shader_parameter("cover_params")
+		cp.z = float(args["coverz"])
+		av.body.set_instance_shader_parameter("cover_params", cp)
 	return av
 
 
@@ -115,7 +131,7 @@ func _view_rosto() -> void:
 
 
 func _view_idades() -> void:
-	var ages: Array = [15.0, 18.0, 25.0, 35.0]
+	var ages: Array = [15.0, 18.0, 26.0, 38.0]
 	for i: int in 4:
 		var app: Dictionary = _app({"beard": "nenhuma" if i < 2 else ("barba_curta" if i == 3 else "rala")})
 		_add(app, _kit(), Vector3(-1.5 + i * 1.0, 0, 0), -0.25, ages[i])
@@ -177,6 +193,58 @@ func _view_chuteiras() -> void:
 	_look(Vector3(0, 0.9, 4.6), Vector3(0, 0.12, -0.5), 30.0)
 
 
+## Calçados de perto (sem o corpo): os 6 modelos de lado (--sola=0) ou a sola de frente para a câmera (--sola=1).
+func _view_calcados() -> void:
+	var kinds: Array = CgBoot.KINDS
+	var cols: Array = [["#111111", "#f2c200"], ["#e8e8e8", "#c8102e"], ["#ff5a00", "#111111"], ["#1d3fbf", "#ffffff"],
+		["#f4f4f4", "#9a9a9a"], ["#2a1a10", "#1a120c"]]
+	var sole: bool = int(args.get("sola", 0)) == 1
+	for c: Node in get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh is PlaneMesh:
+			c.visible = not sole
+	for i: int in kinds.size():
+		var mi := MeshInstance3D.new()
+		mi.mesh = CgAssets.piece(kinds[i], 0)
+		mi.material_override = PlayerAvatar.outfit_material()
+		mi.set_instance_shader_parameter("boots_color", Color(cols[i][0]))
+		mi.set_instance_shader_parameter("boots2", Color(cols[i][1]))
+		mi.set_instance_shader_parameter("sole_color", Color(cols[i][1]).lerp(Color.WHITE, 0.3))
+		mi.set_instance_shader_parameter("kit_params", Vector4(0, [1, 0, 2, 5, 0, 0][i], 0, 0))
+		content.add_child(mi)
+		var col: int = i % 3
+		var row: int = i / 3
+		var x: float = -0.62 + float(col) * 0.62
+		var y: float = 0.40 - float(row) * 0.28
+		if sole:
+			# só o pé esquerdo (x < 0) aparece: sola virada para a câmera
+			mi.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(x + 0.1, y + 0.03, 0.0))
+		else:
+			mi.transform = Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(x - 0.02, y - 0.05, 0.0))
+		var l := Label3D.new()
+		l.text = str(kinds[i]).replace("boots_", "chuteira ").replace("shoes_", "")
+		l.font_size = 30
+		l.pixel_size = 0.0009
+		l.position = Vector3(x, y + 0.13, 0.05)
+		content.add_child(l)
+	_look(Vector3(0, 0.27, 1.45), Vector3(0, 0.25, 0), 36.0)
+
+
+## Peças de roupa cruas (sem corpo/esqueleto), lado a lado: --pecas=shorts,socks,socks_high
+func _view_pecas() -> void:
+	var ids: Array = Array(str(args.get("pecas", "socks,socks_high")).split(","))
+	for i: int in ids.size():
+		var mi := MeshInstance3D.new()
+		var body_part: bool = ids[i] == "body"
+		mi.mesh = CgAssets.body(0) if body_part else CgAssets.piece(ids[i], 0)
+		mi.material_override = PlayerAvatar.body_material() if body_part else PlayerAvatar.outfit_material()
+		mi.set_instance_shader_parameter("socks_color", Color("#c8102e"))
+		if body_part:
+			mi.set_instance_shader_parameter("cover_params", Vector4(0.36, 0.29, float(args.get("coverz", 0.43)), 1.0))
+		mi.position = Vector3(float(args.get("pecas_dx", 0.5)) * (float(i) - 0.5 * float(ids.size() - 1)), 0, 0)
+		content.add_child(mi)
+	_look(Vector3(0, 0.6, 3.0), Vector3(0, 0.4, 0), 30.0)
+
+
 func _view_menu() -> void:
 	var a: PlayerAvatar = _add(_app(), _kit(), Vector3.ZERO, -0.15, 19.0)
 	# pose de menu: braços relaxados atrás/ao lado do corpo
@@ -193,6 +261,8 @@ func _view_poses() -> void:
 	var names: Array = ["debug", "run", "shoot", "slide_tackle", "celebrate_ajoelhado_rezando"]
 	if args.has("anim"):
 		names = [str(args["anim"])]
+	if args.has("anims"):
+		names = Array(str(args["anims"]).split(","))
 	for i: int in names.size():
 		var av: PlayerAvatar = _add(_app(), _kit(), Vector3(-2.0 + i * 1.0, 0, 0), -0.7, 22.0)
 		if names[i] == "debug":

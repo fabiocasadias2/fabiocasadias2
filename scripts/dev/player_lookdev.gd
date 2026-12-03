@@ -299,8 +299,9 @@ func _view_alvo() -> void:
 	a.set_bone_rotation("UpperArmR", Quaternion(Vector3.BACK, -az) * Quaternion(Vector3.RIGHT, ax))
 	a.set_bone_rotation("ForearmL", Quaternion(Vector3.UP, float(args.get("fy", 0.9))) * Quaternion(Vector3.RIGHT, float(args.get("fx", -0.6))))
 	a.set_bone_rotation("ForearmR", Quaternion(Vector3.UP, -float(args.get("fy", 0.9))) * Quaternion(Vector3.RIGHT, float(args.get("fx", -0.6))))
-	a.set_bone_rotation("ThighL", Quaternion(Vector3.BACK, 0.11))
-	a.set_bone_rotation("ThighR", Quaternion(Vector3.BACK, -0.11))
+	var th: float = float(args.get("th", -0.11))
+	a.set_bone_rotation("ThighL", Quaternion(Vector3.BACK, th))
+	a.set_bone_rotation("ThighR", Quaternion(Vector3.BACK, -th))
 	_look(Vector3(0, 1.2, 5.6), Vector3(0, 0.86, 0), 25.0)
 
 

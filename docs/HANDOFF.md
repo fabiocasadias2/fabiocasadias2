@@ -917,3 +917,56 @@ await cp.finished                                                             # 
     é usado apenas perto da câmera (< 12 m). Num aparelho fraco, considere LOD0 só em menus e cutscenes.
   - Os draw calls subiram de ~55 para ~78 na câmera de TV.
 - Sem animação facial (o rig continua com 19 ossos). As expressões poderiam usar as blend shapes existentes no futuro.
+
+### [3D] Rodada de polimento — 2026-12-03 (cabelo e chuteira únicos, modelo-alvo)
+**Decisão do dono:** existe **um só corte de cabelo** (`curto`, "Curto texturizado") e **uma só chuteira**
+(`CgBoot.BOOT_KIND`, baixa e afilada). A variação agora é **só de cor** (cabelo: cor e tom, incluindo o grisalho do
+veterano; chuteira: cores e painéis).
+- Os ids antigos continuam válidos e são mapeados para o modelo único, então saves antigos não quebram:
+  - cabelo: `AppearanceIds.LEGACY_HAIR_STYLES` → `hair_style_id()` e `CgHair.STYLE_MAP`;
+  - chuteira: o `studs` saiu do catálogo e todo tipo de chuteira vira `BOOT_KIND`.
+- Os geradores, os `.res` e as telas de lookdev dos outros estilos foram removidos, e os testes foram ajustados.
+- **Rosto**:
+  - mandíbula em U, mais fina (gônio e ramo menores), com volume do orbicular e do bucinador; isso acabou com o
+    "focinho/bico";
+  - lábios finos e achatados, filtro e sulco nasolabial suaves;
+  - pescoço mais estreito, com esternocleidomastoideo sutil e sem mancha sob o queixo;
+  - dobra da pálpebra superior;
+  - normais da pele vindas do **gradiente do SDF** (`CgBuild.head_normals`), o que acabou com as estrias e as bandas;
+  - a faixa horizontal na altura dos olhos (um `step` no shader) foi corrigida;
+  - densidade de linhas da malha suave (`row_pitches` por nós);
+  - corrigido o sinal das normais nos blend shapes (`_shape_arrays`);
+  - jovem (15 anos): rosto mais redondo, menos mandíbula e ombros mais estreitos.
+- **Pele**: o tom 0 não estoura mais (compressão de luminância), poros sem aliasing (fade por `fwidth`), especular
+  mais suave e sobrancelhas mais grossas e escuras.
+- **Cabelo**:
+  - casca escura, mais fitas com fibras em alpha scissor e brilho Kajiya-Kay;
+  - franja curta, laterais curtas e topo com volume;
+  - linha de implantação irregular pintada no couro;
+  - triângulos: LOD0 4068, LOD1 1024, LOD2 304.
+- **Chuteira**: perfil mais baixo, colarinho baixo e bico afilado. A pele do pé não atravessa mais o calçado.
+- **Uniforme (alvo)**: gola V com debrum, 3 listras finas no ombro, calção mais longo e manga um pouco mais solta.
+- **Lookdev** (`scripts/dev/player_lookdev.gd`):
+  - novas vistas `close` (3 cabeças), `macro` (`--yaw --fov --dy`) e `alvo` (pose do modelo-alvo,
+    `--th --ax --az --fx --fy`);
+  - flags `--wire`, `--dbgnormal`, `--unshaded`, `--nohair` e `--noshadow`.
+- **Bake rápido para iterar**: `CG_FAST=1 godot --headless -s res://tools/build_characters.gd -- body0` faz só o LOD0
+  do corpo, com menos formas (~17 s, contra ~100 s do bake completo).
+- **Capturas** atualizadas em `docs/capturas/jogadores_v2/`, mais a nova `comparacao_alvo.png` (referência × jogo,
+  lado a lado).
+
+**Autocrítica (o que ainda falta):**
+- **Rosto**: ainda não é fotorrealista.
+  - A boca tende a um meio sorriso.
+  - O terço médio ainda é um pouco longo.
+  - Os olhos ficam abertos demais.
+  - As maçãs aparecem pouco sob luz frontal.
+- **Comparação com o alvo**:
+  - a camisa fica "inflada" no tronco;
+  - com os braços para trás, a manga é engolida pelo tronco (é a pele/skinning da camisa: os braços não aparecem
+    como na referência);
+  - os quadris e coxas estão pesados;
+  - o pescoço parece longo, e a cabeça um pouco pequena em relação à referência;
+  - o cabelo ainda tem pouco volume no topo comparado ao alvo.
+- **Cabelo**: a casca ainda brilha um pouco sob luz rasante, e há fitas soltas na borda lateral.
+- **Chuteira**: falta mais definição da sola e dos cravos em close.

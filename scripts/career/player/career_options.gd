@@ -18,8 +18,8 @@ func _build_career() -> void:
 	var v: VBoxContainer = UIKit.vbox(10)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_top = 110
-	v.offset_left = 220
-	v.offset_right = -220
+	v.offset_left = 160
+	v.offset_right = -160
 	body.add_child(v)
 	var cur: float = float(o.get("half_minutes", 5.0))
 	var best: float = 5.0

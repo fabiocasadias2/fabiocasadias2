@@ -24,6 +24,9 @@ var done: bool = false
 
 
 func _ready() -> void:
+	var demo: String = str(SceneRouter.payload.get("demo", ""))
+	if demo != "" and not PlayerCareer.is_active(GameState.career):
+		CareerScreen.demo_career(demo)
 	c = GameState.career
 	cam = Camera3D.new()
 	cam.name = "Camera"
@@ -66,6 +69,7 @@ func _build_ui() -> void:
 		Vector4(28, 14, 28, 16)))
 	dialog_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	dialog_panel.custom_minimum_size = Vector2(1100, 0)
+	dialog_panel.size = Vector2(1100, 120)
 	dialog_panel.visible = false
 	root.add_child(dialog_panel)
 	var v: VBoxContainer = UIKit.vbox(4)
@@ -76,6 +80,7 @@ func _build_ui() -> void:
 	dialog_text = UIKit.label("", "HeaderLabel")
 	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialog_text.add_theme_font_size_override("font_size", 30)
+	dialog_text.custom_minimum_size = Vector2(1040, 0)
 	v.add_child(dialog_text)
 
 

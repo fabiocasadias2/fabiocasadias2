@@ -1264,3 +1264,85 @@ tem os 5 placeholders e o PONTO DE TROCA para os `.glb` do dono.
 - Na captura a pele do fixture 1 sai clara (cor de vértice linear do gerador de teste); modelos com textura não têm isso.
 - O retarget alinha direções dos segmentos (não torção do osso); torção do antebraço/mão vem do modelo como está.
 - FBX não foi testado com arquivo real (o importador do Godot 4.7 usa ufbx; o resto do pipeline é o mesmo).
+
+---
+
+## [8] Agente Carreira de Jogador — 2026-12-03
+
+### Entregue
+Modo **CARREIRA DE JOGADOR** completo, ligado ao cartão do menu principal (`main_menu.gd` → `career_slots.tscn`).
+Fonte única de dados: o mundo continua em `GameData.world` (CompetitionRunner); a carreira fica em
+`GameState.career` (dicionário com `mode:"player"`, `version`, `player_id`, `phase` base|pro|retired, contrato,
+confiança do técnico, mensagens, temporadas, troféus, prêmios, seleção, ofertas, opções, log).
+
+Fluxo:
+1. **Slots** (`career_slots`) → novo / continuar / apagar (SaveSystem, 3 slots).
+2. **Criação** (`player_creation`): nome, sobrenome, apelido, nacionalidade, posição (inclui GOL), pé, número,
+   estilo de jogo (arquétipo com efeitos reais em atributos/Traits e no custo do upgrade). Sem escolha visual:
+   aparência só `model_id` 1..5 (MODELOS_DO_DONO). O mundo é criado numa thread; clube formador do país do jogador.
+3. **Filme da infância** (`intro_film`, Node3D): menino na várzea + olheiro (diálogo com legendas), pulável.
+4. **Base 15–17** (CareerYouth): Sub-15/Sub-17/Sub-20 com liga própria simulada; proposta profissional aos 17–18
+   (CareerMarket.check_pro_offers) → **contrato** (tela_5) → **apresentação** (`presentation`: camisa no gramado do
+   clube + aperto de mão com o técnico no CT, diálogo). Modo `trophy` da mesma cena para títulos.
+5. **HUB** (`career_hub`, tela_2): jogador 3D, próximo/último jogo, ação principal (Treino / Dia de jogo /
+   Avançar semana), cartões Calendário, Upgrade, Mensagens, Contratos, Estatísticas, Seleção; confiança do técnico,
+   Simular semana, salvar, opções.
+6. **Semana**: 1 treino (minijogo 3D `training_drill` ou simulado, nota S/A/B/C/D → XP, chance +1 atributo,
+   confiança) → jogos da semana (jogar 3D ou simular; titular/banco/fora pela confiança; `user_on_bench` +
+   `user_sub_minute`) → `finish_week` (CompetitionRunner avança, propostas, seleção, aniversário, fim de ano,
+   troféus/prêmios, autosave).
+7. **Upgrade** (`career_upgrade`, tela_6): radar, 6 cartões (custo XP / atual / máximo pelo potencial, FOCO do
+   arquétipo), AUTO, RESETAR, MELHORAR.
+8. **Mensagens do técnico** (`career_messages`): respostas mudam confiança/moral. Na partida 3D a extensão
+   `match_coach_link.gd` usa `show_coach_message` no intervalo/gols/substituição; as respostas voltam via
+   `GameState.session["coach_replies"]`.
+9. **Calendário** (`career_calendar`, tela_4): CalendarMonth do Agente 7 com jogos/treinos/janelas.
+10. **Contratos** (`career_contracts`, tela_5): renovação, empréstimo, transferência, contraproposta, pedido de
+    transferência, agente (5% do salário, propostas melhores), retorno de empréstimo, fim de contrato/agente livre.
+11. **Seleção** (`career_national`): Sub-17/Sub-20 (CareerNational, datas FIFA) e principal (convocação do world).
+12. **Estatísticas** (`career_stats`, tela_7): visão geral, temporada, histórico por ano/clube, prêmios e troféus,
+    **Aposentadoria** (opcional a partir de 33; forçada aos 40 ou overall muito baixo).
+13. **Opções** (`career_options`): duração da partida 2–90 min (10 min = 5+5; prorrogação = metade de um tempo),
+    dificuldade, começar no banco, autosave, salvar, sair.
+Idade só nos dados (sem envelhecimento visual). Save v3: o mundo vai em `user://world_N.bin`
+(CompetitionRunner.save_world), migração v2→v3 e `PlayerCareer.migrate` para carreiras antigas.
+
+### APIs / arquivos principais
+- `scripts/career/player/player_career.gd` — **PlayerCareer** (estático): `ROUTES`, `create(spec, options, world_options)`,
+  `start_with_world(spec, world, options)`, `player(c)`, `player_name(c)`, `is_active(c)`, `next_fixture(c)`,
+  `pending_fixtures(c)`, `status_for(c, fx)`, `simulate_fixture(c, fx)`, `prepare_match(c, fx)` (MatchConfig com
+  `control_mode single_player`, `user_on_bench`, `user_sub_minute`, `half_minutes`, `extra_half_minutes`, `extensions`),
+  `resolve_returned_match(c)`, `apply_result(...)`, `train(c, drill, score01)`, `simulate_training(c)`, `finish_week(c)`,
+  `auto_week(c)`, `agenda(c)`, `totals(c)`, `can_retire(c)`, `retire(c)`, `save(slot)`, `load_slot(slot)`, `migrate(c)`.
+- Lógica: `player_archetypes.gd` (PlayerArchetypes), `career_coach.gd` (CareerCoach: confiança, escalação,
+  mensagens), `training_grades.gd` (TrainingGrades), `career_upgrade.gd` (CareerUpgrade), `career_youth.gd`
+  (CareerYouth), `career_national.gd` (CareerNational), `career_market.gd` (CareerMarket).
+- UI: `career_screen.gd` (CareerScreen base: faixa do jogador, chips, `user_kit`, `user_model`, `demo_career`),
+  `career_cine.gd` (CareerCine base das cinemáticas: estádio, pessoas, `play_dialog`, pular) e uma cena por tela
+  em `scenes/career/player/`.
+- Motor: `scripts/match/match.gd` ganhou `_load_extensions()` (scripts em `config.extensions` recebem `setup(engine)`).
+- `scripts/autoload/save_system.gd`: SAVE_VERSION 3, `world_path(slot)`.
+
+### Como testar
+- `tests/test_player_career.gd` (95 verificações: criação, arquétipos, base, profissional, treino, upgrade,
+  mensagens, banco, mercado, seleção, temporada completa, prêmios, aposentadoria, save/load/migração).
+- `tools/check.sh` passa (CHECK OK).
+- Capturas 2400x1080 em `docs/capturas/carreira_jogador/` (01 criação … 12 convocação, 10b aperto de mão).
+  Payload de desenvolvimento `{"demo":"youth"|"pro"|"veteran"}` monta uma carreira de exemplo em qualquer tela
+  (inclusive cinemáticas e `training_drill` com `{"drill":"finalizacao","auto":true}`).
+
+### Onde o 9A (Carreira de Técnico) reaproveita
+- `CareerScreen`/`CareerCine` (bases de tela e cinemática), `career_calendar` (agenda + CalendarMonth),
+  `career_contracts` (cartões de proposta tela_5), `CareerCoach.add_message/answer` (caixa de mensagens — trocar o
+  remetente por diretoria), `PlayerCareer.agenda`, `apply_world_lineup`, `league_awards`, o save v3 com mundo em
+  arquivo separado e o mecanismo `config.extensions` do motor para ligar UI de carreira dentro da partida.
+- A carreira de técnico deve usar `mode:"coach"` em `GameState.career` (PlayerCareer.is_active só aceita "player").
+
+### Pendências / avisos
+- A camisa segurada na apresentação é um bloco simples (pose `hold_shirt` do Agente 6/4); um modelo de camisa
+  dobrada melhoraria o plano.
+- Seleção principal depende da convocação do world (CompetitionRunner); jogos da seleção principal são simulados
+  pelo world, só os de base têm fixture próprio jogável.
+- Minijogos de treino são 3D simples (finalização, passe, drible, velocidade, cabeceio, reflexos, defesa); vale
+  um polimento de animação/áudio (Agente 10).
+- Balanceamento de XP/propostas/prêmios foi feito por simulação de temporadas no teste; revisar com QA (Agente 11).

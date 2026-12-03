@@ -75,6 +75,9 @@ var finished_result: Dictionary = {}
 func _ready() -> void:
 	name = "TrainingDrill"
 	rng.randomize()
+	var demo: String = str(SceneRouter.payload.get("demo", ""))
+	if demo != "" and not PlayerCareer.is_active(GameState.career):
+		CareerScreen.demo_career(demo)
 	c = GameState.career
 	drill = str(SceneRouter.payload.get("drill", "finalizacao"))
 	auto = bool(SceneRouter.payload.get("auto", false)) or (DevTools != null and DevTools.args.has("bot"))

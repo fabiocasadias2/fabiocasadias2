@@ -48,7 +48,7 @@ func _build_career() -> void:
 		var card: UIMenuCard = UIMenuCard.create(str(d["name"]), str(d["icon"]), UITheme.BLUE.darkened(0.1) if not done else UITheme.DARK_2,
 			str(d.get("description", "")), badge)
 		card.name = "Drill_" + id
-		card.custom_minimum_size = Vector2(500, 210)
+		card.custom_minimum_size = Vector2(350, 190)
 		card.banner_color = UITheme.RED if not done else Color(0, 0, 0, 0.4)
 		card.disabled = done
 		card.pressed.connect(func() -> void: SceneRouter.goto(PlayerCareer.ROUTES["drill"], {"drill": id}))

@@ -25,14 +25,14 @@ func _build_career() -> void:
 	move_child(stage, bg.get_index() + 1)
 	stage.setup({"scenery": "arena_moderna", "time_of_day": "tarde", "quality": 1})
 	stage.add_player(CareerScreen.user_model(c), CareerScreen.user_kit(c), Vector3(0, 0, 0), 0.15, "vitrine_bracos_tras")
-	stage.aim_camera(Vector3(3.15, 1.3, 5.6), Vector3(3.15, 1.15, 0), 36.0, false)
+	stage.aim_camera(Vector3(2.5, 1.3, 5.6), Vector3(2.5, 1.15, 0), 36.0, false)
 	var v: VBoxContainer = UIKit.vbox(0)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.offset_top = 40
 	body.add_child(v)
 	tab_bar = UITabs.new()
 	tab_bar.name = "Tabs"
-	tab_bar.custom_minimum_size = Vector2(1000, 72)
+	tab_bar.custom_minimum_size = Vector2(760, 64)
 	tab_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	tab_bar.setup(["Visão geral", "Temporada", "Histórico", "Prêmios"], "top")
 	tab_bar.tab_changed.connect(_show)
@@ -70,7 +70,7 @@ func _player_panel() -> PanelContainer:
 	var p: Dictionary = PlayerCareer.player(c)
 	var pan := PanelContainer.new()
 	pan.add_theme_stylebox_override("panel", UITheme.panel(Color(0.04, 0.06, 0.2, 0.35), 0, Color(0, 0, 0, 0), 0, Vector4(18, 14, 18, 18)))
-	pan.custom_minimum_size = Vector2(520, 0)
+	pan.custom_minimum_size = Vector2(380, 0)
 	pan.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v: VBoxContainer = UIKit.vbox(6)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -90,7 +90,7 @@ func _player_panel() -> PanelContainer:
 	var nv: VBoxContainer = UIKit.vbox(4)
 	nb.add_child(nv)
 	var nm: Label = UIKit.label(str(p.get("display_name", "")), "HeaderLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	nm.add_theme_font_size_override("font_size", 36)
+	nm.add_theme_font_size_override("font_size", 30)
 	nv.add_child(nm)
 	var meta: HBoxContainer = UIKit.hbox(8)
 	meta.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -134,7 +134,7 @@ func _with_side(main: Control) -> void:
 	content.add_child(h)
 	h.add_child(main)
 	var side := VBoxContainer.new()
-	side.custom_minimum_size = Vector2(460, 0)
+	side.custom_minimum_size = Vector2(320, 0)
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pan := PanelContainer.new()
@@ -143,7 +143,7 @@ func _with_side(main: Control) -> void:
 	h.add_child(pan)
 	pan.add_child(side)
 	var trophies: Array = c.get("history", {}).get("trophies", [])
-	var ic := UIIcon.make("trophy", 160, Color(1, 1, 1, 0.35 if trophies.is_empty() else 0.9))
+	var ic := UIIcon.make("trophy", 120, Color(1, 1, 1, 0.35 if trophies.is_empty() else 0.9))
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	side.add_child(ic)
 	if trophies.is_empty():
@@ -247,7 +247,7 @@ func _awards() -> void:
 	h.add_child(g)
 	var lp := PanelContainer.new()
 	lp.add_theme_stylebox_override("panel", UITheme.panel(Color(UITheme.NAVY, 0.88), 0, Color(0, 0, 0, 0), 0, Vector4(18, 12, 18, 12)))
-	lp.custom_minimum_size = Vector2(560, 0)
+	lp.custom_minimum_size = Vector2(440, 0)
 	h.add_child(lp)
 	var lv: VBoxContainer = UIKit.vbox(6)
 	lp.add_child(lv)

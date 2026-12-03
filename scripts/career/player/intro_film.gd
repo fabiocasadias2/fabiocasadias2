@@ -55,10 +55,10 @@ func _scout_part() -> void:
 	var mid: Vector3 = kp.lerp(sp, 0.5)
 	var tr := CinematicTrack.new("olheiro")
 	tr.shot(4.0).move(mid + Vector3(0, 1.4, 4.6), mid + Vector3(0.2, 1.25, 3.6)).look(mid + Vector3(0, 1.05, 0)).fov(42.0).bars(0.1).fades(0.6)
-	tr.shot(4.0).move(kp + Vector3(-0.8, 1.15, 0.55), kp + Vector3(-0.7, 1.12, 0.5)).look(sp + Vector3(0, 1.55, 0)).fov(36.0).bars(0.1).with_blend(0.4)
 	tr.shot(4.0).move(sp + Vector3(0.9, 1.55, 0.6), sp + Vector3(0.75, 1.5, 0.55)).look(kp + Vector3(0, 1.0, 0)).fov(36.0).bars(0.1).with_blend(0.4)
-	tr.shot(4.0).move(kp + Vector3(-0.8, 1.15, 0.55), kp + Vector3(-0.7, 1.12, 0.5)).look(sp + Vector3(0, 1.55, 0)).fov(32.0).bars(0.1).with_blend(0.4)
+	tr.shot(4.0).move(kp + Vector3(-0.8, 1.15, 0.55), kp + Vector3(-0.7, 1.12, 0.5)).look(sp + Vector3(0, 1.55, 0)).fov(36.0).bars(0.1).with_blend(0.4)
 	tr.shot(4.0).move(sp + Vector3(0.9, 1.55, 0.6), sp + Vector3(0.75, 1.5, 0.55)).look(kp + Vector3(0, 1.0, 0)).fov(34.0).bars(0.1).with_blend(0.4)
+	tr.shot(4.0).move(kp + Vector3(-0.8, 1.15, 0.55), kp + Vector3(-0.7, 1.12, 0.5)).look(sp + Vector3(0, 1.55, 0)).fov(32.0).bars(0.1).with_blend(0.4)
 	tr.shot(4.6).move(mid + Vector3(0, 1.3, 3.6), mid + Vector3(-2.5, 4.5, 8.0)).look(mid + Vector3(0, 1.0, 0)).fov(44.0, 52.0).bars(0.1) \
 		.with_blend(0.5).fades(0.0, 1.2).with_caption("RUMO AO ESTRELATO", club_name)
 	play_track(tr)

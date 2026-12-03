@@ -42,7 +42,7 @@ func _build_backdrop() -> void:
 	add_child(stage)
 	stage.setup({"scenery": "ct_treino", "time_of_day": "tarde", "quality": 1})
 	stage.add_player(model_id, _kit(), Vector3(0, 0, 0), 0.25, "vitrine_bola")
-	stage.aim_camera(Vector3(1.55, 1.25, 4.3), Vector3(1.55, 1.0, 0), 34.0, false)
+	stage.aim_camera(Vector3(1.9, 1.2, 4.6), Vector3(1.9, 1.0, 0), 34.0, false)
 
 
 func _kit() -> Dictionary:
@@ -61,6 +61,7 @@ func _build() -> void:
 	body.add_child(root)
 	var left: VBoxContainer = UIKit.vbox(10)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.custom_minimum_size = Vector2(420, 0)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(left)
 	left.add_child(UIKit.vsep(60))
@@ -69,6 +70,8 @@ func _build() -> void:
 	bh.add_child(UIScreen.make_banner("Crie seu jogador", 32))
 	left.add_child(UIKit.expand())
 	club_label = UIKit.label("", "HeaderLabel")
+	club_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	club_label.custom_minimum_size = Vector2(420, 0)
 	var cp := PanelContainer.new()
 	cp.theme_type_variation = "GlassPanel"
 	cp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

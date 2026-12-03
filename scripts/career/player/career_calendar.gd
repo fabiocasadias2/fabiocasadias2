@@ -36,7 +36,7 @@ func _build_career() -> void:
 	cal.day_selected.connect(func(ds: String, _e: Dictionary) -> void: _show_day(ds))
 	lv.add_child(make_bottom_bar())
 	var rv: VBoxContainer = UIKit.vbox(10)
-	rv.custom_minimum_size = Vector2(560, 0)
+	rv.custom_minimum_size = Vector2(500, 0)
 	root.add_child(rv)
 	rv.add_child(make_player_strip())
 	var dp := PanelContainer.new()

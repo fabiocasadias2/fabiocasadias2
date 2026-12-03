@@ -19,7 +19,7 @@ func _build_career() -> void:
 	root.offset_top = 80
 	body.add_child(root)
 	var lv: VBoxContainer = UIKit.vbox(10)
-	lv.custom_minimum_size = Vector2(760, 0)
+	lv.custom_minimum_size = Vector2(560, 0)
 	root.add_child(lv)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -65,7 +65,7 @@ func _fill_list() -> void:
 		var md: Dictionary = m
 		var pending: bool = int(md["answered"]) < 0 and not (md["replies"] as Array).is_empty()
 		var y: int = SeasonCalendar.year_of(int(w["base_year"]), int(md["week"]))
-		var when: String = SeasonCalendar.week_label(y, SeasonCalendar.week_of_year(int(md["week"])))
+		var when: String = "Sem. %d/%d" % [SeasonCalendar.week_of_year(int(md["week"])), y]
 		var txt: String = "%s · %s\n%s" % [str(md["from"]), when, _short(str(md["text"]))]
 		var b: Button = UIKit.button(txt, "PrimaryButton" if pending else "DarkButton", "message" if pending else "check", Vector2(0, 92))
 		b.name = "Msg_" + str(md["id"])

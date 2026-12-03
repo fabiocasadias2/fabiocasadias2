@@ -29,14 +29,14 @@ func _build_career() -> void:
 	move_child(stage, bg.get_index() + 1)
 	stage.setup({"scenery": "", "floor": false})
 	stage.add_player(CareerScreen.user_model(c), CareerScreen.user_kit(c), Vector3(0, 0, 0), 0.0, "vitrine_bracos_tras")
-	stage.aim_camera(Vector3(1.05, 1.05, 4.4), Vector3(1.05, 0.98, 0), 34.0, false)
+	stage.aim_camera(Vector3(0.98, 1.05, 4.6), Vector3(0.98, 0.98, 0), 34.0, false)
 	var root: HBoxContainer = UIKit.hbox(10)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.offset_top = 76
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(root)
 	var left: VBoxContainer = UIKit.vbox(10)
-	left.custom_minimum_size = Vector2(520, 0)
+	left.custom_minimum_size = Vector2(380, 0)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(left)
 	var nm := PanelContainer.new()
@@ -54,7 +54,7 @@ func _build_career() -> void:
 	left.add_child(nm)
 	radar = RadarChart.new()
 	radar.name = "Radar"
-	radar.custom_minimum_size = Vector2(500, 500)
+	radar.custom_minimum_size = Vector2(360, 360)
 	radar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(radar)
 	var mid := Control.new()
@@ -62,7 +62,7 @@ func _build_career() -> void:
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(mid)
 	var right: VBoxContainer = UIKit.vbox(10)
-	right.custom_minimum_size = Vector2(1000, 0)
+	right.custom_minimum_size = Vector2(800, 0)
 	root.add_child(right)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UITheme.panel(Color(UITheme.NAVY_2, 0.85), 0, Color(0, 0, 0, 0), 0, Vector4(22, 12, 22, 22)))
@@ -92,7 +92,7 @@ func _build_career() -> void:
 	for g: Variant in up.group_ids():
 		var b := Button.new()
 		b.name = "Card_" + str(g)
-		b.custom_minimum_size = Vector2(310, 250)
+		b.custom_minimum_size = Vector2(240, 190)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_buy.bind(str(g)))
@@ -107,7 +107,7 @@ func _build_career() -> void:
 		up.reset()
 		_refresh())
 	bar.add_child(rb)
-	var ab: Button = UIKit.button("Auto", "DarkButton", "up", Vector2(220, 72))
+	var ab: Button = UIKit.button("Auto", "DarkButton", "up", Vector2(180, 64))
 	ab.name = "Auto"
 	ab.pressed.connect(func() -> void:
 		if up.auto() == 0:
@@ -120,7 +120,7 @@ func _build_career() -> void:
 	xv.add_child(xp_label)
 	pending_label = UIKit.label("", "SmallLabel", HORIZONTAL_ALIGNMENT_RIGHT)
 	xv.add_child(pending_label)
-	commit_button = UIKit.button("Melhorar", "PrimaryButton", "check", Vector2(300, 72))
+	commit_button = UIKit.button("Melhorar", "PrimaryButton", "check", Vector2(240, 64))
 	commit_button.name = "Commit"
 	commit_button.pressed.connect(_commit)
 	bar.add_child(commit_button)
@@ -195,7 +195,7 @@ func _draw_card(b: Button, inf: Dictionary) -> void:
 	cl.text = ct
 	cost.add_child(cl)
 	lv.add_child(cost)
-	var ic := UIIcon.make(str(inf["icon"]), 86, UITheme.WHITE)
+	var ic := UIIcon.make(str(inf["icon"]), 64, UITheme.WHITE)
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ic.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -203,7 +203,7 @@ func _draw_card(b: Button, inf: Dictionary) -> void:
 	var nl: Label = UIKit.label(str(inf["id"]), "HeaderLabel", HORIZONTAL_ALIGNMENT_CENTER)
 	lv.add_child(nl)
 	var rv: VBoxContainer = UIKit.vbox(0)
-	rv.custom_minimum_size = Vector2(120, 0)
+	rv.custom_minimum_size = Vector2(96, 0)
 	rv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(rv)
 	var mx: Label = UIKit.label("MÁX %d" % int(inf["max"]), "SmallLabel", HORIZONTAL_ALIGNMENT_CENTER)
@@ -220,7 +220,7 @@ func _draw_card(b: Button, inf: Dictionary) -> void:
 		Color(0, 0, 0, 0), 0, Vector4(8, 8, 8, 8)))
 	rv.add_child(vp)
 	var vl: Label = UIKit.label(str(int(inf["value"])), "TitleLabel", HORIZONTAL_ALIGNMENT_CENTER)
-	vl.add_theme_font_size_override("font_size", 52)
+	vl.add_theme_font_size_override("font_size", 42)
 	vp.add_child(vl)
 	rv.add_child(UIKit.expand())
 	var gn: Label = UIKit.label(str(inf["name"]), "SmallLabel", HORIZONTAL_ALIGNMENT_CENTER)

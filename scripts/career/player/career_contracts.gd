@@ -21,10 +21,10 @@ func _build_career() -> void:
 	frame.add_theme_stylebox_override("panel", UITheme.panel(Color(UITheme.NAVY_2, 0.92), 0, Color(0, 0, 0, 0), 0, Vector4(28, 16, 28, 24)))
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(frame)
-	var row: HBoxContainer = UIKit.hbox(30)
+	var row: HBoxContainer = UIKit.hbox(18)
 	frame.add_child(row)
 	var left: VBoxContainer = UIKit.vbox(14)
-	left.custom_minimum_size = Vector2(640, 0)
+	left.custom_minimum_size = Vector2(400, 0)
 	row.add_child(left)
 	left.add_child(section_title("Renovação"))
 	var ren: Dictionary = {}
@@ -62,17 +62,20 @@ func _build_career() -> void:
 	var bar: HBoxContainer = make_bottom_bar()
 	v.add_child(bar)
 	var info: Label = UIKit.label(_window_text(), "SmallLabel")
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.custom_minimum_size = Vector2(200, 0)
 	bar.add_child(info)
 	bar.move_child(info, 1)
 	if str(c["phase"]) == "pro":
-		var tb: Button = UIKit.button("Pedir transferência", "DarkButton", "swap", Vector2(330, 72))
+		var tb: Button = UIKit.button("Pedir transferência", "DarkButton", "swap", Vector2(250, 64))
 		tb.name = "RequestTransfer"
 		tb.disabled = bool(c.get("transfer_requested", false))
 		tb.pressed.connect(_request)
 		bar.add_child(tb)
 	var ag: Dictionary = c.get("agent", {})
 	var ab: Button = UIKit.button("Agente: %s" % str(ag.get("name", "")) if bool(ag.get("hired", false)) else "Contratar agente",
-		"DarkButton", "handshake", Vector2(330, 72))
+		"DarkButton", "handshake", Vector2(250, 64))
 	ab.name = "Agent"
 	ab.disabled = bool(ag.get("hired", false))
 	ab.pressed.connect(func() -> void:
@@ -96,7 +99,7 @@ func _window_text() -> String:
 
 func _card_frame(bg_col: Color) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(560, 300)
+	b.custom_minimum_size = Vector2(380, 200)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for s: String in ["normal", "hover", "pressed", "disabled"]:
@@ -109,7 +112,7 @@ func _empty_card() -> Control:
 	var b := _card_frame(UITheme.BLUE.darkened(0.3))
 	b.focus_mode = Control.FOCUS_NONE
 	b.disabled = true
-	var ic := UIIcon.make("shield", 150, Color(UITheme.NAVY_2, 0.55))
+	var ic := UIIcon.make("shield", 110, Color(UITheme.NAVY_2, 0.55))
 	ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(ic)
@@ -135,7 +138,12 @@ func _card_body(b: Button, tid: String, kind_text: String, value_text: String, s
 	head.add_child(hh)
 	var lg: Dictionary = GameData.get_league(str(GameData.get_team(tid).get("league_id", "")))
 	hh.add_child(FlagChip.new().set_country(str(GameData.get_team(tid).get("country_id", ""))))
-	hh.add_child(UIKit.label(str(lg.get("short", lg.get("name", ""))).to_upper(), "HeaderLabel"))
+	var ll: Label = UIKit.label(str(lg.get("short", lg.get("name", ""))).to_upper(), "HeaderLabel")
+	ll.clip_text = true
+	ll.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ll.custom_minimum_size = Vector2(60, 0)
+	hh.add_child(ll)
 	var mid: HBoxContainer = UIKit.hbox(18)
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -146,7 +154,7 @@ func _card_body(b: Button, tid: String, kind_text: String, value_text: String, s
 	cv.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.add_child(cv)
 	var cr := TeamCrest.new()
-	cr.custom_minimum_size = Vector2(110, 124)
+	cr.custom_minimum_size = Vector2(80, 90)
 	cr.set_team(tid)
 	cr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cv.add_child(cr)
@@ -169,16 +177,17 @@ func _card_body(b: Button, tid: String, kind_text: String, value_text: String, s
 	mid.add_child(rv)
 	var kl: Label = UIKit.label(kind_text.to_upper(), "InkLabel")
 	kl.add_theme_font_override("font", UITheme.font_title())
-	kl.add_theme_font_size_override("font_size", 30)
+	kl.add_theme_font_size_override("font_size", 24)
 	rv.add_child(kl)
 	var val := PanelContainer.new()
 	val.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	val.add_theme_stylebox_override("panel", UITheme.panel(Color("#ddd5c4"), 0, Color(0, 0, 0, 0), 0, Vector4(18, 6, 26, 6)))
 	rv.add_child(val)
 	var vl: Label = UIKit.label(value_text, "InkLabel")
-	vl.add_theme_font_size_override("font_size", 34)
+	vl.add_theme_font_size_override("font_size", 28)
 	val.add_child(vl)
-	rv.add_child(UIKit.label(sub, "InkSmall"))
+	var sl: Label = UIKit.label(sub.replace(" · multa", "\nmulta"), "InkSmall")
+	rv.add_child(sl)
 
 
 func _offer_card(o: Dictionary) -> Control:

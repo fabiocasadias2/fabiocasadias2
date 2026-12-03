@@ -69,7 +69,7 @@ func _run() -> void:
 			print("    bot: ", bot.actions_done, " user=", m.human.active.display_name if m.human.active else "-")
 		if args.has("causes"):
 			print("    bola fora: ", m.out_causes)
-		for k2: String in ["goals", "shots", "shots_on_target", "corners", "throw_ins", "goal_kicks", "fouls", "yellow", "red", "offsides", "saves", "passes", "passes_completed"]:
+		for k2: String in ["goals", "shots", "shots_on_target", "corners", "throw_ins", "goal_kicks", "fouls", "yellow", "red", "offsides", "saves", "passes", "passes_completed", "handballs"]:
 			var v: int = int(st.get(k2 + "_home", 0)) + int(st.get(k2 + "_away", 0))
 			if k2 == "goals":
 				v = int(r.get("home_goals", 0)) + int(r.get("away_goals", 0))

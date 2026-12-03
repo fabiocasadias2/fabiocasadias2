@@ -5,10 +5,10 @@ extends RefCounted
 ## gols sofridos, resultado, minutos jogados).
 
 const TEAM_KEYS: Array[String] = ["goals", "shots", "shots_on_target", "passes", "passes_completed", "tackles",
-	"interceptions", "fouls", "corners", "offsides", "saves", "yellow", "red", "goal_kicks", "throw_ins", "subs"]
+	"interceptions", "fouls", "corners", "offsides", "saves", "yellow", "red", "goal_kicks", "throw_ins", "subs", "handballs"]
 const PLAYER_KEYS: Array[String] = ["goals", "own_goals", "assists", "shots", "shots_on_target", "passes",
 	"passes_completed", "tackles", "tackles_failed", "interceptions", "dribbles", "fouls", "fouled", "saves",
-	"goals_conceded", "yellow", "red", "offsides", "touches", "blocks", "key_passes"]
+	"goals_conceded", "yellow", "red", "offsides", "touches", "blocks", "key_passes", "handballs"]
 
 var team: Dictionary = {"home": {}, "away": {}}
 var players: Dictionary = {}      # pid -> {stats..., side, name, position, minutes_on, minutes_off}

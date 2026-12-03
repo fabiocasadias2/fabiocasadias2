@@ -75,6 +75,9 @@ var halves_swapped: bool = false
 var out_causes: Dictionary = {}
 var _exit_cache: float = -1.0
 var _pending_block: Footballer = null
+## Mão na bola ligada (Agente 5B). _hb_key: Footballer -> last_kick_time já avaliado (1 checagem por lance).
+var handball_enabled: bool = true
+var _hb_key: Dictionary = {}
 var _pending_block_d: float = 0.0
 var _pending_block_from: Vector3 = Vector3.ZERO
 var _exit_cache_t: float = -1.0
@@ -529,6 +532,8 @@ func _ball_interactions() -> void:
 		if gk != null and gk.pos.distance_to(ball.pos) < 3.2:
 			if _gk_save_check(gk):
 				return
+	if handball_enabled and _handball_check():
+		return
 	var best: Footballer = null
 	var bd: float = INF
 	var by: float = ball.pos.y
@@ -723,6 +728,68 @@ func _deflect(p: Footballer, out_chance: float) -> void:
 	p.no_touch_t = 0.3
 	_touch(p)
 	_clear_anim(p)
+
+
+## Mão na bola (Agente 5B): bola alta/meia-altura batendo no braço/mão de um jogador de linha (o goleiro dentro
+## da própria área pode). Contato pelos segmentos ombro→cotovelo→mão (ossos UpperArm/Forearm/Hand do esqueleto ou
+## aproximação da pose: Footballer.update_arms). Intenção = braço aberto, longe do corpo (arm_spread), exceto bola
+## à queima-roupa com o braço pouco aberto; sem intenção a bola só desvia e o jogo segue.
+func _handball_check() -> bool:
+	if rules.state != "PLAYING" or not ball.is_free():
+		return false
+	if ball.pos.y < 0.55 or ball.pos.y > 2.6 or ball.speed() < 3.0:
+		return false
+	for p: Footballer in all_players:
+		if p.down_t > 0.0 or not p.on_pitch:
+			continue
+		var dx: float = ball.pos.x - p.pos.x
+		var dz: float = ball.pos.z - p.pos.z
+		if dx * dx + dz * dz > 1.1:
+			continue
+		if p == ball.last_touch and sim_time - ball.last_kick_time < 0.3:
+			continue
+		if p.is_goalkeeper and Consts.in_penalty_area(p.pos, -attack_dir(p.side)):
+			continue
+		if float(_hb_key.get(p, -1.0)) == ball.last_kick_time:
+			continue
+		p.update_arms()
+		var hit: int = -1
+		for s: int in 2:
+			var d: float = minf(_point_segment_dist(ball.pos, p.arm_pts[s * 3], p.arm_pts[s * 3 + 1]),
+				_point_segment_dist(ball.pos, p.arm_pts[s * 3 + 1], p.arm_pts[s * 3 + 2]))
+			if d < Ball.R + 0.05:
+				hit = s
+				break
+		if hit < 0:
+			continue
+		_hb_key[p] = ball.last_kick_time
+		return _on_handball(p, hit)
+	return false
+
+
+## Decide a mão na bola: com intenção → falta/pênalti (+ cartão quando impede ataque promissor/gol); sem
+## intenção → a bola só desvia. Devolve true se o lance foi parado.
+func _on_handball(p: Footballer, s: int) -> bool:
+	var spread: float = p.arm_spread[s]
+	var lt: Footballer = ball.last_touch as Footballer
+	var close: bool = lt != null and lt.pos.distance_to(p.pos) < 2.2 and sim_time - ball.last_kick_time < 0.4
+	var deliberate: bool = spread > 0.5 and not (close and spread < 0.75)
+	var from_opp: bool = lt != null and lt.side != p.side
+	if not deliberate:
+		var v: Vector3 = ball.vel * -0.2 + Vector3(rng.randf_range(-2, 2), rng.randf_range(0.3, 1.5), rng.randf_range(-2, 2))
+		ball.kick(v, Vector3.ZERO, p, "deflect")
+		p.no_touch_t = 0.25
+		_touch(p)
+		return true
+	var color: String = ""
+	if from_opp and _is_shot_kind(ball.last_kick_kind) and _predict_on_target(lt.side):
+		color = "vermelho"          # impediu um gol com a mão
+	elif from_opp and (_is_shot_kind(ball.last_kick_kind) or ball.last_kick_kind in ["cross", "through", "lob"]):
+		color = "amarelo"           # parou um ataque promissor
+	elif spread > 0.9:
+		color = "amarelo"
+	rules.on_handball(p, ball.pos, color)
+	return true
 
 
 ## Corte para escanteio (Agente 5B): o defensor manda a bola pela própria linha de fundo, sempre por fora das
@@ -1738,6 +1805,16 @@ func on_foul_committed(info: Dictionary) -> void:
 		"severity": info.get("severity", 0.3), "pos": info.get("pos", Vector3.ZERO)})
 	if benches:
 		benches.react(victim.side, "foul")
+
+
+func on_handball_committed(fb: Footballer, at: Vector3) -> void:
+	stats.add_player(fb, "handballs", 1)
+	stats.add_team(fb.side, "handballs", 1)
+	add_event("handball", fb.side, fb.pid, {"pos": [snappedf(at.x, 0.1), snappedf(at.z, 0.1)]})
+	notify("Mão na bola: %s" % fb.display_name)
+	foul_committed.emit({"fouler_id": fb.pid, "victim_id": "", "side": fb.side, "severity": 0.5, "pos": at, "handball": true})
+	if benches:
+		benches.react(other(fb.side), "foul")
 
 
 func on_offside(fb: Footballer, spot: Vector3) -> void:

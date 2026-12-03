@@ -1113,6 +1113,73 @@ func _start_gk_claim(action: String, params: Dictionary) -> bool:
 	return true
 
 
+# ------------------------------------------------------------------------------ braços (mão na bola — Agente 5B)
+
+## Pontos dos braços no mundo: [ombroE, cotoveloE, mãoE, ombroD, cotoveloD, mãoD] (update_arms()).
+var arm_pts: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+## Abertura dos braços 0..1 por lado (0 = junto ao corpo, 1 = aberto/acima do ombro) — usado para a intenção.
+var arm_spread: PackedFloat32Array = PackedFloat32Array([0.0, 0.0])
+## >= 0 força a abertura dos braços na aproximação (testes/cenários); -1 = pela pose.
+var arm_spread_override: float = -1.0
+
+
+## Atualiza arm_pts/arm_spread: pelos ossos UpperArm/Forearm/Hand do esqueleto quando há avatar (pose real
+## animada); sem avatar (simulação headless) por uma aproximação da pose a partir da ação atual.
+func update_arms() -> void:
+	var right: Vector3 = facing.cross(Vector3.UP).normalized()
+	var sk: Skeleton3D = avatar.skeleton if avatar != null and arm_spread_override < 0.0 else null
+	if sk != null and sk.get_bone_count() >= 13:
+		var gt: Transform3D = sk.global_transform
+		for s: int in 2:
+			var b0: int = 6 if s == 0 else 10    # UpperArmL / UpperArmR (ordem fixa do rig, AnimLibrary.BONES)
+			var sh: Vector3 = gt * sk.get_bone_global_pose(b0).origin
+			var el: Vector3 = gt * sk.get_bone_global_pose(b0 + 1).origin
+			var wr: Vector3 = gt * sk.get_bone_global_pose(b0 + 2).origin
+			var hand: Vector3 = wr + (wr - el).normalized() * 0.09
+			arm_pts[s * 3] = sh
+			arm_pts[s * 3 + 1] = el
+			arm_pts[s * 3 + 2] = hand
+			arm_spread[s] = _spread_of(sh, hand)
+		return
+	var sp: float = arm_spread_override if arm_spread_override >= 0.0 else _pose_spread()
+	for s: int in 2:
+		var sg: float = -1.0 if s == 0 else 1.0
+		var sh2: Vector3 = pos + Vector3(0, 1.42 if act != Act.SLIDE else 0.55, 0) + right * sg * 0.2
+		var dir: Vector3 = right * sg * sp + Vector3.DOWN * (1.0 - sp) + Vector3.UP * maxf(sp - 0.6, 0.0) * 2.0
+		dir = dir.normalized()
+		arm_pts[s * 3] = sh2
+		arm_pts[s * 3 + 1] = sh2 + dir * 0.3
+		arm_pts[s * 3 + 2] = sh2 + dir * 0.62
+		arm_spread[s] = sp
+
+
+## Abertura medida: mão longe do eixo do tronco (na horizontal) ou acima do ombro.
+func _spread_of(shoulder: Vector3, hand: Vector3) -> float:
+	var lat: float = Vector2(hand.x - pos.x, hand.z - pos.z).length()
+	var s: float = clampf((lat - 0.32) / 0.38, 0.0, 1.0)
+	if hand.y > shoulder.y + 0.05:
+		s = maxf(s, clampf(0.6 + (hand.y - shoulder.y) * 1.5, 0.0, 1.0))
+	return s
+
+
+## Abertura aproximada pela ação (sem esqueleto): impulsão de cabeceio e carrinho abrem os braços.
+func _pose_spread() -> float:
+	match act:
+		Act.HEADER:
+			return 0.36 + 0.18 * a_aggression    # jogador agressivo abre mais os braços na impulsão
+		Act.SLIDE:
+			return 0.5
+		Act.SHOULDER:
+			return 0.4
+		Act.KICK, Act.TACKLE:
+			return 0.32
+		Act.SKILL:
+			return 0.3
+	if jockey:
+		return 0.38
+	return 0.22 if sprinting else 0.12
+
+
 ## Segmento das mãos/corpo do goleiro para defesa (mundo). Devolve [a, b, raio] via membros temporários.
 var save_a: Vector3
 var save_b: Vector3

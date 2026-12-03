@@ -330,6 +330,31 @@ func on_foul(info: Dictionary) -> void:
 	advantage_t = 0.5
 
 
+## Mão na bola com intenção (Agente 5B): falta direta para o adversário ou pênalti se foi dentro da própria área;
+## cartão `color` ("" | "amarelo" | "vermelho"). Sem vantagem (o lance para na hora).
+func on_handball(fb: Footballer, at: Vector3, color: String) -> void:
+	if state != "PLAYING":
+		return
+	pending_foul = {}
+	engine.stats.add_team(fb.side, "fouls", 1)
+	engine.stats.add_player(fb, "fouls", 1)
+	engine.on_handball_committed(fb, at)
+	if color != "":
+		pending_cards.append({"player": fb, "color": color})
+	var opp: String = engine.other(fb.side)
+	engine.whistle_signal("foul")
+	if Consts.in_penalty_area(fb.pos, -engine.attack_dir(fb.side)) or Consts.in_penalty_area(at, -engine.attack_dir(fb.side)):
+		engine.add_event("penalty_awarded", opp, "", {"handball": true})
+		_apply_cards()
+		begin_restart("PENALTY", opp, Consts.penalty_spot(engine.attack_dir(opp)) + Vector3(0, Ball.R, 0))
+		return
+	_apply_cards()
+	engine.add_event("free_kick", opp, "", {"handball": true})
+	var sp := Vector3(clampf(at.x, -Consts.HALF_LENGTH + 0.5, Consts.HALF_LENGTH - 0.5), Ball.R,
+		clampf(at.z, -Consts.HALF_WIDTH + 0.5, Consts.HALF_WIDTH - 0.5))
+	begin_restart("FREE_KICK", opp, sp)
+
+
 func _decide_advantage() -> void:
 	var info: Dictionary = pending_foul
 	pending_foul = {}

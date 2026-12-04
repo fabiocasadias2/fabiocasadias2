@@ -51,7 +51,7 @@ func _build_manager() -> void:
 	board.name = "Board"
 	board.focus_mode = Control.FOCUS_NONE
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board.custom_minimum_size = Vector2(330, 0)
+	board.custom_minimum_size = Vector2(290, 0)
 	h.add_child(board)
 	_setup_board()
 	# --- escalação
@@ -74,7 +74,7 @@ func _build_manager() -> void:
 		(sl[1] as VBoxContainer).add_child(_player_row(str(d2.get("position", "")), str(d2.get("name", "?")), int(d2.get("overall", 0)), d2))
 	# --- ações
 	var right: VBoxContainer = UIKit.vbox(10)
-	right.custom_minimum_size = Vector2(610, 0)
+	right.custom_minimum_size = Vector2(540, 0)
 	h.add_child(right)
 	var s2: Array = ManagerUI.section("Adversário", Vector2.ZERO, UITheme.RED)
 	right.add_child(s2[0])
@@ -91,16 +91,16 @@ func _build_manager() -> void:
 	var my_r: int = roundi(float(GameData.world["teams"][tid].get("rating", 60)))
 	var op_r: int = roundi(float(GameData.world["teams"].get(opp, {}).get("rating", 60)))
 	ot.add_child(UIKit.label("Força %d × %d (seu time) · %s" % [op_r, my_r, "em casa" if str(fx["home"]) == tid else "fora"], "SmallLabel"))
-	var qs: UISettingRow = UISettingRow.selector("Plano", QUICK_NAMES, quick, func(x: Variant) -> void: set_quick(str(x)))
+	var qs: UISettingRow = UISettingRow.selector("", QUICK_NAMES, quick, func(x: Variant) -> void: set_quick(str(x)))
 	qs.name = "Quick"
 	qs.custom_minimum_size = Vector2(0, 62)
 	right.add_child(qs)
 	var pres: Array = (c.get("tactic_presets", {}) as Dictionary).keys()
 	if not pres.is_empty():
-		var popts: Array = [["", "—"]]
+		var popts: Array = [["", "Preset salvo: —"]]
 		for pn: Variant in pres:
-			popts.append([str(pn), str(pn)])
-		var ps: UISettingRow = UISettingRow.selector("Preset", popts, "", func(x: Variant) -> void:
+			popts.append([str(pn), "Preset: " + str(pn)])
+		var ps: UISettingRow = UISettingRow.selector("", popts, "", func(x: Variant) -> void:
 			if str(x) != "" and toast_result(ManagerCareer.load_preset(c, str(x)), "Preset carregado"):
 				_setup_board())
 		ps.name = "Preset"
@@ -150,8 +150,8 @@ func _player_row(slot: String, pname: String, rating: int, d: Dictionary) -> HBo
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(nl)
 	var inj: bool = int(d.get("injury_weeks", 0)) > 0
-	var info: Label = UIKit.label("%d · cond %d · moral %d%s" % [rating, int(d.get("fitness", 100)), int(d.get("morale", 70)),
-		" · LESIONADO" if inj else ""], "SmallLabel")
+	var info: Label = UIKit.label("%d · cond %d%s" % [rating, int(d.get("fitness", 100)), " · LES" if inj else ""], "SmallLabel")
+	info.tooltip_text = "Nota na posição %d · condição %d · moral %d" % [rating, int(d.get("fitness", 100)), int(d.get("morale", 70))]
 	if inj or int(d.get("fitness", 100)) < 70:
 		info.add_theme_color_override("font_color", UITheme.RED_2)
 	row.add_child(info)

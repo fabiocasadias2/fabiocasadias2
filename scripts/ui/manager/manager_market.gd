@@ -10,8 +10,8 @@ extends ManagerScreen
 ## `respond_offer`, `accept_counter`, `improve_offer`, `renew_player`, `exercise_option`), que valida janela, orçamento,
 ## folha e elenco de forma atômica. Payload: {"tab": i}.
 
-const GROUPS: Array = [["", "Todos"], ["GK", "Goleiros"], ["DEF", "Defensores"], ["MID", "Meio-campistas"], ["ATT", "Atacantes"]]
-const AGES: Array = [[99, "Qualquer idade"], [21, "Até 21"], [25, "Até 25"], [29, "Até 29"], [32, "Até 32"]]
+const GROUPS: Array = [["", "Todos os setores"], ["GK", "Goleiros"], ["DEF", "Defensores"], ["MID", "Meio-campistas"], ["ATT", "Atacantes"]]
+const AGES: Array = [[99, "Qualquer idade"], [21, "Até 21"], [25, "Até 25 anos"], [29, "Até 29 anos"], [32, "Até 32 anos"]]
 const OVRS: Array = [[0, "Qualquer OVR"], [60, "OVR 60+"], [65, "OVR 65+"], [70, "OVR 70+"], [75, "OVR 75+"], [80, "OVR 80+"]]
 const SOURCES: Array = [["all", "Todos os clubes"], ["free", "Só livres"], ["listed", "Querem sair"], ["budget", "Cabem no orçamento"]]
 
@@ -67,7 +67,7 @@ func _money_strip() -> PanelContainer:
 	h.add_child(UIKit.label("Orçamento: %s" % ManagerUI.money(fin.get("transfer_budget", 0)), "HeaderLabel"))
 	var bill: int = int(fin.get("wage_bill", 0))
 	var lim: int = int(fin.get("wage_budget", 0))
-	var wl: Label = UIKit.label("Folha: %s / %s por semana" % [ManagerUI.money(bill), ManagerUI.money(lim)], "HeaderLabel")
+	var wl: Label = UIKit.label("Folha: %s / %s por sem." % [ManagerUI.money(bill), ManagerUI.money(lim)], "HeaderLabel")
 	if bill > lim:
 		wl.add_theme_color_override("font_color", UITheme.RED_2)
 	h.add_child(wl)
@@ -116,7 +116,7 @@ func _tab_search() -> void:
 		r.name = "Filter_" + key
 		r.custom_minimum_size = Vector2(0, 56)
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.title_label.custom_minimum_size = Vector2(110, 0)
+		r.title_label.custom_minimum_size = Vector2(0, 0)
 		r.title_label.size_flags_horizontal = Control.SIZE_FILL
 		g.add_child(r)
 	table = SortableTable.new()
@@ -157,7 +157,7 @@ func _table(rows: Array) -> void:
 	table.setup([{"key": "flag", "title": "Jogador", "expand": true, "width": 200},
 		{"key": "position", "title": "Pos", "width": 70}, {"key": "age", "title": "Id", "width": 58, "numeric": true},
 		{"key": "overall", "title": "OVR", "width": 72, "numeric": true}, {"key": "potential", "title": "Pot", "width": 70, "numeric": true},
-		{"key": "team_name", "title": "Clube", "width": 260, "crest": true},
+		{"key": "team_name", "title": "Clube", "width": 240, "crest": true},
 		{"key": "price", "title": "Valor", "width": 140},
 		{"key": "wage_txt", "title": "Salário", "width": 130}], rows)
 	table.sort_by("overall", false)

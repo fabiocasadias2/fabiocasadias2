@@ -50,7 +50,7 @@ func _layout() -> void:
 	# ---------------- esquerda
 	var left: VBoxContainer = UIKit.vbox(10)
 	left.name = "Left"
-	left.custom_minimum_size = Vector2(430, 0)
+	left.custom_minimum_size = Vector2(440, 0)
 	root.add_child(left)
 	left.add_child(_manager_strip(dash))
 	left.add_child(_next_card(dash))
@@ -96,7 +96,7 @@ func _layout() -> void:
 			continue
 		var t: UIMenuCard = UIMenuCard.create(str(it[0]), str(it[1]), accents[i], "", str(badges.get(route, "")))
 		t.name = "Tile_" + route
-		t.custom_minimum_size = Vector2(170, 118)
+		t.custom_minimum_size = Vector2(140, 118)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		t.banner_color = Color(0, 0, 0, 0.35)
@@ -107,6 +107,8 @@ func _layout() -> void:
 		grid.add_child(t)
 		tiles.append(t)
 	var sim: Button = UIKit.button("Simular semana", "DarkButton", "play", Vector2(0, 72))
+	sim.clip_text = true
+	sim.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sim.name = "SimWeek"
 	sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sim.pressed.connect(func() -> void: advance_week())
@@ -151,8 +153,10 @@ func _next_card(dash: Dictionary) -> PanelContainer:
 		return sec[0]
 	v.add_child(ManagerUI.fixture_line(fx, true))
 	var this_week: bool = not (dash.get("week_fixtures", []) as Array).is_empty()
-	v.add_child(UIKit.label("%s · %s · %s%s" % [str(fx["comp_name"]), str(fx["round_name"]), str(fx["date_label"]),
-		"  (ESTA SEMANA)" if this_week else ""], "SmallLabel", HORIZONTAL_ALIGNMENT_CENTER))
+	var sub: Label = UIKit.label("%s · %s · %s%s" % [str(fx["comp_name"]), str(fx["round_name"]), str(fx["date_label"]),
+		"  (ESTA SEMANA)" if this_week else ""], "SmallLabel", HORIZONTAL_ALIGNMENT_CENTER)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(sub)
 	return sec[0]
 
 

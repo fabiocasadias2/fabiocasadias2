@@ -45,7 +45,17 @@ func _build_manager() -> void:
 
 
 func preferred_focus() -> Control:
-	return cal.cells[0] if cal != null else null
+	if cal == null:
+		return null
+	var first: Control = null
+	for i: int in cal.cells.size():
+		if cal.cells[i].focus_mode == Control.FOCUS_NONE:
+			continue
+		if first == null:
+			first = cal.cells[i]
+		if cal.date_of(i) == cal.today:
+			return cal.cells[i]
+	return first
 
 
 func _clear() -> void:

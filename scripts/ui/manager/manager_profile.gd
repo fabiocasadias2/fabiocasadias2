@@ -66,7 +66,7 @@ func _tab_profile(pr: Dictionary) -> void:
 	var h: HBoxContainer = UIKit.hbox(12)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(h)
-	var s1: Array = ManagerUI.section("", Vector2(520, 0), UITheme.BLUE_2)
+	var s1: Array = ManagerUI.section("", Vector2(440, 0), UITheme.BLUE_2)
 	h.add_child(s1[0])
 	var l1: VBoxContainer = s1[1]
 	var top: HBoxContainer = UIKit.hbox(12)
@@ -108,8 +108,8 @@ func _tab_profile(pr: Dictionary) -> void:
 	rows.reverse()
 	var t1 := SortableTable.new()
 	t1.name = "History"
-	t1.setup([{"key": "_crest", "title": "", "width": 50, "crest": true}, {"key": "team", "title": "Clube", "expand": true, "width": 180},
-		{"key": "period", "title": "Período", "width": 150}, {"key": "games", "title": "J", "width": 60, "numeric": true},
+	t1.setup([{"key": "_crest", "title": "", "width": 50, "crest": true}, {"key": "team", "title": "Clube", "expand": true, "width": 140},
+		{"key": "period", "title": "Período", "width": 136}, {"key": "games", "title": "J", "width": 60, "numeric": true},
 		{"key": "wins", "title": "V", "width": 60, "numeric": true}, {"key": "draws", "title": "E", "width": 60, "numeric": true},
 		{"key": "losses", "title": "D", "width": 60, "numeric": true}, {"key": "pct", "title": "Aprov.", "width": 90, "numeric": true},
 		{"key": "trophies", "title": "Tít.", "width": 70, "numeric": true}], rows)

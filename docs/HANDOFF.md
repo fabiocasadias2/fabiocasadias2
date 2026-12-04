@@ -1517,7 +1517,7 @@ para exibição.
   simulada. Isso é aceitável para "simular semana", mas o fim de semana deve ter um spinner ou rodar numa thread.
 
 ### Pendências e observações
-- As telas do hub/tática/mercado/etc. ficam com a 9B, e a integração da partida 3D com a 9C. A rota
+- As telas do hub/tática/mercado/etc. ficam com a 9B, e a integração da partida 3D com a 9C. (Feito na 9B: ver [9B].) A rota
   `scenes/career/manager/manager_hub.tscn` ainda não existe.
 - Os clubes da IA só ganham tática nos jogos contra o técnico. A simulação em massa continua sem tática para manter a
   calibração das ligas.

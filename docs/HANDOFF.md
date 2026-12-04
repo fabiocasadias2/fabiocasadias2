@@ -1599,3 +1599,119 @@ para exibição.
 - Exportar do Meshy **com textura** e projetar a cor dela no albedo (mantendo a máscara para o tint do time).
 - Máscara em 1024 economiza 3 MB de VRAM por modelo se o orçamento apertar (a borda fica mais "pixelada").
 - Rig de dedos (hoje a mão é um osso só) e osso de torção do antebraço para punhos mais limpos.
+
+## [9B] Agente 9B — Telas do Modo Treinador — 2026-12-04
+### Entregue
+- 13 telas 2D em `scenes/career/manager/manager_<nome>.tscn` (script em `scripts/ui/manager/manager_<nome>.gd`). Todas
+  usam só o tema e os componentes centrais (UIScreen, UIKit, UITheme, UITabs, UISettingRow, SortableTable,
+  TacticalBoard, CalendarMonth, PlayerCard/RadarChart, StatsGrid, NegotiationDialog, UIDialog, UIToast, UIMenuCard,
+  UISpinner). Não há estilo solto por tela.
+- Todos os dados passam pela fachada `ManagerCareer`. As telas não editam o world direto.
+- Base comum:
+  - `ManagerScreen` (`scripts/ui/manager/manager_screen.gd`) estende UIScreen. Lê `GameState.career` e monta o layout
+    padrão: faixa de título, faixa do clube, conteúdo e barra inferior com voltar.
+  - B/Esc volta ao hub. A tática pergunta antes se há alterações sem salvar.
+  - Sem carreira (ou sem clube, quando a tela exige clube) mostra um aviso com um botão. As cenas abrem vazias no
+    smoke test.
+  - `ManagerUI` (`manager_ui.gd`) reúne os utilitários:
+    - conversão prancheta ↔ frame do TacticsData;
+    - widgets: chip, seção, medidor, linha de jogo e linha de lista;
+    - `lineup_swap`, a função pura de troca de escalação;
+    - `demo_career("start"|"season")` para capturas e desenvolvimento.
+  - Payload `{"demo": "season"}` em qualquer tela cria uma carreira de exemplo: BRA_PXE, world reduzido, 8 semanas
+    jogadas.
+
+| Rota (`ManagerCareer.ROUTES`) | Tela | Conteúdo |
+|---|---|---|
+| `hub` | Hub (tela_2) | Próximo jogo, liga/caixa/diretoria/torcida, pendências da inbox (cada tipo abre a tela certa), ação da semana ("Dia de jogo" → pré-jogo; senão "Avançar semana"), 12 cartões com selos (Elenco, Tática, Mercado, Treinos, Finanças, Diretoria, Notícias, Calendário, Competições, Base, Perfil, Opções), salvar, "Simular semana". |
+| `squad` | Elenco | Tabela ordenável e filtrável: escalação/banco, nº, nome, posição, idade, OVR, moral, condição, forma, jogos, gols e contrato. O cartão do jogador traz radar, medidores, personalidade, temporada e contrato. Ações: escalar no slot, banco, capitão, treino individual, renovar (contraproposta reabre) e rescindir. Payload `{"player": id}`. |
+| `tactics` | Central tática | TacticalBoard arrastável, gravado em `positions`. Aba Estilo: formação (6), mentalidade, posse × contra-ataque, pressão, linha, largura, ritmo e impedimento. Aba Jogadores: troca, função e instruções individuais. Aba Bola parada: cobradores e capitão. Aba Presets: salvar e carregar. Salva com `set_tactics`; trocas de jogador vão direto para `set_lineup`. |
+| `market` | Mercado (tela_5) | Janela aberta ou fechada, orçamento, folha × limite. Aba Buscar com 4 filtros e tabela. Aba Observação (shortlist). Aba Propostas: enviadas e recebidas, aceitar, contrapropor, recusar e contraproposta via NegotiationDialog. Aba Meu elenco: renovações, insatisfeitos e emprestados. Compra, empréstimo com opção e livres. Payload `{"tab": n}`. |
+| `training` | Treinos | Foco (10) e intensidade, gravados na hora. Previsão: atributos, XP, recuperação, risco de lesão, lesões esperadas, familiaridade e moral. Também treinos individuais, último relatório e "Treinar agora". |
+| `finance` | Finanças | StatsGrid; gráficos de caixa e de receitas × despesas; extrato ordenável. |
+| `board` | Diretoria | Ultimato, confiança, torcida, liga × esperado, metas, contrato (aceitar renovação ou pedir demissão) e reuniões. Sem clube vira a **tela de demissão**, com a campanha e as propostas de emprego. |
+| `news` | Notícias e imprensa | Notícias filtradas por tipo, com detalhe. Na aba Imprensa ficam as coletivas pendentes e, depois de responder, as consequências (`Press.TONES`) e o histórico. |
+| `calendar` | Calendário (tela_4) | CalendarMonth com jogos (escudo, placar), treinos e janelas, mais o painel de próximos compromissos e últimos resultados. O dia do jogo leva ao pré-jogo. |
+| `competitions` | Competições | Seletor de competição e grupo. Abas Classificação, Artilharia, Jogos do clube e Histórico. |
+| `profile` | Perfil do técnico | Reputação, nível/XP, títulos, histórico por clube e temporadas. Também especialidades (`learn_skill`), propostas de emprego (`accept_job`) e opções da carreira (`set_option`). |
+| `youth` | Base | Jogadores da base (promover), promessas dos olheiros (contratar) e país observado por olheiro. |
+| `prematch` | Pré-jogo | Prancheta com o XI e a lista titulares/banco (nota na posição, condição). Adversário, postura rápida (`TacticsData.QUICK`, sem custo de familiaridade), presets, atalhos para Elenco/Tática e os botões **Jogar em 3D / Assistir / Simular**. Payload `{"ref": fixture_ref}`. |
+
+- **Avançar semana:**
+  - `finish_week` roda numa `Thread` com UISpinner sobre a tela. Ele não emite sinais nem toca a árvore, então é seguro.
+  - No fim vêm o autosave (opção da carreira), o resumo da semana (resultados, treino, receitas × despesas,
+    manchetes) e, se o técnico foi demitido, a diretoria em modo demissão.
+  - O hub, ao abrir, chama `resolve_returned_match`.
+- **Navegação:**
+  - Tudo é tocável e funciona no controle: LB/RB trocam de aba e B/Esc volta.
+  - O teste confirma, em todas as telas e em todas as abas, que o foco alcança todos os botões.
+  - Layout conferido em 2400x1080 (20:9) e 1280x720 (16:9).
+
+### Acréscimos na fachada e em componentes (aditivos, testados)
+- **`ManagerCareer`, seção "consultas e atalhos das telas (9B)":** são só leitura ou repasse para funções já validadas.
+  - Finanças, diretoria e eventos: `finance`, `board`, `events`.
+  - Notícias, imprensa e perfil: `news`, `press_pending`, `press_history`, `skills`, `profile`.
+  - Mercado:
+    - busca e janela: `market_search`, `window_open`, `weeks_to_window`;
+    - preços: `asking_price`, `wage_demand`;
+    - shortlist: `shortlist`, `is_shortlisted`, `shortlist_toggle`;
+    - negociações: `deals`, `accept_counter`, `improve_offer`, `cancel_deal`, `exercise_option`.
+  - Jogador e escalação: `player_detail` (radar), `rating_at`, `lineup`.
+  - Treino: `training`, `set_individual_training`, `training_preview`.
+  - Base: `youth`, `assign_scout`.
+  - Competições: `competitions`, `standings`, `my_group`, `top_scorers`, `comp_history`, `comp_fixtures`.
+  - Calendário: `agenda`.
+  - Opções: `set_option`, que só aceita as chaves de `default_options`.
+  - `ROUTES` ganhou as 12 rotas novas.
+  - Nenhuma regra de negócio mudou.
+- **`NegotiationDialog`:** chaves opcionais `fee`, `option_fee`, `wage_unit`, `no_wage`, `no_years`, `buttons` e
+  `title`. O uso antigo continua igual.
+- **`UIIcon`:** ícones `money` e `news`.
+- **`SortableTable`:** ao reordenar, as linhas antigas saem da árvore na hora. Antes, o foco caía no fim da lista.
+
+### O que a 9C precisa (partida 3D do técnico)
+- **Ponto de entrada:** pré-jogo, botões "Jogar em 3D" e "Assistir"
+  (`manager_prematch.gd::start_match(mode)`):
+  1. `ManagerCareer.prepare_match(c, fx, "team"|"spectate")` monta o MatchConfig com `control_mode`,
+     `manager_career = true`, as táticas `to_match` dos dois lados, `half_minutes` e `difficulty` das opções da
+     carreira. Também grava `GameState.pending_match`, `GameState.session["manager_fixture"]` e
+     `GameState.return_scene = ROUTES.hub`.
+  2. `SceneRouter.goto(ManagerCareer.ROUTES.match)` abre `res://scenes/match/match.tscn`.
+- **Na volta:** o fim da partida precisa ir para `GameState.return_scene`, que é o hub, com
+  `GameState.last_match_result` preenchido (ou `abandoned`). O hub chama `resolve_returned_match` ao abrir e mostra o
+  resultado. Uma partida abandonada é simulada.
+- **Falta na 9C:**
+  - mudanças táticas durante a partida (`TacticsData.apply_quick` + `to_match` no TeamAI do usuário) e substituições;
+  - o modo "team": quem o usuário controla;
+  - confirmar que a cena da partida e o `match_result` respeitam `return_scene` no modo técnico.
+- **"Simular"** já funciona sem a 9C, via `simulate_fixture`: mostra o relatório e volta ao hub.
+
+### Testes e capturas
+- **`tests/test_manager_ui.gd`** roda no smoke em cerca de 8 s. Usa uma carreira real criada pela fachada (world
+  reduzido) e saves temporários, e restaura o estado no fim. Cobre:
+  - as 13 telas abrindo, com o foco do controle alcançando todos os botões em todas as abas;
+  - troca de jogador e tática persistindo no world e chegando ao `TacticsData.to_match`, inclusive com a tela
+    reaberta, e o preset;
+  - compra concluída **pela tela do mercado**: elenco +1, saldo, orçamento de transferências e folha atualizados, e o
+    jogador aparecendo no Elenco;
+  - plano de treino gravado, mais a previsão (intensa > leve em risco);
+  - avanço de 2 semanas pelo hub (1 em thread com spinner, 1 síncrona) atualizando calendário, notícias, extrato e o
+    resumo;
+  - "hoje" do calendário;
+  - especialidade aprendida pela tela e `set_option`;
+  - pré-jogo: postura, Jogar em 3D e Assistir montando `pending_match`/sessão/`return_scene`, e Simular registrando o
+    jogo;
+  - telas sem carreira.
+- `tools/check.sh` dá CHECK OK.
+- **Capturas** (2400x1080, carreira demo) em `docs/capturas/treinador/`: uma por tela, mais `news_imprensa`,
+  `market_elenco` e `profile_especialidades`. O 1280x720 foi conferido em todas as telas, mas não está salvo.
+
+### Pendências e observações
+- Falta captura da tela de demissão e do NegotiationDialog aberto (precisam de estado e interação). O teste cobre a
+  lógica.
+- Mercado em 16:9: os rótulos dos filtros somem por falta de largura (os valores, como "Todos os setores", se
+  explicam sozinhos), e a tabela mostra cerca de 3 linhas antes de rolar.
+- Na demo de março, a liga nacional ainda não começou (só o estadual). Por isso a diretoria mostra "o campeonato ainda
+  não começou", e a linha da liga não aparece no hub.
+- Os números à direita dos medidores de treino são a escala da barra, não unidades. O texto do medidor traz o valor
+  real.

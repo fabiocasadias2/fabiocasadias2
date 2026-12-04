@@ -128,7 +128,7 @@ func _tab_profile(pr: Dictionary) -> void:
 
 
 func _tab_skills(pr: Dictionary) -> void:
-	page.add_child(ManagerUI.para("Pontos disponíveis: %d. Cada nível custa o número do nível (1, 2, 3). Ganhe pontos subindo de nível (XP de jogos, títulos e metas)." % int(pr["skill_points"]), "HeaderLabel"))
+	page.add_child(ManagerUI.para("Pontos disponíveis: %d. Cada nível custa o número do nível (1, 2, 3). Ganhe pontos subindo de nível (XP de jogos, títulos e metas)." % int(pr["skill_points"])))
 	var grid := GridContainer.new()
 	grid.name = "Skills"
 	grid.columns = 3
@@ -158,7 +158,7 @@ func _tab_skills(pr: Dictionary) -> void:
 		var maxed: bool = int(sd["level"]) >= int(sd["max"])
 		var cost: int = int(sd["next_cost"])
 		var b: Button = UIKit.button("Completa" if maxed else "Aprender nível %d (%d pt)" % [int(sd["level"]) + 1, cost],
-			"PrimaryButton", "check" if maxed else "up", Vector2(0, 58))
+			"PrimaryButton", "check" if maxed else "up", Vector2(0, 50))
 		b.name = "Learn_" + str(sd["id"])
 		b.disabled = maxed or cost > int(pr["skill_points"])
 		var id: String = str(sd["id"])

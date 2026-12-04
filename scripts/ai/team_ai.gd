@@ -46,6 +46,8 @@ var ai_skill: float = 0.85
 var subs_used: int = 0
 var max_subs: int = Consts.MAX_SUBS
 var pending_subs: Array[Dictionary] = []   # [{out: pid, in: pid}]
+var max_windows: int = 0                   # janelas de substituição (0 = sem limite; carreira de técnico = 3)
+var windows_used: int = 0
 var takers: Dictionary = {}                 # penalty/free_kick/corner -> pid
 
 # estado coletivo (recalculado a 10 Hz)

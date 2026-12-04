@@ -316,7 +316,8 @@ func on_foul(info: Dictionary) -> void:
 	var inj: float = float(info.get("severity", 0.3)) * 0.035 * victim.trait_mod("injury_risk")
 	if engine.rng.randf() < inj:
 		victim.injured = true
-		engine.add_event("injury", victim.side, victim.pid, {})
+		# semanas de recuperação (lidas por CompetitionRunner._apply_stats na carreira) — Etapa 9C
+		engine.add_event("injury", victim.side, victim.pid, {"weeks": 1 + int(float(info.get("severity", 0.3)) * 3.0 + engine.rng.randf() * 1.5)})
 		add_stoppage(0.5)
 	var p: Vector3 = info.get("pos", victim.pos)
 	var gsign: int = engine.attack_dir(victim.side)

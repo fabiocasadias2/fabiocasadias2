@@ -258,6 +258,9 @@ func _outfit_spec() -> Array[String]:
 			parts = [CgOutfit.shirt_id("v", true), "pants", "shoes_sapato"]
 		"casual":
 			parts = [CgOutfit.shirt_id("redonda", false), "pants", "shoes_tenis"]
+		"tracksuit":
+			# agasalho do técnico (Etapa 9C): blusa de manga comprida + calça + tênis, nas cores do clube
+			parts = [CgOutfit.shirt_id("redonda", true), "pants", "shoes_tenis"]
 		"child":
 			parts = [CgOutfit.shirt_id("redonda", false), "shorts"]
 			if not bool(kit.get("barefoot", false)):
@@ -547,6 +550,8 @@ func _apply_colors() -> void:
 		"suit":
 			pattern = 6
 		"casual":
+			pattern = 7
+		"tracksuit":
 			pattern = 7
 		"referee":
 			pattern = 8

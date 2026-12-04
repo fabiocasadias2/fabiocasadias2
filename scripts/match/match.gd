@@ -1951,7 +1951,11 @@ func on_goal(scoring: String, scorer: Footballer, own: bool) -> void:
 	else:
 		if scorer != null:
 			stats.add_player(scorer, "goals", 1)
-		add_event("goal", scoring, scorer_id, {})
+		# o assistente também vai no extra do gol (CompetitionRunner._apply_stats lê extra.assist) — Etapa 9C
+		var gx: Dictionary = {}
+		if _prev_pass_from != null and _prev_pass_from.side == scoring and _prev_pass_from != scorer:
+			gx["assist"] = _prev_pass_from.pid
+		add_event("goal", scoring, scorer_id, gx)
 		if _prev_pass_from != null and _prev_pass_from.side == scoring and _prev_pass_from != scorer:
 			stats.add_player(_prev_pass_from, "assists", 1)
 			add_event("assist", scoring, _prev_pass_from.pid, {"goal_by": scorer_id})
@@ -2182,6 +2186,9 @@ func request_substitution(side: String, out_id: String, in_id: String) -> bool:
 	var t: TeamAI = teams[side]
 	if t.subs_used + t.pending_subs.size() >= t.max_subs:
 		return false
+	# janelas de substituição (regra real: até 5 trocas em 3 paradas; o intervalo não conta) — Etapa 9C
+	if not sub_window_open(side):
+		return false
 	if t.bench_data(in_id).is_empty() or t._already_pending_in(in_id) or t._already_pending(out_id):
 		return false
 	var found: bool = false
@@ -2194,6 +2201,22 @@ func request_substitution(side: String, out_id: String, in_id: String) -> bool:
 	if rules.state in MatchRules.RESTARTS and not rules.restart_executed:
 		apply_pending_subs()
 	return true
+
+
+## Ainda dá para pedir troca? Sem limite de janelas (max_windows = 0) sempre; senão, há janela livre, ou já existe
+## troca pendente (entra na mesma parada), ou é intervalo (não conta como janela).
+func sub_window_open(side: String) -> bool:
+	var t: TeamAI = teams[side]
+	if t.max_windows <= 0 or t.windows_used < t.max_windows or not t.pending_subs.is_empty():
+		return true
+	return rules.state in ["HALF_TIME", "EXTRA_TIME_BREAK"]
+
+
+## Situação das substituições de um lado (painel do técnico, HUD): {used, pending, max, windows_used, max_windows, can}.
+func sub_status(side: String) -> Dictionary:
+	var t: TeamAI = teams[side]
+	return {"used": t.subs_used, "pending": t.pending_subs.size(), "max": t.max_subs, "windows_used": t.windows_used,
+		"max_windows": t.max_windows, "can": t.subs_used + t.pending_subs.size() < t.max_subs and sub_window_open(side)}
 
 
 func apply_pending_subs() -> void:
@@ -2209,6 +2232,8 @@ func apply_pending_subs() -> void:
 						warn_user_sub("lesão")
 		var list: Array[Dictionary] = t.pending_subs.duplicate()
 		t.pending_subs.clear()
+		if not list.is_empty() and not rules.state in ["HALF_TIME", "EXTRA_TIME_BREAK", "PRE_MATCH"]:
+			t.windows_used += 1
 		for s: Dictionary in list:
 			if t.subs_used >= t.max_subs:
 				break
@@ -2408,6 +2433,22 @@ func build_result(abandoned: bool) -> Dictionary:
 	r["minutes"] = int(final_min)
 	r["lineups"] = {"home": _lineup_ids("home"), "away": _lineup_ids("away")}
 	r["decided_by"] = "penalties" if home_pens + away_pens > 0 else ("extra_time" if rules.period > 2 else "regular")
+	# resumos para a carreira (Etapa 9C): substituições, cartões e lesões em listas próprias (os eventos continuam lá)
+	var subs: Array = []
+	var cards: Array = []
+	var injuries: Array = []
+	for e2: Dictionary in stats.events:
+		var et: String = str(e2.get("type", ""))
+		var ex: Dictionary = e2.get("extra", {}) if e2.get("extra", {}) is Dictionary else {}
+		if et == "sub":
+			subs.append({"side": e2["team"], "minute": e2["minute"], "out": str(ex.get("out", "")), "in": str(ex.get("in", ""))})
+		elif et == "yellow" or et == "red":
+			cards.append({"side": e2["team"], "minute": e2["minute"], "player_id": e2["player_id"], "color": et})
+		elif et == "injury":
+			injuries.append({"side": e2["team"], "minute": e2["minute"], "player_id": e2["player_id"], "weeks": int(ex.get("weeks", 1))})
+	r["substitutions"] = subs
+	r["cards"] = cards
+	r["injuries"] = injuries
 	var up: Dictionary = r["user_player"]
 	if user_player_id != "" and player_stats.has(user_player_id):
 		var u: Dictionary = player_stats[user_player_id]

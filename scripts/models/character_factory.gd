@@ -45,6 +45,19 @@ static func coach(app: Dictionary = {}, tie_hex: String = "#8a1020", lod: int = 
 	return av
 
 
+## Técnico de agasalho do clube (Carreira de Técnico, Etapa 9C): mesmo placeholder do `coach`, roupa de treino nas
+## cores do time (blusa de manga comprida + calça + tênis).
+static func coach_tracksuit(app: Dictionary = {}, primary_hex: String = "#1f5fd1", secondary_hex: String = "#ffffff",
+		lod: int = 0) -> PlayerAvatar:
+	var av := PlayerAvatar.new()
+	av.name = "Coach"
+	var a: Dictionary = _app(app, {"age": float(app.get("age", 48)), "hair_style": app.get("hair_style", "militar"),
+		"body_build": app.get("body_build", "forte")})
+	av.build(a, {"outfit": "tracksuit", "primary": primary_hex, "secondary": secondary_hex, "accent": secondary_hex,
+		"shorts": Color(primary_hex).darkened(0.45).to_html(false), "shoes_color": "#f0f0f0"}, lod)
+	return av
+
+
 static func scout(app: Dictionary = {}, lod: int = 0) -> PlayerAvatar:
 	var av := PlayerAvatar.new()
 	av.name = "Scout"

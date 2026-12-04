@@ -19,6 +19,16 @@ def carregar(path):
     m = trimesh.util.concatenate(parts) if len(parts) > 1 else parts[0]
     info = {"vertices": int(len(m.vertices)), "triangulos": int(len(m.faces)),
             "tem_cor": bool(m.visual.kind == "vertex"), "tem_uv": bool(getattr(m.visual, "uv", None) is not None)}
+    # textura de cor (Meshy exportado "com textura"): UV por vértice + imagem baseColor de um material só
+    uv = getattr(m.visual, "uv", None)
+    mat = getattr(m.visual, "material", None)
+    img = None
+    if mat is not None:
+        img = getattr(mat, "baseColorTexture", None) or getattr(mat, "image", None)
+    if uv is not None and img is not None and len(uv) == len(m.vertices):
+        info["uv"] = np.asarray(uv, dtype=np.float64)
+        info["textura"] = np.asarray(img.convert("RGB"))
+        info["tem_textura"] = True
     return np.asarray(m.vertices, dtype=np.float64), np.asarray(m.faces, dtype=np.int64), info
 
 
@@ -124,3 +134,38 @@ def normais_suaves(v, f):
     """Normais por vértice ponderadas por ângulo (suaves)."""
     m = trimesh.Trimesh(v, f, process=False)
     return np.asarray(m.vertex_normals, dtype=np.float64)
+
+
+def curvar_dedos(v, rig, graus=38.0, log=print):
+    """Mão "de boneco" (dedos esticados da pose T) → mão relaxada: dobra os dedos em arco na direção da palma a
+    partir da linha dos nós (≈ 42 % do comprimento da mão). Só a pose de repouso muda; a forma dos dedos fica."""
+    v = v.copy()
+    k = rig["H"] / 1.8
+    import esqueleto as E
+    for side in (-1, 1):
+        a = rig["arms"][side]
+        ax = a["axis"] / np.linalg.norm(a["axis"])
+        W = rig["joints"][E.IDX["HandR" if side > 0 else "HandL"]]
+        tip = a["tip"]
+        L = float((tip - W) @ ax)
+        if L < 0.08 * k:
+            continue
+        n = np.array([0.0, -1.0, 0.0])            # palma para baixo na pose T
+        n = n - ax * (n @ ax)
+        n /= np.linalg.norm(n)
+        t = (v - W) @ ax
+        radial = np.linalg.norm((v - W) - np.outer(t, ax), axis=1)
+        tk = 0.42 * L
+        sel = (t > tk) & (radial < 0.07 * k)
+        if not sel.any():
+            continue
+        u = np.cross(ax, n)
+        K = W + ax * tk
+        s_ = np.clip((t[sel] - tk) / (L - tk), 0, 1)
+        th = np.radians(graus) * s_ ** 1.2
+        p = v[sel] - K
+        c, sn = np.cos(th)[:, None], np.sin(th)[:, None]
+        # Rodrigues em volta de u
+        v[sel] = K + p * c + np.cross(u, p) * sn + np.outer(p @ u, u) * (1 - c)
+        log("  mão %s: dedos curvados %.0f° (%d vértices)" % ("D" if side > 0 else "E", graus, int(sel.sum())))
+    return v

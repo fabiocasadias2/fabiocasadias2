@@ -13,6 +13,7 @@ from scipy.spatial import cKDTree
 from scipy import ndimage
 
 import regioes as RG
+import rosto as RO
 
 # cor base (sRGB 0..1) por região. O uniforme é claro (o jogo MULTIPLICA pela cor do time).
 CORES = {
@@ -23,17 +24,21 @@ CORES = {
     RG.MEIAO: (0.93, 0.93, 0.93),
     RG.CHUTEIRA: (0.92, 0.92, 0.92),
     RG.SOLADO: (0.78, 0.78, 0.76),
+    RO.OLHO: (0.88, 0.85, 0.82),
 }
 RUGOSIDADE = {RG.PELE: 0.58, RG.CABELO: 0.62, RG.CAMISA: 0.80, RG.CALCAO: 0.78, RG.MEIAO: 0.86,
-              RG.CHUTEIRA: 0.38, RG.SOLADO: 0.70}
+              RG.CHUTEIRA: 0.38, RG.SOLADO: 0.70, RO.OLHO: 0.12}
 # intensidade da oclusão assada no albedo por região (a pele recebe menos para não "sujar" o rosto)
 AO_FORCA = {RG.PELE: 0.55, RG.CABELO: 0.8, RG.CAMISA: 0.75, RG.CALCAO: 0.75, RG.MEIAO: 0.7,
-            RG.CHUTEIRA: 0.6, RG.SOLADO: 0.6}
+            RG.CHUTEIRA: 0.6, RG.SOLADO: 0.6, RO.OLHO: 0.6}
 
 
-def uv_atlas(v, f, resolucao=2048, padding=6):
+def uv_atlas(v, f, resolucao=2048, padding=6, escala=None, centro=None):
+    """`escala` (opcional, por vértice, em volta de `centro`): aumenta a área de UV de uma parte (ex.: cabeça ×2,2 →
+    ~5× texels no rosto). Só muda o tamanho das cartas no atlas, não a malha."""
     atlas = xatlas.Atlas()
-    atlas.add_mesh(v.astype(np.float32), f.astype(np.uint32))
+    vv = v if escala is None else centro + (v - centro) * escala[:, None]
+    atlas.add_mesh(vv.astype(np.float32), f.astype(np.uint32))
     co = xatlas.ChartOptions()
     co.max_iterations = 2
     po = xatlas.PackOptions()
@@ -199,7 +204,12 @@ def bake(lod0, hi, hi_lab, rig, R=2048, R_mask=1024, R_rough=512, log=print):
     HN /= np.maximum(np.linalg.norm(HN, axis=1, keepdims=True), 1e-9)
     # rótulo (peça do uniforme): pelo PONTO MAIS PRÓXIMO da original, não pelo raio — nas bordas em degrau (topo
     # do meião, gola, bainhas) o raio pela normal do LOD0 atravessa a borda e pega a pele de baixo
-    _, fcp, ccp = igl.point_mesh_squared_distance(P, hi.vertices, hi.faces)
+    # só faces "de fora": a pele do pescoço por baixo da gola (e o corpo por baixo da roupa) não tem luz nenhuma
+    # (AO ~0) e não pode dar o rótulo de um texel da superfície
+    fext = lod0["hi_ao"][hi.faces].mean(1) > 0.06
+    fx = hi.faces[fext]
+    _, fcp_, ccp = igl.point_mesh_squared_distance(P, hi.vertices, fx)
+    fcp = np.nonzero(fext)[0][fcp_]
     ctri = hi.faces[fcp]
     cb = igl.barycentric_coordinates(ccp, hi.vertices[ctri[:, 0]], hi.vertices[ctri[:, 1]], hi.vertices[ctri[:, 2]])
     lab = hi_lab[ctri[np.arange(len(ctri)), np.argmax(cb, axis=1)]]
@@ -220,12 +230,35 @@ def bake(lod0, hi, hi_lab, rig, R=2048, R_mask=1024, R_rough=512, log=print):
         s = lab == k
         col[s] = c
         aof[s] = AO_FORCA[k]
-    # degradê do cabelo raspado (laterais/nuca acima da orelha): pele escurecida em direção à cor do cabelo
-    fade = lod0.get("hi_fade")
-    if fade is not None:
-        fz = hinterp(fade[:, None])[:, 0]
-        s = lab == RG.PELE
-        col[s] = col[s] * (1 - fz[s, None]) + np.array(CORES[RG.CABELO]) * fz[s, None]
+    rough = np.array([RUGOSIDADE[int(k)] for k in lab], dtype=np.float64)
+    kk = rig["H"] / 1.8
+    tex = lod0.get("hi_tex")
+    if tex is not None:
+        # modelo COM textura (ex.: Meshy exportado com cor): rosto, pele e cabelo vêm da textura do arquivo;
+        # o uniforme vira tons de cinza claros (detalhes impressos ficam, a cor do time multiplica)
+        huv = lod0["hi_uv"]
+        tuv = huv[ctri[:, 0]] * cb[:, 0:1] + huv[ctri[:, 1]] * cb[:, 1:2] + huv[ctri[:, 2]] * cb[:, 2:3]
+        th, tw = tex.shape[:2]
+        tx = np.clip((tuv[:, 0] % 1.0) * (tw - 1), 0, tw - 1).astype(np.int64)
+        ty = np.clip((1.0 - tuv[:, 1] % 1.0) * (th - 1), 0, th - 1).astype(np.int64)
+        tc = tex[ty, tx, :3].astype(np.float64) / 255.0
+        nat = np.isin(lab, (RG.PELE, RG.CABELO, RO.OLHO))
+        col[nat] = tc[nat]
+        for kreg in (RG.CAMISA, RG.CALCAO, RG.MEIAO, RG.CHUTEIRA):
+            s = lab == kreg
+            if s.any():
+                lum = tc[s] @ np.array([0.299, 0.587, 0.114])
+                col[s] = np.clip(lum / max(np.median(lum), 1e-3) * 0.9, 0.2, 1.0)[:, None]
+    else:
+        face = lod0.get("rosto")
+        cc = lod0.get("cor_cabelo", CORES[RG.CABELO])
+        fade = lod0.get("hi_fade")
+        if fade is not None:
+            fz = hinterp(fade[:, None])[:, 0]
+            col = RO.raspado(ccp, lab, col, fz, kk, cc)
+        col, rough = RO.cabelo(ccp, lab, col, rough, kk, cc)
+        if face is not None:
+            col, rough = RO.pintar(ccp, lab, col, rough, face, cc, lod0.get("iris"), lod0.get("barba", 0.06))
     shade = 1.0 - aof * (1.0 - np.clip(ao, 0, 1)) ** 1.2
     col = col * shade[:, None]
     aimg = np.zeros((R, R, 3), dtype=np.float32)
@@ -240,7 +273,6 @@ def bake(lod0, hi, hi_lab, rig, R=2048, R_mask=1024, R_rough=512, log=print):
     mimg = np.zeros((R, R, 4), dtype=np.float32)
     mimg[ys, xs] = mk
     mimg = _dilata(mimg, valid)
-    rough = np.array([RUGOSIDADE[int(k)] for k in lab])
     rimg = np.zeros((R, R, 3), dtype=np.float32)
     rimg[ys, xs, 1] = rough
     rimg = _dilata(rimg, valid)
@@ -277,13 +309,19 @@ def degrade_cabelo(hi_v, lab, rig, alcance=0.05):
     rxz = np.hypot(x, (z - hd[2]) * 0.8)
     ear = (y > hd[1] - 0.01 * k) & (y < hd[1] + 0.085 * k) & (np.abs(x) > 0.066 * k) & (rxz > 0.080 * k) & \
         (z > hd[2] - 0.035 * k) & (z < hd[2] + 0.05 * k)
-    cand = (lab == RG.PELE) & (y > hd[1] - 0.005 * k) & (z > hd[2] - 0.04 * k) & ~ear
-    # frente do rosto/têmpora: só atrás do canto do olho
+    cand = (lab == RG.PELE) & (y > hd[1] - 0.005 * k) & (z > hd[2] - 0.065 * k) & ~ear
     tree = cKDTree(hi_v[hair])
     d, _ = tree.query(hi_v[cand])
-    yy = y[cand]
-    base = 0.42 + 0.33 * np.clip(1.0 - d / alcance, 0, 1)
-    # some suavemente na linha da nuca e perto da orelha
-    base *= np.clip((yy - (hd[1] - 0.005 * k)) / (0.025 * k), 0, 1)
-    fade[cand] = np.clip(base, 0, 0.8)
+    yy, zz = y[cand], z[cand]
+    # mais forte junto do cabelo comprido e some devagar (sem linha dura): para baixo até a nuca/orelha e para a
+    # frente até a têmpora (atrás do canto do olho)
+    base = 0.28 + 0.66 * np.clip(1.0 - d / alcance, 0, 1) ** 1.4
+    base *= np.clip((yy - (hd[1] - 0.005 * k)) / (0.03 * k), 0, 1) ** 0.8
+    t = np.clip((zz - (hd[2] - 0.065 * k)) / (0.035 * k), 0, 1)
+    base *= t * t * (3 - 2 * t)
+    # orelha: transição suave em volta dela
+    if ear.any():
+        de, _ = cKDTree(hi_v[ear]).query(hi_v[cand])
+        base *= np.clip(de / (0.008 * k), 0, 1)
+    fade[cand] = np.clip(base, 0, 0.94)
     return fade

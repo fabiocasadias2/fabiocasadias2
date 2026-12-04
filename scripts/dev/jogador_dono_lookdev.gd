@@ -182,6 +182,29 @@ func _build(view: String) -> void:
 			_comparar(d)
 			info += "\nesquerda: ARQUIVO ORIGINAL (%s, cinza, T)  |  direita: no jogo (LOD0 em T e na pose A)" % \
 				(d.auto_rig_source if d != null else "?")
+		"corrida":
+			# corrida de costas, de lado e de frente (como na 3ª pessoa / transmissão), 2 fases cada
+			var acts: Array = str(args.get("anims", "run")).split(",")
+			var yaws: Array = [PI, -PI / 2.0, 0.0]
+			var names: Array = ["costas", "lado", "frente"]
+			var i: int = 0
+			var tot: int = acts.size() * 6
+			for a: String in acts:
+				for yi: int in 3:
+					for ph: float in [0.15, 0.6]:
+						var av := _avatar()
+						_place(av, (i - (tot - 1) * 0.5) * 1.05, yaws[yi])
+						_pose(av, a, ph)
+						var lb := Label3D.new()
+						lb.text = "%s %s" % [a, names[yi]] if ph < 0.5 else ""
+						lb.font_size = 40
+						lb.pixel_size = 0.003
+						lb.outline_size = 10
+						lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+						lb.position = Vector3(av.position.x - 0.5, 2.15, 0)
+						add_child(lb)
+						i += 1
+			_frame(Vector3(0, 1.0, 0), 2.4, tot * 1.05 + 0.3, Vector3(0, 0.1, -1))
 		"poses":
 			var list: Array = []
 			if args.has("anims"):

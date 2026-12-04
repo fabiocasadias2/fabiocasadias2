@@ -253,6 +253,7 @@ static func adapt(root: Node, opts: Dictionary = {}) -> OwnerModelData:
 				break
 	# --- retarget: alinha os segmentos ao repouso do contrato (pose A, base identidade)
 	var JC: PackedVector3Array = PlayerAvatar.joints(1.0)
+	var adu: float = deg_to_rad(clampf(float(js.get("aducao_bracos", js.get("arm_adduction", 0.0))), -20.0, 25.0))
 	var cur: Array[Transform3D] = []
 	var D: Array[Transform3D] = []
 	for b: int in nb:
@@ -267,6 +268,10 @@ static func adapt(root: Node, opts: Dictionary = {}) -> OwnerModelData:
 			continue
 		var v: Vector3 = cur[sc].origin - cur[sa].origin
 		var tgt: Vector3 = JC[c] - JC[a]
+		# "aducao_bracos" (graus): braços mais junto do corpo que a pose A do contrato — para modelos de tronco
+		# largo (camisa folgada, ombro forte) a mesma animação não deixa os braços "abertos"
+		if a in [6, 7, 10, 11] and adu != 0.0:
+			tgt = tgt.rotated(Vector3(0, 0, 1), -adu * signf(JC[c].x))
 		if v.length() < 1e-5:
 			continue
 		var ang: float = v.normalized().angle_to(tgt.normalized())

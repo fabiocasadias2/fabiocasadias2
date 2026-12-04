@@ -157,6 +157,7 @@ def processar(n, fonte, pasta, js, forcar=False):
     log("  normalizado: frente no arquivo %s, escala ×%.4f (altura original %.3f)" % (
         ninfo["frente_no_arquivo"], ninfo["escala"], ninfo["altura_original"]))
     hi = trimesh.Trimesh(v, f, process=False)
+    import rosto as RO
     rig = E.detect(v)
     ajj = js.get("juntas", {})          # ajuste fino manual das juntas detectadas (metros)
     for k_, val in ajj.items():
@@ -167,9 +168,28 @@ def processar(n, fonte, pasta, js, forcar=False):
         ch = [c for c in range(19) if E.PARENTS[c] == i]
         if ch and i not in (E.IDX["Head"],):
             rig["tips"][i] = rig["joints"][ch[0]]
+    if float(js.get("curvar_dedos", 38.0)) > 0:
+        v = malha.curvar_dedos(v, rig, float(js.get("curvar_dedos", 38.0)), log=log)
+        hi = trimesh.Trimesh(v, f, process=False)
     t1 = time.time()
     lab, rinfo = RG.segmentar(v, f, rig, js.get("regioes"), log)
     fade = BK.degrade_cabelo(v, lab, rig)
+    # textura do arquivo (Meshy exportado com cor): usada no rosto/pele/cabelo; sem ela, rosto procedural +
+    # globos oculares de verdade nas órbitas
+    hi_uv, hi_tex = info_in.get("uv"), info_in.get("textura")
+    face = None
+    g_v = g_f = None
+    if hi_tex is None and js.get("rosto", True) is not False:
+        face = RO.detectar(v, f, lab, rig, log=log)
+        if face is not None and js.get("globos_oculares", True) is not False:
+            g_v, g_f, _ = RO.globos(face, subdiv=3)
+            nv = len(v)
+            v = np.concatenate([v, g_v])
+            f = np.concatenate([f, g_f + nv])
+            lab = np.concatenate([lab, np.full(len(g_v), RO.OLHO, dtype=lab.dtype)])
+            fade = np.concatenate([fade, np.zeros(len(g_v))])
+            hi = trimesh.Trimesh(v, f, process=False)
+            log("  globos oculares: 2 × %d tri" % (len(g_f) // 2))
     log("  regiões em %.1f s: %s" % (time.time() - t1, json.dumps({k: rinfo[k] for k in rinfo
                                                                      if k != "vertices_por_regiao"})))
     # --- LOD0: decimação ponderada (rosto, mãos e pés mais densos)
@@ -184,19 +204,45 @@ def processar(n, fonte, pasta, js, forcar=False):
     for b in ("UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR"):
         perto = np.linalg.norm(v - J[E.IDX[b]], axis=1) < 0.07
         q[perto] = np.maximum(q[perto], 2.0)
+    # bordas entre peças (gola, bainhas, topo do meião, linha do cabelo): mais densas para a borda não serrilhar
+    from scipy.spatial import cKDTree
+    e_ = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    bnd = np.unique(e_[lab[e_[:, 0]] != lab[e_[:, 1]]].ravel())
+    if len(bnd):
+        db_, _ = cKDTree(v[bnd]).query(v, distance_upper_bound=0.008)
+        q[np.isfinite(db_)] = np.maximum(q[np.isfinite(db_)], 4.0)
     alvo0 = min(int(js.get("triangulos_lod0", ALVOS[0])), ALVOS[0])   # teto de 30 mil (celular)
     t1 = time.time()
-    v0, f0 = malha.decimar(v, f, alvo0, q)
+    corpo = lab != RO.OLHO
+    if g_v is not None:
+        # decima só o corpo; os globos entram inteiros (versão mais leve) e ficam 100 % no osso Head
+        nb = int(corpo.sum())
+        v0, f0 = malha.decimar(v[:nb], f[:len(f) - len(g_f)], alvo0 - 640, q[:nb])
+        gv2, gf2, _ = RO.globos(face, subdiv=2)
+        f0 = np.concatenate([f0, gf2 + len(v0)])
+        v0 = np.concatenate([v0, gv2])
+        olho0 = np.zeros(len(v0), dtype=bool)
+        olho0[-len(gv2):] = True
+    else:
+        v0, f0 = malha.decimar(v, f, alvo0, q)
+        olho0 = np.zeros(len(v0), dtype=bool)
     log("  LOD0: %d tri, %d vértices (%.1f s)" % (len(f0), len(v0), time.time() - t1))
     n0 = malha.normais_suaves(v0, f0)
     # --- pesos (difusão de calor) no LOD0 soldado
     t1 = time.time()
     W0 = PW.calor(v0, f0, rig, log=log)
+    if olho0.any():
+        W0[olho0] = 0.0
+        W0[olho0, E.IDX["Head"]] = 1.0
     log("  pesos em %.1f s" % (time.time() - t1))
     # --- UV + tangentes
     R = int(js.get("textura_max", 2048))
     R = 2048 if R > 2048 else max(512, R)
-    vmap, fsplit, uv = BK.uv_atlas(v0, f0, R)
+    # cabeça com ~2,2× a escala no atlas (rosto/olhos/cabelo com ~5× mais texels)
+    hk = float(js.get("escala_uv_cabeca", 2.2))
+    ty_ = np.clip((v0[:, 1] - (rig["neck_min_y"] - 0.01)) / 0.05, 0, 1)
+    esc = 1.0 + (hk - 1.0) * ty_ * ty_ * (3 - 2 * ty_)
+    vmap, fsplit, uv = BK.uv_atlas(v0, f0, R, escala=esc, centro=J[E.IDX["Head"]])
     p0s, n0s = v0[vmap], n0[vmap]
     tan0 = BK.tangentes(p0s, n0s, uv, fsplit)
     log("  UV: %d vértices com costuras" % len(vmap))
@@ -205,8 +251,10 @@ def processar(n, fonte, pasta, js, forcar=False):
     hi_ao = BK.ao_vertices(hi)
     log("  AO da original em %.1f s" % (time.time() - t1))
     t1 = time.time()
-    tex = BK.bake({"p": p0s, "n": n0s, "uv": uv, "tan": tan0, "f": fsplit, "hi_ao": hi_ao, "hi_fade": fade},
-                  hi, lab, rig, R=R, R_mask=R, R_rough=max(128, R // 4), log=log)
+    tex = BK.bake({"p": p0s, "n": n0s, "uv": uv, "tan": tan0, "f": fsplit, "hi_ao": hi_ao, "hi_fade": fade,
+                   "rosto": face, "cor_cabelo": tuple(js.get("cor_cabelo", BK.CORES[RG.CABELO])),
+                   "iris": js.get("cor_olhos"), "barba": float(js.get("barba", 0.06)), "hi_uv": hi_uv, "hi_tex": hi_tex},
+                  hi, lab, rig, R=R, R_mask=R, R_rough=max(128, R // 2), log=log)
     log("  bake em %.1f s" % (time.time() - t1))
 
     def png(img, path, mode):
@@ -248,7 +296,10 @@ def processar(n, fonte, pasta, js, forcar=False):
         mesh = g.malha(nm, pp, nn, tt, uu, ji, jw, ff, mat)
         roots.append(g.no_malha(nm, mesh, skin))
     info = {
-        "versao_processador": VERSAO, "fonte": os.path.basename(fonte), "original": info_in,
+        "versao_processador": VERSAO, "fonte": os.path.basename(fonte),
+        "original": {k_: v_ for k_, v_ in info_in.items() if k_ not in ("uv", "textura")},
+        "rosto": ({"olhos": [round(float(x), 4) for x in face["olho"]], "boca_y": round(face["boca_y"], 4),
+                   "nariz": [round(float(x), 4) for x in face["nariz"]]} if face is not None else None),
         "normalizacao": ninfo, "altura_m": altura,
         "juntas": {b: [round(float(x), 4) for x in J[i]] for i, b in enumerate(E.BONES)},
         "regioes": rinfo, "triangulos_lod": [int(len(l[4])) for l in lods],

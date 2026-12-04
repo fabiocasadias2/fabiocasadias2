@@ -138,6 +138,9 @@ static func _adapter_json(js: Dictionary, path: String) -> Dictionary:
 	for k: String in ["altura_m", "escala", "scale", "rotacao_y", "rotation_y", "ossos", "bones", "materiais",
 			"materials"]:
 		out.erase(k)
+	# auto-rig (Meshy, tronco largo): braços 9° mais junto do corpo que a pose A do contrato, salvo ajuste no JSON
+	if not out.has("aducao_bracos"):
+		out["aducao_bracos"] = 9.0
 	return out
 
 

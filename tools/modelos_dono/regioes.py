@@ -365,6 +365,20 @@ def segmentar(v, f, rig, ajustes=None, log=print):
     if aj.get("cabelo") is not False:
         hair = corte_minimo(m, seedH, seedS & ~seedH, hreg)
         lab[hreg & hair] = CABELO
+        # lados/baixo do topete (casca do cabelo): o raio para DENTRO da superfície atravessa o volume do cabelo e
+        # sai logo por uma face de cabelo; na testa/têmpora ele cruza a cabeça inteira
+        vn = m.vertex_normals
+        for _ in range(2):
+            cand = np.nonzero(hreg & (lab == PELE) & (y > hd[1] + 0.07 * H / 1.8))[0]
+            if not len(cand):
+                break
+            o = v[cand] - vn[cand] * 2e-4
+            loc, ri, ti = m.ray.intersects_location(o, -vn[cand], multiple_hits=False)
+            dist = np.linalg.norm(loc - o[ri], axis=1)
+            ok = (dist < 0.03 * H / 1.8) & (lab[m.faces[ti, 0]] == CABELO)
+            if not ok.any():
+                break
+            lab[cand[ri[ok]]] = CABELO
     info["pescoco_y"] = round(float(yneck), 3)
     # solado: faces voltadas para baixo perto do chão
     nrm = m.vertex_normals

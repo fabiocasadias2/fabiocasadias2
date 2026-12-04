@@ -30,6 +30,14 @@ case "$OUT" in /*) ;; *) OUT="$ROOT/$OUT";; esac
 mkdir -p "$OUT"
 LOG="$ROOT/.godot/check_logs"; mkdir -p "$LOG"
 
+echo "== (0) Auto-rig dos modelos sem esqueleto (tools/modelos_dono/processar.py → processados/)"
+if python3 -c "import numpy, scipy, trimesh, pymeshlab, xatlas, igl, numba, PIL" >/dev/null 2>&1; then
+  python3 "$ROOT/tools/modelos_dono/processar.py" --dir "$ROOT/${DIR#res://}" 2>&1 | grep -E "^==|OK em|ERRO|^PROCESSAR" | sed 's/^/  /'
+else
+  echo "  libs Python ausentes (pip install numpy scipy trimesh pymeshlab xatlas libigl numba pillow embreex):"
+  echo "  usando o que já está em processados/"
+fi
+
 echo "== (1) Configurando a importação ($DIR)"
 "$GODOT" --headless --path "$ROOT" -s res://tools/preparar_modelos_dono.gd -- "--dir=$DIR" 2>&1 | grep -E "PREPARAR|configurado"
 timeout 600 "$GODOT" --headless --path "$ROOT" --import > "$LOG/modelos_dono_import.log" 2>&1
@@ -48,6 +56,7 @@ if [ $SHOTS -eq 1 ]; then
     PREFIX="${DIR#res://}"
     FOUND=0
     for E in glb gltf fbx; do [ -e "$ROOT/${PREFIX}jogador_$N.$E" ] && FOUND=1; done
+    [ -e "$ROOT/${PREFIX}processados/jogador_$N.glb" ] && FOUND=1
     if [ $FOUND -eq 1 ]; then
       "$ROOT/tools/screenshot.sh" res://scenes/dev/modelos_dono_preview.tscn "$OUT/jogador_$N.png" 6 1920x1080 \
         "--modelo=$N" "--dir=$DIR"

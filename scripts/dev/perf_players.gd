@@ -2,6 +2,7 @@ extends Node3D
 ## Medição de desempenho (Agente 3B): estádio + 22 jogadores + árbitro correndo (PlayerAnimator), câmera de
 ## transmissão, LOD por distância (0 < 12 m, 1 < 35 m, 2 além). Imprime ms/frame e FPS médios depois do aquecimento.
 ## tools/screenshot.sh res://scenes/dev/perf_players.tscn /tmp/p.png 12 1280x720   (ou --lod=0 força LOD0)
+## --modelo=N: todos os jogadores com o modelo N do dono (ModelosDono.build; goleiros com uniformes próprios).
 
 var players: Array = []
 var anims: Array = []
@@ -39,9 +40,21 @@ func _ready() -> void:
 		var home: bool = i < 11
 		var kit: Dictionary = {"primary": "#c8102e" if home else "#1f5fd1", "secondary": "#ffffff", "accent": "#111111",
 			"number": i + 1, "name": "J%d" % i, "is_goalkeeper": i == 0 or i == 11}
+		if home:
+			kit["shorts"] = "#ffffff"
+			kit["socks"] = "#c8102e"
+		else:
+			kit["shorts"] = "#0b1f4d"
+			kit["socks"] = "#ffffff"
+		if i == 0 or i == 11:
+			kit["primary"] = "#1fa34a" if home else "#f2c80f"
+			kit["shorts"] = "#111111"
+			kit["socks"] = kit["primary"]
 		var av: PlayerAvatar
 		if i == 22:
 			av = CharacterFactory.referee(1)
+		elif int(args.get("modelo", 0)) > 0:
+			av = ModelosDono.build(int(args["modelo"]), kit, 1, app["age"])
 		else:
 			av = PlayerAvatar.new()
 			av.build(app, kit, 1)
@@ -89,6 +102,11 @@ func _process(delta: float) -> void:
 
 func _report() -> void:
 	if _frames > 0:
+		print("PERF: RAM %.1f MB, VRAM %.1f MB (texturas %.1f MB, buffers %.1f MB)" % [
+			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0])
 		print("PERF: %d frames, %.2f ms/frame médio, %.1f FPS, pior %.1f ms, render %.0f objetos, %.0f draw calls, %.0f tri" % [
 			_frames, _acc / _frames * 1000.0, _frames / _acc, _worst * 1000.0,
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),

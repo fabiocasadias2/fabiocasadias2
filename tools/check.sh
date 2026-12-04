@@ -31,8 +31,18 @@ scan_log() { # $1 = nome da etapa, $2 = arquivo de log
 step() { echo; echo "== $1"; }
 
 step "(a) Importando recursos"
+# modelos do dono SEM esqueleto (ex.: Meshy AI): auto-rig offline em assets/jogadores_dono/processados/ (Agente 3F).
+# Só reprocessa o que mudou (hash do arquivo + jogador_N.json + código); sem as libs Python, usa o que já está no git.
+if [ -d "$ROOT/assets/jogadores_dono" ]; then
+  if python3 -c "import numpy, scipy, trimesh, pymeshlab, xatlas, igl, numba, PIL" >/dev/null 2>&1; then
+    python3 "$ROOT/tools/modelos_dono/processar.py" > "$LOG_DIR/processar.log" 2>&1 || { echo "  !! processar.py falhou"; FAIL=1; }
+    grep -E "^PROCESSAR|ERRO" "$LOG_DIR/processar.log" | sed 's/^/  /'
+  else
+    echo "  (tools/modelos_dono: libs Python ausentes — usando assets/jogadores_dono/processados/ do git)"
+  fi
+fi
 # modelos do dono (assets/jogadores_dono): ajusta os .import (ETC2/ASTC, sem animações do arquivo) antes de importar
-if ls "$ROOT"/assets/jogadores_dono/jogador_*.import >/dev/null 2>&1; then
+if ls "$ROOT"/assets/jogadores_dono/jogador_*.import "$ROOT"/assets/jogadores_dono/processados/jogador_*.import >/dev/null 2>&1; then
   timeout 120 "$GODOT" --headless --path "$ROOT" -s res://tools/preparar_modelos_dono.gd > "$LOG_DIR/preparar.log" 2>&1
   grep -E "^PREPARAR" "$LOG_DIR/preparar.log" | sed 's/^/  /'
 fi

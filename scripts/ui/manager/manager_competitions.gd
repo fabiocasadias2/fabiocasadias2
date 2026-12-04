@@ -48,7 +48,7 @@ func _build_manager() -> void:
 		top.add_child(gs)
 	else:
 		group = 0
-	var stage: Label = UIKit.label("Fase: %s" % str(ci["stage"]), "SmallLabel")
+	var stage: Label = UIKit.label("%s %s · fase: %s" % [str(ci["name"]), str(ci["season"]), str(ci["stage"])], "HeaderLabel")
 	v.add_child(stage)
 	tabs = UITabs.new()
 	tabs.name = "Tabs"
@@ -90,7 +90,7 @@ func _fill() -> void:
 			t.name = "Standings"
 			t.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			t.setup([{"key": "pos", "title": "#", "width": 60, "numeric": true, "default_asc": true},
-				{"key": "team_id", "title": "", "width": 50, "crest": true},
+				{"key": "_crest", "title": "", "width": 50, "crest": true},
 				{"key": "team_name", "title": "Clube", "expand": true, "width": 200},
 				{"key": "points", "title": "P", "width": 70, "numeric": true}, {"key": "played", "title": "J", "width": 60, "numeric": true},
 				{"key": "wins", "title": "V", "width": 60, "numeric": true}, {"key": "draws", "title": "E", "width": 60, "numeric": true},
@@ -114,7 +114,7 @@ func _fill() -> void:
 			t2.name = "Scorers"
 			t2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			t2.setup([{"key": "rank", "title": "#", "width": 60, "numeric": true, "default_asc": true},
-				{"key": "name", "title": "Jogador", "expand": true, "width": 200}, {"key": "team_id", "title": "", "width": 50, "crest": true},
+				{"key": "name", "title": "Jogador", "expand": true, "width": 200}, {"key": "_crest", "title": "", "width": 50, "crest": true},
 				{"key": "team_name", "title": "Clube", "width": 280}, {"key": "goals", "title": "Gols", "width": 90, "numeric": true},
 				{"key": "assists", "title": "Assist.", "width": 100, "numeric": true}], rows2)
 			page.add_child(t2)

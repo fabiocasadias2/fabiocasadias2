@@ -71,9 +71,10 @@ func _layout() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.add_child(right)
 	var act: Array = _primary_action(dash)
-	primary_card = UIMenuCard.create(str(act[0]), str(act[1]), act[2], str(act[3]))
+	primary_card = UIMenuCard.create(str(act[0]), str(act[1]), act[2])
+	primary_card.tooltip_text = str(act[3])
 	primary_card.name = "PrimaryAction"
-	primary_card.custom_minimum_size = Vector2(0, 176)
+	primary_card.custom_minimum_size = Vector2(0, 160)
 	primary_card.pressed.connect(_on_primary)
 	right.add_child(primary_card)
 	var grid := GridContainer.new()

@@ -16,9 +16,8 @@ func _build_manager() -> void:
 	var g := StatsGrid.new()
 	g.name = "Stats"
 	g.setup([["Saldo", ManagerUI.money(f["balance"])], ["Transferências", ManagerUI.money(f["transfer_budget"])],
-		["Folha semanal", ManagerUI.money(f["wage_bill"])], ["Limite da folha", ManagerUI.money(f["wage_budget"])],
-		["Receitas", ManagerUI.money(f["season_income"])], ["Despesas", ManagerUI.money(f["season_expense"])],
-		["Resultado", ManagerUI.money(f["season_result"])], ["Receita anual base", ManagerUI.money(f["revenue_base"])]], 4)
+		["Folha / limite (sem.)", "%s / %s" % [ManagerUI.money(f["wage_bill"]), ManagerUI.money(f["wage_budget"])]],
+		["Resultado da temporada", ManagerUI.money(f["season_result"])]], 4)
 	v.add_child(g)
 	var h: HBoxContainer = UIKit.hbox(12)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -29,6 +28,8 @@ func _build_manager() -> void:
 	tabs = UITabs.new()
 	tabs.name = "ChartTabs"
 	tabs.setup(["Caixa", "Receitas × despesas"])
+	(s1[1] as VBoxContainer).add_child(UIKit.label("Receitas %s · despesas %s · receita anual base %s" % [ManagerUI.money(f["season_income"]),
+		ManagerUI.money(f["season_expense"]), ManagerUI.money(f["revenue_base"])], "SmallLabel"))
 	(s1[1] as VBoxContainer).add_child(tabs)
 	var chart := FinanceChart.new()
 	chart.name = "Chart"

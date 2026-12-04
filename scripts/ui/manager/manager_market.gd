@@ -71,8 +71,12 @@ func _money_strip() -> PanelContainer:
 	if bill > lim:
 		wl.add_theme_color_override("font_color", UITheme.RED_2)
 	h.add_child(wl)
-	h.add_child(UIKit.expand())
-	h.add_child(UIKit.label("Livres podem ser contratados fora da janela", "SmallLabel"))
+	if not open:
+		var hint: Label = UIKit.label("Livres podem ser contratados fora da janela", "SmallLabel", HORIZONTAL_ALIGNMENT_RIGHT)
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hint.clip_text = true
+		hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		h.add_child(hint)
 	return p
 
 
@@ -100,7 +104,7 @@ func _fill() -> void:
 
 func _tab_search() -> void:
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = 2
 	g.add_theme_constant_override("h_separation", 6)
 	g.add_theme_constant_override("v_separation", 6)
 	page.add_child(g)
@@ -110,9 +114,9 @@ func _tab_search() -> void:
 			filters[key] = x
 			_search_results())
 		r.name = "Filter_" + key
-		r.custom_minimum_size = Vector2(0, 60)
+		r.custom_minimum_size = Vector2(0, 56)
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.title_label.custom_minimum_size = Vector2(70, 0)
+		r.title_label.custom_minimum_size = Vector2(110, 0)
 		r.title_label.size_flags_horizontal = Control.SIZE_FILL
 		g.add_child(r)
 	table = SortableTable.new()
@@ -153,7 +157,7 @@ func _table(rows: Array) -> void:
 	table.setup([{"key": "flag", "title": "Jogador", "expand": true, "width": 200},
 		{"key": "position", "title": "Pos", "width": 70}, {"key": "age", "title": "Id", "width": 58, "numeric": true},
 		{"key": "overall", "title": "OVR", "width": 72, "numeric": true}, {"key": "potential", "title": "Pot", "width": 70, "numeric": true},
-		{"key": "team_name", "title": "Clube", "width": 230, "crest": true},
+		{"key": "team_name", "title": "Clube", "width": 260, "crest": true},
 		{"key": "price", "title": "Valor", "width": 140},
 		{"key": "wage_txt", "title": "Salário", "width": 130}], rows)
 	table.sort_by("overall", false)

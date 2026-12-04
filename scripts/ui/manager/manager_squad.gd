@@ -32,7 +32,7 @@ func _build_manager() -> void:
 		filter = str(x)
 		_fill())
 	filter_row.name = "Filter"
-	filter_row.custom_minimum_size = Vector2(560, 64)
+	filter_row.custom_minimum_size = Vector2(660, 64)
 	filter_row.size_flags_horizontal = Control.SIZE_FILL
 	top.add_child(filter_row)
 	var summary: Label = UIKit.label("", "SmallLabel")

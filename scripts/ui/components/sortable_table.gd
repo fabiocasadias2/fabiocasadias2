@@ -57,6 +57,7 @@ func _col_width(c: Dictionary) -> float:
 
 func _build_header() -> void:
 	for ch: Node in header.get_children():
+		header.remove_child(ch)    # tira já da árvore: senão as linhas novas ficam depois das velhas neste quadro
 		ch.queue_free()
 	header.add_theme_constant_override("separation", 0)
 	for c: Dictionary in columns:
@@ -79,6 +80,7 @@ func _build_header() -> void:
 
 func _build_rows() -> void:
 	for ch: Node in list.get_children():
+		list.remove_child(ch)
 		ch.queue_free()
 	row_buttons.clear()
 	for k: int in order.size():

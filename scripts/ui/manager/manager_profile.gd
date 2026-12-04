@@ -80,7 +80,7 @@ func _tab_profile(pr: Dictionary) -> void:
 	l1.add_child(ManagerUI.meter("Reputação %d" % int(pr["reputation"]), float(pr["reputation"]), 100.0, UITheme.GOLD))
 	l1.add_child(ManagerUI.meter("Nível %d · XP %d / %d" % [int(pr["level"]), int(pr["xp"]), int(pr["xp_next"])], float(pr["xp"]),
 		maxf(float(pr["xp_next"]), 1.0), UITheme.BLUE_2))
-	l1.add_child(ManagerUI.para("Pontos de especialidade: %d · Demissões: %d" % [int(pr["skill_points"]), int(pr["sacked_count"])], "HeaderLabel"))
+	l1.add_child(ManagerUI.para("Pontos de especialidade: %d · Demissões: %d" % [int(pr["skill_points"]), int(pr["sacked_count"])]))
 	var con: Dictionary = pr["contract"]
 	if not con.is_empty():
 		l1.add_child(ManagerUI.para("Contrato até %d · %s/semana" % [int(con.get("until", 0)), ManagerUI.money(con.get("wage", 0))]))
@@ -108,7 +108,7 @@ func _tab_profile(pr: Dictionary) -> void:
 	rows.reverse()
 	var t1 := SortableTable.new()
 	t1.name = "History"
-	t1.setup([{"key": "team_id", "title": "", "width": 50, "crest": true}, {"key": "team", "title": "Clube", "expand": true, "width": 180},
+	t1.setup([{"key": "_crest", "title": "", "width": 50, "crest": true}, {"key": "team", "title": "Clube", "expand": true, "width": 180},
 		{"key": "period", "title": "Período", "width": 150}, {"key": "games", "title": "J", "width": 60, "numeric": true},
 		{"key": "wins", "title": "V", "width": 60, "numeric": true}, {"key": "draws", "title": "E", "width": 60, "numeric": true},
 		{"key": "losses", "title": "D", "width": 60, "numeric": true}, {"key": "pct", "title": "Aprov.", "width": 90, "numeric": true},

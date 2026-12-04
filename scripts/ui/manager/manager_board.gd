@@ -38,7 +38,9 @@ func _build_manager() -> void:
 	l1.add_child(ManagerUI.meter("Humor da torcida", float(b["fans"]), 100.0, ManagerUI.level_color(float(b["fans"]))))
 	var lg: Dictionary = b.get("league", {})
 	var ex: Dictionary = b.get("expected", {})
-	if not lg.is_empty():
+	if lg.is_empty():
+		l1.add_child(ManagerUI.para("Liga: o campeonato ainda não começou (ou já terminou) nesta temporada.", "SmallLabel"))
+	else:
 		l1.add_child(ManagerUI.para("Liga: %dº de %d (%d pts em %d jogos) · esperado pela força do elenco: %dº" % [int(lg["pos"]),
 			int(lg["teams"]), int(lg["points"]), int(lg["played"]), int(ex.get("pos", 0))], "HeaderLabel"))
 	for g: Variant in b["goals"]:
@@ -47,7 +49,7 @@ func _build_manager() -> void:
 		var col: Color = UITheme.GREEN if st == "cumprida" else (UITheme.RED if st == "falhou" else UITheme.BLUE_2)
 		var row: HBoxContainer = UIKit.hbox(8)
 		row.add_child(ManagerUI.chip("PRINCIPAL" if bool(gd.get("primary", false)) else "META", UITheme.GOLD.darkened(0.3) if bool(gd.get("primary", false)) else UITheme.DARK_2))
-		var gl: Label = ManagerUI.para(str(gd["text"]), "HeaderLabel")
+		var gl: Label = ManagerUI.para(str(gd["text"]), "HeaderLabel" if bool(gd.get("primary", false)) else "SmallLabel")
 		row.add_child(gl)
 		row.add_child(ManagerUI.chip(st.to_upper(), col))
 		l1.add_child(row)

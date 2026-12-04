@@ -39,7 +39,7 @@ func _build_manager() -> void:
 	head.add_theme_stylebox_override("panel", UITheme.panel(Color(0, 0, 0, 0.45), 4, Color(0, 0, 0, 0), 0, Vector4(16, 6, 16, 6)))
 	var hv: VBoxContainer = UIKit.vbox(0)
 	head.add_child(hv)
-	hv.add_child(ManagerUI.fixture_line(fx, true))
+	hv.add_child(ManagerUI.fixture_line(fx))
 	hv.add_child(UIKit.label("%s · %s · %s" % [str(fx["comp_name"]), str(fx["round_name"]), str(fx["date_label"])], "SmallLabel",
 		HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(head)
@@ -74,7 +74,7 @@ func _build_manager() -> void:
 		(sl[1] as VBoxContainer).add_child(_player_row(str(d2.get("position", "")), str(d2.get("name", "?")), int(d2.get("overall", 0)), d2))
 	# --- ações
 	var right: VBoxContainer = UIKit.vbox(10)
-	right.custom_minimum_size = Vector2(470, 0)
+	right.custom_minimum_size = Vector2(610, 0)
 	h.add_child(right)
 	var s2: Array = ManagerUI.section("Adversário", Vector2.ZERO, UITheme.RED)
 	right.add_child(s2[0])
@@ -91,8 +91,9 @@ func _build_manager() -> void:
 	var my_r: int = roundi(float(GameData.world["teams"][tid].get("rating", 60)))
 	var op_r: int = roundi(float(GameData.world["teams"].get(opp, {}).get("rating", 60)))
 	ot.add_child(UIKit.label("Força %d × %d (seu time) · %s" % [op_r, my_r, "em casa" if str(fx["home"]) == tid else "fora"], "SmallLabel"))
-	var qs: UISettingRow = UISettingRow.selector("Postura", QUICK_NAMES, quick, func(x: Variant) -> void: set_quick(str(x)))
+	var qs: UISettingRow = UISettingRow.selector("Plano", QUICK_NAMES, quick, func(x: Variant) -> void: set_quick(str(x)))
 	qs.name = "Quick"
+	qs.custom_minimum_size = Vector2(0, 62)
 	right.add_child(qs)
 	var pres: Array = (c.get("tactic_presets", {}) as Dictionary).keys()
 	if not pres.is_empty():
@@ -103,6 +104,7 @@ func _build_manager() -> void:
 			if str(x) != "" and toast_result(ManagerCareer.load_preset(c, str(x)), "Preset carregado"):
 				_setup_board())
 		ps.name = "Preset"
+		ps.custom_minimum_size = Vector2(0, 62)
 		right.add_child(ps)
 	var eh: HBoxContainer = UIKit.hbox(8)
 	right.add_child(eh)
@@ -113,19 +115,18 @@ func _build_manager() -> void:
 		var route: String = str(it[2])
 		b.pressed.connect(func() -> void: ManagerScreen.go(route))
 		eh.add_child(b)
-	right.add_child(UIKit.expand())
-	var play: Button = UIKit.button("Jogar em 3D", "PrimaryButton", "gamepad", Vector2(0, 76))
+	var play: Button = UIKit.button("Jogar em 3D", "PrimaryButton", "gamepad", Vector2(0, 68))
 	play.name = "Play3D"
 	play.pressed.connect(func() -> void: start_match("team"))
 	right.add_child(play)
 	var hb: HBoxContainer = UIKit.hbox(8)
 	right.add_child(hb)
-	var watch: Button = UIKit.button("Assistir", "DarkButton", "monitor", Vector2(0, 66))
+	var watch: Button = UIKit.button("Assistir", "DarkButton", "monitor", Vector2(0, 60))
 	watch.name = "Watch"
 	watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	watch.pressed.connect(func() -> void: start_match("spectate"))
 	hb.add_child(watch)
-	var sim: Button = UIKit.button("Simular", "DarkButton", "play", Vector2(0, 66))
+	var sim: Button = UIKit.button("Simular", "DarkButton", "play", Vector2(0, 60))
 	sim.name = "Simulate"
 	sim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sim.pressed.connect(simulate)
@@ -142,7 +143,8 @@ func _player_row(slot: String, pname: String, rating: int, d: Dictionary) -> HBo
 	var ch: PanelContainer = ManagerUI.chip(slot, ManagerUI.group_color(slot))
 	ch.custom_minimum_size = Vector2(70, 0)
 	row.add_child(ch)
-	var nl: Label = UIKit.label(pname, "HeaderLabel")
+	var nl: Label = UIKit.label(pname, "InkLabel")
+	nl.add_theme_color_override("font_color", UITheme.WHITE)
 	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nl.clip_text = true
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

@@ -245,6 +245,28 @@ def borda_degrau(sel, coord, rad, ang, lo, hi, direcao, nsec=36, step=0.003, d=0
     return direcao * (coord - b) >= 0, bnd
 
 
+def _sem_espinhos(f, lab, n, voltas=3):
+    """Tira "espinhos" das bordas entre peças: o vértice cujo rótulo difere de ≥ 2/3 dos vizinhos (anel 1) recebe o
+    rótulo da maioria. Só mexe em bordas (bainha do calção, topo do meião, gola), não move as bordas em si."""
+    import scipy.sparse as sp
+    e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
+    e = np.concatenate([e, e[:, ::-1]])
+    A = sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)).tocsr()
+    A.data[:] = 1.0
+    deg = np.asarray(A.sum(1)).ravel()
+    nl = int(lab.max()) + 1
+    for _ in range(voltas):
+        cnt = np.stack([A @ (lab == k).astype(np.float64) for k in range(nl)], 1)
+        maj = cnt.argmax(1)
+        mine = cnt[np.arange(n), lab]
+        flip = (maj != lab) & (mine <= deg / 3.0) & (cnt[np.arange(n), maj] >= deg * 2.0 / 3.0)
+        if not flip.any():
+            break
+        lab = lab.copy()
+        lab[flip] = maj[flip]
+    return lab
+
+
 def segmentar(v, f, rig, ajustes=None, log=print):
     """Rótulo por vértice (ROTULOS) da malha de alta. `ajustes` = jogador_N.json["regioes"] (alturas em metros)."""
     aj = dict(ajustes or {})
@@ -348,6 +370,7 @@ def segmentar(v, f, rig, ajustes=None, log=print):
     nrm = m.vertex_normals
     lab[(lab == CHUTEIRA) & (y < 0.018 * H / 1.8) & (nrm[:, 1] < -0.35)] = SOLADO
     lab[(y < 0.006 * H / 1.8) & np.isin(memb, [4, 5])] = SOLADO
+    lab = _sem_espinhos(f, lab, len(v))
     for s_ in ("L", "R"):
         info["perna" + s_].pop("_ctr", None)
     cont = {ROTULOS[i]: int((lab == i).sum()) for i in range(len(ROTULOS))}
@@ -374,6 +397,33 @@ def _pernas_em_camadas(m, v, memb, info, band, H):
             low = corte_minimo(m, seedA, seedB, r2)
             lab[legx & (y < yb - band)] = below
             lab[r2 & low] = below
+        # topo do meião refinado por setor: o meião (dobra elástica) fica POR FORA da canela → degrau no raio
+        k_ = H / 1.8
+        jan = legx & (np.abs(y - d["meiao_y"]) < 0.05 * k_) & np.isin(lab, (PELE, MEIAO))
+        if jan.sum() > 50:
+            cm = v[jan].mean(0)
+            ddx, ddz = v[:, 0] - cm[0], v[:, 2] - cm[2]
+            ang_ = np.arctan2(ddz, ddx)
+            # a borda do corte mínimo por setor (atrás do joelho ela desce) vira a referência: o degrau é
+            # procurado só a ±1,8 cm dela, sem pegar a patela nem a dobra do joelho
+            ns_ = 24
+            sec_ = ((ang_ + np.pi) / (2 * np.pi) * ns_).astype(int) % ns_
+            b0 = np.full(ns_, np.nan)
+            for i_ in range(ns_):
+                q_ = jan & (sec_ == i_) & (lab == MEIAO)
+                if q_.sum() > 5:
+                    b0[i_] = np.percentile(y[q_], 97)
+            ok_ = ~np.isnan(b0)
+            b0 = np.interp(np.arange(ns_), np.nonzero(ok_)[0], b0[ok_], period=ns_) if ok_.any() \
+                else np.full(ns_, d["meiao_y"])
+            t_ = (ang_ + np.pi) / (2 * np.pi) * ns_ - 0.5
+            i0_ = np.floor(t_).astype(int) % ns_
+            w_ = t_ - np.floor(t_)
+            ref = b0[i0_] * (1 - w_) + b0[(i0_ + 1) % ns_] * w_
+            sock, sb = borda_degrau(jan, y - ref, np.hypot(ddx, ddz), ang_, -0.018 * k_, 0.018 * k_, -1, d=0.004)
+            lab[jan & sock] = MEIAO
+            lab[jan & ~sock] = PELE
+            d["meiao_y"] = round(float(np.median(b0) + np.median(sb)), 3)
         lab[legx & (y >= d["calcao_y"] + 0.03 * H / 1.8)] = CALCAO
         ctr = d["_ctr"]
         dx, dz = v[:, 0] - ctr[0], v[:, 2] - ctr[2]

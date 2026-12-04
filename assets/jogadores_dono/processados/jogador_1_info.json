@@ -114,12 +114,12 @@
  "regioes": {
   "pernaL": {
    "chuteira_y": 0.107,
-   "meiao_y": 0.532,
+   "meiao_y": 0.517,
    "calcao_y": 0.63
   },
   "pernaR": {
    "chuteira_y": 0.107,
-   "meiao_y": 0.532,
+   "meiao_y": 0.523,
    "calcao_y": 0.63
   },
   "camisa_y": 0.919,
@@ -127,13 +127,13 @@
   "mangaR": 0.176,
   "pescoco_y": 1.596,
   "vertices_por_regiao": {
-   "pele": 35357,
-   "cabelo": 18301,
-   "camisa": 43283,
-   "calcao": 32113,
-   "meiao": 18828,
-   "chuteira": 15998,
-   "solado": 12109
+   "pele": 34862,
+   "cabelo": 18307,
+   "camisa": 43312,
+   "calcao": 32104,
+   "meiao": 19291,
+   "chuteira": 15536,
+   "solado": 12577
   }
  },
  "triangulos_lod": [
@@ -148,5 +148,5 @@
  ],
  "textura": 2048,
  "cobertura_uv": 0.519,
- "segundos": 36.1
+ "segundos": 38.2
 }

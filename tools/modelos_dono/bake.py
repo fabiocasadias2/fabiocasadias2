@@ -197,8 +197,12 @@ def bake(lod0, hi, hi_lab, rig, R=2048, R_mask=1024, R_rough=512, log=print):
         return a[htri[:, 0]] * hb[:, 0:1] + a[htri[:, 1]] * hb[:, 1:2] + a[htri[:, 2]] * hb[:, 2:3]
     HN = hinterp(hiN)
     HN /= np.maximum(np.linalg.norm(HN, axis=1, keepdims=True), 1e-9)
-    # rótulo: o do vértice de maior peso baricêntrico
-    lab = hi_lab[htri[np.arange(len(htri)), np.argmax(hb, axis=1)]]
+    # rótulo (peça do uniforme): pelo PONTO MAIS PRÓXIMO da original, não pelo raio — nas bordas em degrau (topo
+    # do meião, gola, bainhas) o raio pela normal do LOD0 atravessa a borda e pega a pele de baixo
+    _, fcp, ccp = igl.point_mesh_squared_distance(P, hi.vertices, hi.faces)
+    ctri = hi.faces[fcp]
+    cb = igl.barycentric_coordinates(ccp, hi.vertices[ctri[:, 0]], hi.vertices[ctri[:, 1]], hi.vertices[ctri[:, 2]])
+    lab = hi_lab[ctri[np.arange(len(ctri)), np.argmax(cb, axis=1)]]
     ao = hinterp(lod0["hi_ao"][:, None])[:, 0]
     # normal map tangent-space (OpenGL/Godot: +Y = bitangente)
     tn = np.stack([(HN * T).sum(1), (HN * B).sum(1), (HN * N).sum(1)], 1)

@@ -1,0 +1,152 @@
+{
+ "versao_processador": 1,
+ "fonte": "export_Meshy_AI_2026-12-03_94242a.glb",
+ "original": {
+  "vertices": 175989,
+  "triangulos": 352038,
+  "tem_cor": false,
+  "tem_uv": false
+ },
+ "normalizacao": {
+  "altura_original": 1.9031382203102112,
+  "frente_no_arquivo": "+Z",
+  "rotacao_y": 180.0,
+  "escala": 0.9458062377133072
+ },
+ "altura_m": 1.8,
+ "juntas": {
+  "Hips": [
+   0.0,
+   0.9992,
+   0.0125
+  ],
+  "Spine": [
+   0.0,
+   1.1046,
+   0.0175
+  ],
+  "Chest": [
+   0.0,
+   1.2837,
+   0.0225
+  ],
+  "Neck": [
+   0.0,
+   1.526,
+   0.0425
+  ],
+  "Head": [
+   0.0,
+   1.626,
+   0.0217
+  ],
+  "ShoulderL": [
+   -0.035,
+   1.4336,
+   0.0527
+  ],
+  "UpperArmL": [
+   -0.1734,
+   1.4084,
+   0.0737
+  ],
+  "ForearmL": [
+   -0.4163,
+   1.4188,
+   0.0523
+  ],
+  "HandL": [
+   -0.6121,
+   1.411,
+   0.0426
+  ],
+  "ShoulderR": [
+   0.035,
+   1.4336,
+   0.0527
+  ],
+  "UpperArmR": [
+   0.1734,
+   1.4084,
+   0.0737
+  ],
+  "ForearmR": [
+   0.4163,
+   1.4188,
+   0.0523
+  ],
+  "HandR": [
+   0.6121,
+   1.411,
+   0.0426
+  ],
+  "ThighL": [
+   -0.0826,
+   0.9342,
+   0.0061
+  ],
+  "ShinL": [
+   -0.085,
+   0.4985,
+   0.0021
+  ],
+  "FootL": [
+   -0.0585,
+   0.0882,
+   0.0324
+  ],
+  "ThighR": [
+   0.0826,
+   0.9342,
+   0.0061
+  ],
+  "ShinR": [
+   0.085,
+   0.4985,
+   0.0021
+  ],
+  "FootR": [
+   0.0585,
+   0.0882,
+   0.0324
+  ]
+ },
+ "regioes": {
+  "pernaL": {
+   "chuteira_y": 0.107,
+   "meiao_y": 0.532,
+   "calcao_y": 0.63
+  },
+  "pernaR": {
+   "chuteira_y": 0.107,
+   "meiao_y": 0.532,
+   "calcao_y": 0.63
+  },
+  "camisa_y": 0.919,
+  "mangaL": 0.178,
+  "mangaR": 0.176,
+  "pescoco_y": 1.596,
+  "vertices_por_regiao": {
+   "pele": 35357,
+   "cabelo": 18301,
+   "camisa": 43283,
+   "calcao": 32113,
+   "meiao": 18828,
+   "chuteira": 15998,
+   "solado": 12109
+  }
+ },
+ "triangulos_lod": [
+  26000,
+  7000,
+  2000
+ ],
+ "vertices_lod": [
+  17154,
+  6053,
+  2224
+ ],
+ "textura": 2048,
+ "cobertura_uv": 0.543,
+ "segundos": 34.8
+}

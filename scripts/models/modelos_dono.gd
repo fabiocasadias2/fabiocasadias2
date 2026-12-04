@@ -47,8 +47,17 @@ static func clamp_id(id: int) -> int:
 	return clampi(id, 1, COUNT)
 
 
+## Subpasta com os modelos SEM esqueleto já processados offline (auto-rig, LODs, texturas, máscara do uniforme)
+## por tools/modelos_dono/processar.py (Agente 3F). Tem prioridade sobre o arquivo do dono na pasta principal.
+const PROCESSED_SUBDIR := "processados/"
+
+
 ## Caminho do arquivo do dono para o modelo `id` (o primeiro que existir entre glb/gltf/fbx); "" se não houver.
+## Ordem: processados/jogador_N.glb (modelo sem esqueleto processado pelo auto-rig) → jogador_N.glb/.gltf/.fbx.
 static func owner_file(id: int) -> String:
+	var proc: String = search_dir + PROCESSED_SUBDIR + "jogador_%d.glb" % clamp_id(id)
+	if ResourceLoader.exists(proc):
+		return proc
 	var base: String = search_dir + "jogador_%d." % clamp_id(id)
 	for e: String in EXTENSIONS:
 		if ResourceLoader.exists(base + e):
@@ -92,12 +101,17 @@ static func owner_data(id: int) -> OwnerModelData:
 	var js: Dictionary = owner_json(i)
 	var d: OwnerModelData = null
 	var res: Resource = ResourceLoader.load(path)
-	var mask_path: String = search_dir + str(js.get("mascara", js.get("mask", "jogador_%d_mascara.png" % i)))
+	# a máscara fica ao lado do modelo (na pasta principal ou em processados/)
+	var mask_path: String = path.get_base_dir() + "/" + str(js.get("mascara", js.get("mask", "jogador_%d_mascara.png" % i)))
+	if not ResourceLoader.exists(mask_path):
+		mask_path = search_dir + str(js.get("mascara", js.get("mask", "jogador_%d_mascara.png" % i)))
 	var mask: Texture2D = load(mask_path) as Texture2D if ResourceLoader.exists(mask_path) else null
 	if res is PackedScene:
 		var root: Node = (res as PackedScene).instantiate()
-		d = OwnerModelAdapter.adapt(root, {"source": path, "json": js, "mask": mask, "model_id": i})
+		d = OwnerModelAdapter.adapt(root, {"source": path, "json": _adapter_json(js, path), "mask": mask, "model_id": i})
 		root.free()
+		if path.contains("/" + PROCESSED_SUBDIR):
+			d.auto_rig_source = str(js.get("arquivo", "(sem esqueleto)"))
 	else:
 		d = OwnerModelData.new()
 		d.model_id = i
@@ -113,6 +127,18 @@ static func owner_data(id: int) -> OwnerModelData:
 		for w: String in d.warnings:
 			push_warning("ModelosDono: modelo %d: %s" % [i, w])
 	return d
+
+
+## O processado (auto-rig) já vem normalizado (escala, orientação, origem): campos do JSON que mexem nisso foram
+## aplicados offline e não podem ser aplicados de novo no import.
+static func _adapter_json(js: Dictionary, path: String) -> Dictionary:
+	if not path.contains("/" + PROCESSED_SUBDIR):
+		return js
+	var out: Dictionary = js.duplicate()
+	for k: String in ["altura_m", "escala", "scale", "rotacao_y", "rotation_y", "ossos", "bones", "materiais",
+			"materials"]:
+		out.erase(k)
+	return out
 
 
 ## true quando o modelo `id` vai usar o arquivo do dono (existe e foi adaptado sem erro).

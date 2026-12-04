@@ -35,6 +35,10 @@ var corrections: Dictionary = {}   # segmento -> graus corrigidos (pose T → po
 var surfaces: Array[Dictionary] = []   # {name, material, slot, slot_name, tris}
 var textures: Array[Dictionary] = []   # {path, size, compress, vram_bytes, mipmaps}
 var adapt_ms: int = 0
+## LODs 1/2 vieram prontos no arquivo (nós *_LOD1/*_LOD2, ex.: tools/modelos_dono/processar.py) em vez de gerados
+var lods_premade: bool = false
+## Modelo sem esqueleto que passou pelo auto-rig offline (tools/modelos_dono/processar.py): arquivo de origem
+var auto_rig_source: String = ""
 var meta: Dictionary = {}          # do jogador_N.json (nome, apelido…)
 
 

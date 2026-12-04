@@ -27,11 +27,22 @@ func _init() -> void:
 		if a.begins_with("--dir="):
 			dir = a.substr(6).trim_suffix("/") + "/"
 	var changed: int = 0
-	var da := DirAccess.open(dir)
-	if da == null:
+	if DirAccess.open(dir) == null:
 		print("PREPARAR: pasta %s não existe — nada a fazer" % dir)
 		quit()
 		return
+	# a pasta principal e a dos modelos sem esqueleto já processados (tools/modelos_dono/processar.py, Agente 3F)
+	for sub: String in ["", "processados/"]:
+		changed += _prepare_dir(dir + sub, dir)
+	print("PREPARAR: %d alterado(s) em %s" % [changed, dir])
+	quit()
+
+
+func _prepare_dir(dir: String, json_dir: String) -> int:
+	var changed: int = 0
+	var da := DirAccess.open(dir)
+	if da == null:
+		return 0
 	for f: String in da.get_files():
 		if not f.begins_with("jogador_") or not f.ends_with(".import"):
 			continue
@@ -42,7 +53,7 @@ func _init() -> void:
 			if _patch(dir + f, SCENE_PARAMS):
 				changed += 1
 		elif ext in TEX_EXT:
-			var limit: int = _tex_limit(dir, n)
+			var limit: int = _tex_limit(json_dir, n)
 			var low: String = src.to_lower()
 			var is_normal: bool = low.contains("normal") or low.contains("nrm") or low.get_basename().ends_with("_n")
 			var p: Dictionary = {"compress/mode": 2, "mipmaps/generate": true, "process/size_limit": limit,
@@ -51,8 +62,7 @@ func _init() -> void:
 				p["compress/normal_map"] = 1
 			if _patch(dir + f, p):
 				changed += 1
-	print("PREPARAR: %d alterado(s) em %s" % [changed, dir])
-	quit()
+	return changed
 
 
 func _tex_limit(dir: String, n: int) -> int:

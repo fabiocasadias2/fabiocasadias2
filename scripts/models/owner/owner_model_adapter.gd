@@ -176,6 +176,22 @@ static func adapt(root: Node, opts: Dictionary = {}) -> OwnerModelData:
 					break
 				p = p.get_parent()
 			parts.append({"mi": mi, "skin": null, "bind_bone": PackedInt32Array(), "rigid": rb, "xform": xf})
+	# LODs prontos no arquivo (nós "<nome>_LOD1"/"_LOD2", ex.: gerados por tools/modelos_dono/processar.py):
+	# usados no lugar dos LODs automáticos (mesmas UV/texturas, pesos transferidos)
+	var lod_parts: Dictionary = {}
+	var base_parts: Array[Dictionary] = []
+	for part: Dictionary in parts:
+		var lvl: int = premade_lod_level(str((part["mi"] as Node).name))
+		if lvl > 0:
+			if not lod_parts.has(lvl):
+				lod_parts[lvl] = [] as Array[Dictionary]
+			(lod_parts[lvl] as Array[Dictionary]).append(part)
+		else:
+			base_parts.append(part)
+	if not base_parts.is_empty():
+		parts = base_parts
+	else:
+		lod_parts.clear()
 	if parts.is_empty():
 		d.fail("o modelo não tem malha (MeshInstance3D)")
 		return d
@@ -303,6 +319,116 @@ static func adapt(root: Node, opts: Dictionary = {}) -> OwnerModelData:
 		to_contract[b] = c if c >= 0 else 0
 	# --- vértices posados + pesos remapeados
 	var has_mask: bool = mask != null
+	var ctx: Dictionary = {"sk": sk, "D": D, "NT": NT, "to_contract": to_contract, "cur": cur, "map": map,
+		"js": js, "has_mask": has_mask}
+	var posed: Dictionary = _pose_parts(parts, ctx, d)
+	var surf_out: Array[Dictionary] = posed["surfs"]
+	var miny: float = float(posed["miny"])
+	var maxy: float = float(posed["maxy"])
+	var lod_surfs: Dictionary = {}
+	for lvl: int in lod_parts:
+		var pl: Dictionary = _pose_parts(lod_parts[lvl], ctx, d)
+		if not (pl["surfs"] as Array).is_empty():
+			lod_surfs[lvl] = pl["surfs"]
+	if surf_out.is_empty():
+		d.fail("nenhuma superfície de triângulos utilizável")
+		return d
+	# --- escala e posição (pés em y = 0, quadril em x = z = 0)
+	var h: float = maxy - miny
+	d.source_height = h
+	var s_: float = 1.0
+	if float(js.get("altura_m", 0.0)) > 0.5:
+		s_ = float(js["altura_m"]) / h
+	elif float(js.get("escala", js.get("scale", 0.0))) > 0.0:
+		s_ = float(js.get("escala", js.get("scale", 1.0)))
+	elif h < 1.3 or h > 2.3:
+		s_ = 1.80 / h
+		d.warn("altura no arquivo = %.3f unidades (esperado ~1,80 m): ajustei a escala ×%.4f%s" % [h, s_,
+			" (o arquivo parece estar em centímetros)" if h > 100.0 and h < 300.0 else ""])
+	d.scale_applied = s_
+	var off := Vector3(-Jp[0].x * s_, -miny * s_, -Jp[0].z * s_)
+	var o_js: Variant = js.get("deslocamento", js.get("offset", null))
+	if o_js is Array and (o_js as Array).size() == 3:
+		off += Vector3(float(o_js[0]), float(o_js[1]), float(o_js[2]))
+	for i: int in 19:
+		Jp[i] = Jp[i] * s_ + off
+	var bone_off: Dictionary = js.get("offsets_ossos", js.get("bone_offsets", {}))
+	for k: Variant in bone_off:
+		var bi: int = BONES.find(str(k))
+		var v: Variant = bone_off[k]
+		if bi >= 0 and v is Array and (v as Array).size() == 3:
+			Jp[bi] += Vector3(float(v[0]), float(v[1]), float(v[2]))
+	d.joints = Jp
+	d.height = h * s_
+	var n_js: Variant = js.get("numero_offset", js.get("number_offset", null))
+	if n_js is Array and (n_js as Array).size() == 3:
+		d.number_offset = Vector3(float(n_js[0]), float(n_js[1]), float(n_js[2]))
+	for so: Dictionary in surf_out:
+		var pp: PackedVector3Array = so["pos"]
+		var c0 := PackedFloat32Array()
+		c0.resize(pp.size() * 4)
+		for i: int in pp.size():
+			pp[i] = pp[i] * s_ + off
+			c0[i * 4] = pp[i].x
+			c0[i * 4 + 1] = pp[i].y
+			c0[i * 4 + 2] = pp[i].z
+		so["pos"] = pp
+		so["custom0"] = c0
+	for lvl: int in lod_surfs:
+		for so: Dictionary in (lod_surfs[lvl] as Array[Dictionary]):
+			var pp: PackedVector3Array = so["pos"]
+			var c0 := PackedFloat32Array()
+			c0.resize(pp.size() * 4)
+			for i: int in pp.size():
+				pp[i] = pp[i] * s_ + off
+				c0[i * 4] = pp[i].x
+				c0[i * 4 + 1] = pp[i].y
+				c0[i * 4 + 2] = pp[i].z
+			so["pos"] = pp
+			so["custom0"] = c0
+	_measure(d, surf_out)
+	# --- materiais compartilhados e malhas por LOD
+	var imesh := ImporterMesh.new()
+	imesh.resource_name = "jogador_dono_%d" % d.model_id
+	for so: Dictionary in surf_out:
+		var vcol: bool = so["arrays"][Mesh.ARRAY_COLOR] != null and bool(js.get("usar_cor_de_vertice", true))
+		var mat: Material = _make_material(so["material"], int(so["slot"]), mask, vcol)
+		so["final_material"] = mat
+		var arr: Array = []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = so["pos"]
+		arr[Mesh.ARRAY_NORMAL] = so["nrm"]
+		if so.has("tan"):
+			arr[Mesh.ARRAY_TANGENT] = so["tan"]
+		for key: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+			if so["arrays"][key] != null:
+				arr[key] = so["arrays"][key]
+		arr[Mesh.ARRAY_CUSTOM0] = so["custom0"]
+		arr[Mesh.ARRAY_BONES] = so["bones"]
+		arr[Mesh.ARRAY_WEIGHTS] = so["weights"]
+		arr[Mesh.ARRAY_INDEX] = so["idx"]
+		imesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mat, str(so["name"]), CUSTOM_FLAGS)
+		d.surfaces.append({"name": so["name"], "material": so["material_name"], "slot": int(so["slot"]),
+			"slot_name": SLOT_NAMES[int(so["slot"])], "tris": (so["idx"] as PackedInt32Array).size() / 3})
+	_build_lods(d, imesh)
+	if not lod_surfs.is_empty():
+		_use_premade_lods(d, lod_surfs, surf_out, js)
+	_collect_textures(d, surf_out, mask)
+	d.ok = d.meshes.size() == 3
+	d.adapt_ms = Time.get_ticks_msec() - t0
+	return d
+
+
+## Skinning de todas as superfícies de `parts` para a pose do contrato (repouso em pose A) + slots do uniforme.
+static func _pose_parts(parts: Array[Dictionary], ctx: Dictionary, d: OwnerModelData) -> Dictionary:
+	var sk: Skeleton3D = ctx["sk"]
+	var D: Array[Transform3D] = ctx["D"]
+	var NT: Transform3D = ctx["NT"]
+	var to_contract: PackedInt32Array = ctx["to_contract"]
+	var cur: Array[Transform3D] = ctx["cur"]
+	var map: Dictionary = ctx["map"]
+	var js: Dictionary = ctx["js"]
+	var has_mask: bool = ctx["has_mask"]
 	var surf_out: Array[Dictionary] = []
 	var miny: float = 1e9
 	var maxy: float = -1e9
@@ -366,79 +492,16 @@ static func adapt(root: Node, opts: Dictionary = {}) -> OwnerModelData:
 			out["name"] = sname if sname != "" else (mname if mname != "" else "%s_%d" % [mi.name, s])
 			out["material_name"] = mname
 			surf_out.append(out)
-	if surf_out.is_empty():
-		d.fail("nenhuma superfície de triângulos utilizável")
-		return d
-	# --- escala e posição (pés em y = 0, quadril em x = z = 0)
-	var h: float = maxy - miny
-	d.source_height = h
-	var s_: float = 1.0
-	if float(js.get("altura_m", 0.0)) > 0.5:
-		s_ = float(js["altura_m"]) / h
-	elif float(js.get("escala", js.get("scale", 0.0))) > 0.0:
-		s_ = float(js.get("escala", js.get("scale", 1.0)))
-	elif h < 1.3 or h > 2.3:
-		s_ = 1.80 / h
-		d.warn("altura no arquivo = %.3f unidades (esperado ~1,80 m): ajustei a escala ×%.4f%s" % [h, s_,
-			" (o arquivo parece estar em centímetros)" if h > 100.0 and h < 300.0 else ""])
-	d.scale_applied = s_
-	var off := Vector3(-Jp[0].x * s_, -miny * s_, -Jp[0].z * s_)
-	var o_js: Variant = js.get("deslocamento", js.get("offset", null))
-	if o_js is Array and (o_js as Array).size() == 3:
-		off += Vector3(float(o_js[0]), float(o_js[1]), float(o_js[2]))
-	for i: int in 19:
-		Jp[i] = Jp[i] * s_ + off
-	var bone_off: Dictionary = js.get("offsets_ossos", js.get("bone_offsets", {}))
-	for k: Variant in bone_off:
-		var bi: int = BONES.find(str(k))
-		var v: Variant = bone_off[k]
-		if bi >= 0 and v is Array and (v as Array).size() == 3:
-			Jp[bi] += Vector3(float(v[0]), float(v[1]), float(v[2]))
-	d.joints = Jp
-	d.height = h * s_
-	var n_js: Variant = js.get("numero_offset", js.get("number_offset", null))
-	if n_js is Array and (n_js as Array).size() == 3:
-		d.number_offset = Vector3(float(n_js[0]), float(n_js[1]), float(n_js[2]))
-	for so: Dictionary in surf_out:
-		var pp: PackedVector3Array = so["pos"]
-		var c0 := PackedFloat32Array()
-		c0.resize(pp.size() * 4)
-		for i: int in pp.size():
-			pp[i] = pp[i] * s_ + off
-			c0[i * 4] = pp[i].x
-			c0[i * 4 + 1] = pp[i].y
-			c0[i * 4 + 2] = pp[i].z
-		so["pos"] = pp
-		so["custom0"] = c0
-	_measure(d, surf_out)
-	# --- materiais compartilhados e malhas por LOD
-	var imesh := ImporterMesh.new()
-	imesh.resource_name = "jogador_dono_%d" % d.model_id
-	for so: Dictionary in surf_out:
-		var vcol: bool = so["arrays"][Mesh.ARRAY_COLOR] != null and bool(js.get("usar_cor_de_vertice", true))
-		var mat: Material = _make_material(so["material"], int(so["slot"]), mask, vcol)
-		so["final_material"] = mat
-		var arr: Array = []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = so["pos"]
-		arr[Mesh.ARRAY_NORMAL] = so["nrm"]
-		if so.has("tan"):
-			arr[Mesh.ARRAY_TANGENT] = so["tan"]
-		for key: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
-			if so["arrays"][key] != null:
-				arr[key] = so["arrays"][key]
-		arr[Mesh.ARRAY_CUSTOM0] = so["custom0"]
-		arr[Mesh.ARRAY_BONES] = so["bones"]
-		arr[Mesh.ARRAY_WEIGHTS] = so["weights"]
-		arr[Mesh.ARRAY_INDEX] = so["idx"]
-		imesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mat, str(so["name"]), CUSTOM_FLAGS)
-		d.surfaces.append({"name": so["name"], "material": so["material_name"], "slot": int(so["slot"]),
-			"slot_name": SLOT_NAMES[int(so["slot"])], "tris": (so["idx"] as PackedInt32Array).size() / 3})
-	_build_lods(d, imesh)
-	_collect_textures(d, surf_out, mask)
-	d.ok = d.meshes.size() == 3
-	d.adapt_ms = Time.get_ticks_msec() - t0
-	return d
+	return {"surfs": surf_out, "miny": miny, "maxy": maxy}
+
+
+## Nível de um LOD pronto pelo nome do nó ("Corpo_LOD1" → 1, "jogador_1_lod2" → 2); 0 = não é LOD.
+static func premade_lod_level(node_name: String) -> int:
+	var n: String = node_name.to_lower()
+	for l: int in [1, 2]:
+		if n.ends_with("_lod%d" % l) or n.ends_with("-lod%d" % l) or n.ends_with(".lod%d" % l):
+			return l
+	return 0
 
 
 static func _slot_from_word(w: String, has_mask: bool) -> int:
@@ -717,6 +780,52 @@ static func _build_lods(d: OwnerModelData, imesh: ImporterMesh) -> void:
 		d.warn("o simplificador não gerou LODs para alguma superfície (malha muito pequena ou cheia de costuras)")
 	if d.lod_tris[2] > LOD_TARGETS[2] * 3:
 		d.warn("LOD2 ficou com %d triângulos (meta ~%d): malha com muitas costuras/ilhas de UV" % [d.lod_tris[2], LOD_TARGETS[2]])
+
+
+## Troca os LODs automáticos pelos LODs que vieram prontos no arquivo (mesmo material do LOD0 por nome/slot).
+static func _use_premade_lods(d: OwnerModelData, lod_surfs: Dictionary, base: Array[Dictionary], js: Dictionary) -> void:
+	for lvl: int in [1, 2]:
+		if not lod_surfs.has(lvl):
+			continue
+		var am := ArrayMesh.new()
+		am.resource_name = "jogador_dono_%d_lod%d" % [d.model_id, lvl]
+		var tris: int = 0
+		for so: Dictionary in (lod_surfs[lvl] as Array[Dictionary]):
+			var mat: Material = null
+			for b: Dictionary in base:
+				if b["material"] == so["material"] and int(b["slot"]) == int(so["slot"]):
+					mat = b["final_material"]
+					break
+			if mat == null:
+				var vcol: bool = so["arrays"][Mesh.ARRAY_COLOR] != null and bool(js.get("usar_cor_de_vertice", true))
+				mat = _make_material(so["material"], int(so["slot"]), null, vcol)
+			var arr: Array = []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = so["pos"]
+			arr[Mesh.ARRAY_NORMAL] = so["nrm"]
+			if so.has("tan"):
+				arr[Mesh.ARRAY_TANGENT] = so["tan"]
+			for key: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_COLOR]:
+				if so["arrays"][key] != null:
+					arr[key] = so["arrays"][key]
+			arr[Mesh.ARRAY_CUSTOM0] = so["custom0"]
+			arr[Mesh.ARRAY_BONES] = so["bones"]
+			arr[Mesh.ARRAY_WEIGHTS] = so["weights"]
+			arr[Mesh.ARRAY_INDEX] = so["idx"]
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, CUSTOM_FLAGS)
+			am.surface_set_material(am.get_surface_count() - 1, mat)
+			am.surface_set_name(am.get_surface_count() - 1, str(so["name"]))
+			tris += (so["idx"] as PackedInt32Array).size() / 3
+		d.meshes[lvl] = am
+		d.lod_tris[lvl] = tris
+		d.lod_verts[lvl] = _verts(am)
+	d.lods_premade = true
+	# os avisos de LOD automático não valem mais
+	var keep: Array[String] = []
+	for w: String in d.warnings:
+		if not w.begins_with("LOD2 ficou com") and not w.begins_with("o simplificador não gerou"):
+			keep.append(w)
+	d.warnings = keep
 
 
 static func _verts(m: ArrayMesh) -> int:

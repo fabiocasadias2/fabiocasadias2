@@ -4,12 +4,12 @@ extends Control
 ##   var i := UIIcon.make("trophy", 40)      # ou UIIcon.new(); i.icon = "gear"
 ## Ícones: home, gear, trophy, back, left, right, up, down, play, pause, ball, shirt, whistle, person, team, globe,
 ## calendar, chart, check, close, star, camera, gamepad, touch, volume, language, monitor, info, swap, bolt, shield,
-## handshake, stopwatch, flag, lock, edit, reset, list, field, message
+## handshake, stopwatch, flag, lock, edit, reset, list, field, message, money, news
 
 const NAMES: Array[String] = ["home", "gear", "trophy", "back", "left", "right", "up", "down", "play", "pause", "ball",
 	"shirt", "whistle", "person", "team", "globe", "calendar", "chart", "check", "close", "star", "camera", "gamepad",
 	"touch", "volume", "language", "monitor", "info", "swap", "bolt", "shield", "handshake", "stopwatch", "flag", "lock",
-	"edit", "reset", "list", "field", "message"]
+	"edit", "reset", "list", "field", "message", "money", "news"]
 
 @export var icon: String = "home":
 	set(v):
@@ -213,5 +213,17 @@ static func draw_icon(ci, name_: String, r: Rect2, c: Color, lw_frac: float = 0.
 			ci.draw_rect(Rect2(p.call(0.08, 0.18), Vector2(0.84, 0.64) * s), c, false, lw * 0.8)
 			ci.draw_line(p.call(0.5, 0.18), p.call(0.5, 0.82), c, lw * 0.7)
 			ci.draw_arc(p.call(0.5, 0.5), s * 0.12, 0, TAU, 20, c, lw * 0.7, true)
+		"money":
+			ci.draw_arc(p.call(0.5, 0.5), s * 0.4, 0, TAU, 32, c, lw, true)
+			ci.draw_rect(Rect2(p.call(0.46, 0.2), Vector2(0.08, 0.6) * s), c)
+			ci.draw_arc(p.call(0.5, 0.4), s * 0.13, PI * 0.15, PI * 1.5, 12, c, lw, true)
+			ci.draw_arc(p.call(0.5, 0.6), s * 0.13, PI * 1.15, PI * 2.5, 12, c, lw, true)
+		"news":
+			ci.draw_rect(Rect2(p.call(0.1, 0.16), Vector2(0.8, 0.68) * s), c, false, lw)
+			ci.draw_rect(Rect2(p.call(0.2, 0.26), Vector2(0.28, 0.24) * s), c)
+			for i: int in 3:
+				ci.draw_rect(Rect2(p.call(0.56, 0.27 + i * 0.1), Vector2(0.24, 0.05) * s), c)
+			ci.draw_rect(Rect2(p.call(0.2, 0.6), Vector2(0.6, 0.05) * s), c)
+			ci.draw_rect(Rect2(p.call(0.2, 0.7), Vector2(0.6, 0.05) * s), c)
 		_:
 			ci.draw_circle(r.get_center(), s * 0.3, c)

@@ -23,6 +23,19 @@ const ROUTES: Dictionary = {
 	"setup": "res://scenes/menus/manager_setup.tscn",
 	"hub": "res://scenes/career/manager/manager_hub.tscn",
 	"match": "res://scenes/match/match.tscn",
+	# telas da Etapa 9B (scenes/career/manager/)
+	"squad": "res://scenes/career/manager/manager_squad.tscn",
+	"tactics": "res://scenes/career/manager/manager_tactics.tscn",
+	"market": "res://scenes/career/manager/manager_market.tscn",
+	"training": "res://scenes/career/manager/manager_training.tscn",
+	"finance": "res://scenes/career/manager/manager_finance.tscn",
+	"board": "res://scenes/career/manager/manager_board.tscn",
+	"news": "res://scenes/career/manager/manager_news.tscn",
+	"calendar": "res://scenes/career/manager/manager_calendar.tscn",
+	"competitions": "res://scenes/career/manager/manager_competitions.tscn",
+	"profile": "res://scenes/career/manager/manager_profile.tscn",
+	"youth": "res://scenes/career/manager/manager_youth.tscn",
+	"prematch": "res://scenes/career/manager/manager_prematch.tscn",
 }
 
 
@@ -911,6 +924,423 @@ static func dashboard(c: Dictionary) -> Dictionary:
 		"xp_next": ManagerProgression.xp_for_level(int(m["level"])), "skill_points": int(m["skill_points"]),
 		"inbox": inbox(c).size(), "news": News.latest(c, 5), "contract": c.get("contract", {}),
 		"season": c.get("season", {}), "training": TrainingPlan.state(c).duplicate(true)}
+
+
+# ============================================================================================ consultas e atalhos das telas (9B)
+# Só LEITURA de dados (ou repasse para as funções validadas dos módulos). As telas usam apenas estas funções.
+
+## Finanças do clube do técnico (ClubFinance.summary) — {} sem clube.
+static func finance(c: Dictionary, n: int = 30) -> Dictionary:
+	return ClubFinance.summary(GameData.world, club_id(c), n) if employed(c) else {}
+
+
+## Diretoria: estado + situação na liga + posição esperada pela força.
+static func board(c: Dictionary) -> Dictionary:
+	var b: Dictionary = Board.state(c).duplicate(true)
+	if employed(c):
+		b["league"] = Board.league_status(GameData.world, club_id(c))
+		b["expected"] = Board.expected_position(GameData.world, club_id(c))
+	else:
+		b["league"] = {}
+		b["expected"] = {}
+	return b
+
+
+static func news(c: Dictionary, n: int = 40, kind: String = "") -> Array:
+	return News.latest(c, n, kind)
+
+
+static func press_pending(c: Dictionary) -> Array:
+	return Press.pending(c)
+
+
+## Consequências já registradas das respostas à imprensa (fatos "press"), mais recentes primeiro.
+static func press_history(c: Dictionary, n: int = 12) -> Array:
+	return CareerEvents.query(c, {"type": "press", "limit": n})
+
+
+## Fatos registrados (CareerEvents.query), mais novos primeiro. filter: {type, team, player, since_id, limit}.
+static func events(c: Dictionary, filter: Dictionary = {}) -> Array:
+	return CareerEvents.query(c, filter)
+
+
+static func skills(c: Dictionary) -> Array:
+	return ManagerProgression.skill_rows(c)
+
+
+## Perfil do técnico: dados, reputação, nível/XP, troféus, histórico por clube e temporadas arquivadas.
+static func profile(c: Dictionary) -> Dictionary:
+	var m: Dictionary = ManagerProgression.state(c)
+	return {"name": manager_name(c), "nationality": str(m.get("nationality", "BRA")), "age": int(m.get("age", 40)),
+		"reputation": roundi(float(m["reputation"])), "level": int(m["level"]), "xp": int(m["xp"]),
+		"xp_next": ManagerProgression.xp_for_level(int(m["level"])), "skill_points": int(m["skill_points"]),
+		"trophies": (m.get("trophies", []) as Array).duplicate(true), "history": (m.get("history", []) as Array).duplicate(true),
+		"seasons": (c.get("seasons", []) as Array).duplicate(true), "contract": (c.get("contract", {}) as Dictionary).duplicate(),
+		"job_offers": (c.get("job_offers", []) as Array).duplicate(true), "sacked_count": int(c.get("sacked_count", 0)),
+		"status": str(c.get("status", ""))}
+
+
+## Opções da carreira (as mesmas de `default_options`). Só aceita chaves conhecidas, no tipo do padrão.
+static func set_option(c: Dictionary, key: String, value: Variant) -> bool:
+	var d: Dictionary = default_options()
+	if not d.has(key):
+		return false
+	var o: Dictionary = c.get("options", {})
+	match typeof(d[key]):
+		TYPE_BOOL:
+			o[key] = bool(value)
+		TYPE_FLOAT:
+			o[key] = clampf(float(value), 1.0, 45.0)
+		_:
+			o[key] = str(value)
+	c["options"] = o
+	return true
+
+
+# ---------------------------------------------------------------- mercado
+static func market_search(c: Dictionary, filters: Dictionary = {}) -> Array:
+	return TransferMarket.search(GameData.world, c, filters) if employed(c) else []
+
+
+static func window_open() -> bool:
+	return TransferMarket.in_window(GameData.world)
+
+
+## Semanas até a próxima janela (0 = aberta agora).
+static func weeks_to_window() -> int:
+	var wk: int = CompetitionRunner.current_week(GameData.world)
+	var best: int = 99
+	for win: Variant in TransferMarket.WINDOWS:
+		var a: int = int((win as Array)[0])
+		var b: int = int((win as Array)[1])
+		if wk >= a and wk <= b:
+			return 0
+		var d: int = a - wk if a > wk else a + SeasonCalendar.WEEKS_PER_YEAR - wk
+		best = mini(best, d)
+	return best
+
+
+static func asking_price(c: Dictionary, pid: String) -> int:
+	return TransferMarket.asking_price(GameData.world, pid, c)
+
+
+static func wage_demand(c: Dictionary, pid: String) -> int:
+	var p: Dictionary = GameData.world["players"].get(pid, {})
+	return TransferMarket.wage_demand(GameData.world, p, club_id(c), c) if not p.is_empty() and employed(c) else 0
+
+
+## Lista de observação (ids em career.market.shortlist): linhas no formato de `market_search`.
+static func shortlist(c: Dictionary) -> Array:
+	var w: Dictionary = GameData.world
+	var out: Array = []
+	for pid: Variant in TransferMarket.market(c)["shortlist"]:
+		var p: Dictionary = w["players"].get(str(pid), {})
+		if p.is_empty():
+			continue
+		var tid: String = str(p.get("team_id", ""))
+		out.append({"id": p["id"], "name": p["display_name"], "position": p["position"], "age": int(p.get("age", 0)),
+			"overall": int(p.get("overall", 0)), "potential": int(p.get("potential", 0)), "value": int(p.get("value", 0)),
+			"wage": int(p.get("wage", 0)), "team_id": tid, "team_name": CompetitionRunner.team_name(tid) if tid != "" else "Livre",
+			"contract_until": int(p.get("contract_until", 0)), "asking": TransferMarket.asking_price(w, str(p["id"]), c),
+			"wage_demand": wage_demand(c, str(p["id"])), "transfer_request": bool(p.get("transfer_request", false)),
+			"on_loan": not (p.get("loan", {}) as Dictionary).is_empty(), "labels": Personality.labels(p),
+			"mine": tid == club_id(c)})
+	return out
+
+
+static func is_shortlisted(c: Dictionary, pid: String) -> bool:
+	return pid in TransferMarket.market(c)["shortlist"]
+
+
+## Põe/tira da lista de observação. Retorna se ficou na lista.
+static func shortlist_toggle(c: Dictionary, pid: String) -> bool:
+	var sl: Array = TransferMarket.market(c)["shortlist"]
+	if pid in sl:
+		sl.erase(pid)
+		return false
+	if GameData.world["players"].has(pid):
+		sl.append(pid)
+		while sl.size() > 40:
+			sl.remove_at(0)
+		return true
+	return false
+
+
+## Negociações do técnico (abertas primeiro) com nomes prontos para exibir.
+static func deals(c: Dictionary, include_closed: bool = true, n: int = 30) -> Array:
+	var w: Dictionary = GameData.world
+	var open: Array = []
+	var closed: Array = []
+	var all: Array = TransferMarket.market(c)["deals"]
+	for i: int in range(all.size() - 1, -1, -1):
+		var d: Dictionary = (all[i] as Dictionary).duplicate(true)
+		var p: Dictionary = w["players"].get(str(d["pid"]), {})
+		d["player_name"] = str(p.get("display_name", "?"))
+		d["position"] = str(p.get("position", ""))
+		d["overall"] = int(p.get("overall", 0))
+		d["from_name"] = CompetitionRunner.team_name(str(d["from"])) if str(d["from"]) != "" else "Livre"
+		d["to_name"] = CompetitionRunner.team_name(str(d["to"])) if str(d["to"]) != "" else ""
+		if str(d["status"]) in ["aberta", "contraproposta"]:
+			open.append(d)
+		elif include_closed:
+			closed.append(d)
+	return (open + closed).slice(0, n)
+
+
+static func accept_counter(c: Dictionary, deal_id: String) -> Dictionary:
+	return TransferMarket.accept_counter(GameData.world, c, deal_id)
+
+
+static func improve_offer(c: Dictionary, deal_id: String, fee: int, wage: int, years: int) -> Dictionary:
+	return TransferMarket.improve(GameData.world, c, deal_id, fee, wage, years)
+
+
+static func cancel_deal(c: Dictionary, deal_id: String) -> void:
+	var d: Dictionary = TransferMarket.find_deal(c, deal_id)
+	if not d.is_empty() and str(d["status"]) in ["aberta", "contraproposta"]:
+		d["status"] = "cancelada"
+
+
+static func exercise_option(c: Dictionary, pid: String) -> Dictionary:
+	return TransferMarket.exercise_option(GameData.world, c, pid)
+
+
+# ---------------------------------------------------------------- jogador (cartão / radar)
+const RADAR_GROUPS: Dictionary = {
+	"CHU": ["finalizacao", "forca_chute", "chute_longe", "posicionamento"],
+	"VEL": ["velocidade", "aceleracao", "agilidade"],
+	"PAS": ["passe_curto", "passe_longo", "visao", "cruzamento"],
+	"DRI": ["drible", "controle_bola", "equilibrio"],
+	"DEF": ["marcacao", "desarme", "interceptacao", "carrinho"],
+	"FÍS": ["forca", "folego", "impulsao", "cabeceio"],
+}
+const RADAR_GROUPS_GK: Dictionary = {
+	"REF": ["gol_reflexo"], "MER": ["gol_mergulho"], "MAN": ["gol_manejo"], "POS": ["gol_posicionamento"],
+	"REP": ["gol_reposicao"], "FÍS": ["forca", "impulsao", "agilidade"],
+}
+
+
+## Detalhe de qualquer jogador do world para o cartão: dados, radar (6 eixos), personalidade, temporada e contrato.
+static func player_detail(c: Dictionary, pid: String) -> Dictionary:
+	var w: Dictionary = GameData.world
+	var p: Dictionary = w["players"].get(pid, {})
+	if p.is_empty():
+		return {}
+	var gk: bool = str(p.get("position", "")) == "GOL"
+	var groups: Dictionary = RADAR_GROUPS_GK if gk else RADAR_GROUPS
+	var attrs: Dictionary = p.get("attributes", {})
+	var labels: Array = []
+	var values: Array = []
+	for g: String in groups:
+		var s: float = 0.0
+		for a: Variant in groups[g]:
+			s += float(attrs.get(str(a), 50))
+		labels.append(g)
+		values.append(roundi(s / float((groups[g] as Array).size())))
+	var y: int = CompetitionRunner.current_year(w)
+	var tid: String = str(p.get("team_id", ""))
+	return {"id": pid, "name": str(p["display_name"]), "position": str(p["position"]), "alt_positions": p.get("alt_positions", []),
+		"age": int(p.get("age", 0)), "overall": int(p.get("overall", 0)), "potential": int(p.get("potential", 0)),
+		"nationality": str(p.get("nationality", "")), "team_id": tid, "number": int(p.get("number", 0)),
+		"value": int(p.get("value", 0)), "wage": int(p.get("wage", 0)), "contract_until": int(p.get("contract_until", y)),
+		"morale": int(p.get("morale", 70)), "fitness": int(p.get("fitness", 100)), "form": int(p.get("form", 60)),
+		"radar_labels": labels, "radar_values": values, "personality": Personality.of(p).duplicate(),
+		"labels": Personality.labels(p), "season": CompetitionRunner.player_season_stats(p, y),
+		"career": CompetitionRunner.player_season_stats(p), "injury_weeks": int(p.get("injury_weeks", 0)),
+		"transfer_request": bool(p.get("transfer_request", false)), "loan": (p.get("loan", {}) as Dictionary).duplicate(),
+		"mine": tid == club_id(c), "asking": TransferMarket.asking_price(w, pid, c) if tid != "" else 0}
+
+
+## Nota do jogador numa posição (encaixe na formação, `Ratings.overall_at`).
+static func rating_at(pid: String, pos: String) -> int:
+	var p: Dictionary = GameData.world["players"].get(pid, {})
+	return Ratings.overall_at(p, pos) if not p.is_empty() else 0
+
+
+# ---------------------------------------------------------------- escalação
+## Escalação atual {formation, xi:[ids na ordem dos slots], bench:[ids], roles:[papel do slot]}.
+static func lineup(c: Dictionary) -> Dictionary:
+	var t: Dictionary = GameData.world["teams"].get(club_id(c), {})
+	if t.is_empty():
+		return {"formation": "4-3-3", "xi": [], "bench": [], "roles": []}
+	SquadManager.ensure_lineup(GameData.world, club_id(c))
+	var tac: Dictionary = t.get("tactics", {})
+	return {"formation": str(tac.get("formation", t.get("formation", "4-3-3"))), "xi": (t.get("lineup", []) as Array).duplicate(),
+		"bench": (t.get("bench", []) as Array).duplicate(), "roles": TacticsData.slot_roles(tac)}
+
+
+# ---------------------------------------------------------------- treino
+static func training(c: Dictionary) -> Dictionary:
+	return TrainingPlan.state(c)
+
+
+static func set_individual_training(c: Dictionary, pid: String, focus: String) -> void:
+	TrainingPlan.set_individual(c, pid, focus)
+
+
+## Previsão do plano (mesmas constantes de TrainingPlan.apply_week, sem sortear nada): atributos trabalhados,
+## multiplicador de XP, recuperação física, risco de lesão por jogador e esperado no elenco, ganho de familiaridade.
+static func training_preview(c: Dictionary, focus: String, intensity: String) -> Dictionary:
+	var w: Dictionary = GameData.world
+	var rec: bool = focus == "recuperacao"
+	var fit_b: float = ManagerProgression.bonus(c, "fitness")
+	var base_risk: float = 0.0 if rec else float(TrainingPlan.INJURY_RISK.get(intensity, 0.006))
+	var exp_inj: float = 0.0
+	var n: int = 0
+	if employed(c):
+		for p: Dictionary in CompetitionRunner.team_squad(w, club_id(c)):
+			if int(p.get("injury_weeks", 0)) > 0:
+				continue
+			n += 1
+			exp_inj += base_risk * Personality.injury_factor(p) * (1.0 - fit_b / 3.0 * 0.2) * Traits.modifier(p, "injury_risk")
+	var prestige: int = int(GameData.get_team(club_id(c)).get("prestige", 2))
+	return {"focus": focus, "intensity": intensity, "attrs": (TrainingPlan.FOCI.get(focus, {}) as Dictionary).get("attrs", []),
+		"xp_mult": 0.0 if rec else float(TrainingPlan.INTENSITY.get(intensity, 1.0)) * (0.85 + 0.05 * float(prestige)),
+		"recovery": (35.0 if rec else float(TrainingPlan.RECOVERY.get(intensity, 22.0))) + fit_b,
+		"injury_risk_pct": base_risk * 100.0 * (1.0 - fit_b / 3.0 * 0.2), "expected_injuries": exp_inj, "players": n,
+		"familiarity_gain": (12.0 if focus == "tatico" else 3.0) * (1.0 + ManagerProgression.bonus(c, "tactics")),
+		"morale_note": "recuperação +1 de moral" if rec else ("intensa: −1 de moral nos pouco profissionais" if intensity == "intensa" else "")}
+
+
+# ---------------------------------------------------------------- base
+static func youth(c: Dictionary) -> Dictionary:
+	if not employed(c):
+		return {"players": [], "prospects": [], "scouts": [], "assignments": {}}
+	var w: Dictionary = GameData.world
+	var rows: Array = []
+	for p: Dictionary in YouthAcademy.players(w, club_id(c)):
+		rows.append({"id": p["id"], "name": p["display_name"], "position": p["position"], "age": int(p.get("age", 15)),
+			"overall": int(p.get("overall", 0)), "potential": int(p.get("potential", 0)), "nationality": str(p.get("nationality", "")),
+			"labels": Personality.labels(p)})
+	var ys: Dictionary = YouthAcademy.state(c)
+	return {"players": rows, "prospects": (ys["prospects"] as Array).duplicate(true),
+		"scouts": (YouthAcademy.scouts(w, club_id(c)) as Array).duplicate(true), "assignments": (ys["assignments"] as Dictionary).duplicate()}
+
+
+static func assign_scout(c: Dictionary, scout_id: String, country_id: String) -> void:
+	YouthAcademy.assign_scout(c, scout_id, country_id)
+
+
+# ---------------------------------------------------------------- competições
+## Competições em andamento do clube: [{inst, def_id, name, season, kind, stage, stage_type, groups, status}].
+static func competitions(c: Dictionary) -> Array:
+	var w: Dictionary = GameData.world
+	var out: Array = []
+	if not employed(c):
+		return out
+	var ids: Array = CompetitionRunner.competitions_for_team(w, club_id(c))
+	var lid: String = str(w["teams"][club_id(c)].get("league_id", ""))
+	var lg: String = CompetitionRunner.edition_id(w, lid)
+	if lg != "" and not lg in ids:
+		ids.push_front(lg)
+	for inst: Variant in ids:
+		var ci: Dictionary = CompetitionRunner.competition_info(w, str(inst))
+		if ci.is_empty() or str(ci["kind"]) == "friendly":
+			continue
+		var comp: Dictionary = CompetitionRunner.get_competition(w, str(inst))
+		var groups: int = 0
+		for st: Variant in comp["stages"]:
+			if str((st as Dictionary)["type"]) != "knockout":
+				groups = maxi(groups, ((st as Dictionary).get("groups", []) as Array).size())
+		ci["inst"] = str(inst)
+		ci["groups"] = groups
+		ci["is_league"] = str(inst) == lg
+		out.append(ci)
+	return out
+
+
+static func standings(_c: Dictionary, inst: String, group: int = 0) -> Array:
+	return CompetitionRunner.standings(GameData.world, inst, group)
+
+
+## Grupo do clube na fase atual (0 se não houver grupos).
+static func my_group(c: Dictionary, inst: String) -> int:
+	var comp: Dictionary = CompetitionRunner.get_competition(GameData.world, inst)
+	if comp.is_empty():
+		return 0
+	for st: Variant in comp["stages"]:
+		var gs: Array = (st as Dictionary).get("groups", [])
+		for g: int in gs.size():
+			if club_id(c) in ((gs[g] as Dictionary).get("teams", []) as Array):
+				return g
+	return 0
+
+
+static func top_scorers(_c: Dictionary, inst: String, n: int = 15) -> Array:
+	return CompetitionRunner.top_scorers(GameData.world, inst, n)
+
+
+static func comp_history(_c: Dictionary, def_id: String) -> Array:
+	return CompetitionRunner.history(GameData.world, def_id)
+
+
+## Jogos do clube na competição (jogados e a jogar), em ordem.
+static func comp_fixtures(c: Dictionary, inst: String) -> Array:
+	var w: Dictionary = GameData.world
+	var comp: Dictionary = CompetitionRunner.get_competition(w, inst)
+	var out: Array = []
+	if comp.is_empty():
+		return out
+	var tid: String = club_id(c)
+	var fixtures: Array = comp["fixtures"]
+	for i: int in fixtures.size():
+		var fx: Dictionary = fixtures[i]
+		if str(fx["h"]) == tid or str(fx["a"]) == tid:
+			out.append(CompetitionRunner.fixture_info(w, "%s|%d" % [str(comp["id"]), i]))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["abs_week"]) * 10 + int(a["day"]) < int(b["abs_week"]) * 10 + int(b["day"]))
+	return out
+
+
+# ---------------------------------------------------------------- calendário
+## Agenda do técnico para o calendário mensal: jogos do clube (jogados/a jogar), dia de treino e janelas.
+## [{date "AAAA-MM-DD", abs_week, kind "jogo"|"treino"|"transferencia", team_id (adversário), home, away, home_name,
+##   away_name, comp_name, round_name, played, home_goals, away_goals, result, ref}]
+static func agenda(c: Dictionary, weeks_back: int = 30, weeks_ahead: int = 60) -> Array:
+	var out: Array = []
+	if not employed(c):
+		return out
+	var w: Dictionary = GameData.world
+	var base_year: int = int(w["base_year"])
+	var aw: int = int(w["abs_week"])
+	var tid: String = club_id(c)
+	var seen: Dictionary = {}
+	var infos: Array = CompetitionRunner.team_results(w, tid, 80) + CompetitionRunner.team_fixtures(w, tid, 80, weeks_ahead)
+	for iv: Variant in infos:
+		var info: Dictionary = iv
+		if seen.has(str(info["ref"])):
+			continue
+		seen[str(info["ref"])] = true
+		var abs_w: int = int(info["abs_week"])
+		if abs_w < aw - weeks_back or abs_w > aw + weeks_ahead:
+			continue
+		var y: int = SeasonCalendar.year_of(base_year, abs_w)
+		var d: Dictionary = SeasonCalendar.date_of(y, SeasonCalendar.week_of_year(abs_w), int(info["day"]))
+		var played: bool = bool(info["played"])
+		out.append({"date": "%04d-%02d-%02d" % [int(d["year"]), int(d["month"]), int(d["day"])], "abs_week": abs_w,
+			"day": int(info["day"]), "kind": "jogo", "team_id": str(info["away"]) if str(info["home"]) == tid else str(info["home"]),
+			"home": str(info["home"]), "away": str(info["away"]), "home_name": str(info["home_name"]),
+			"away_name": str(info["away_name"]), "comp_name": str(info["comp_name"]), "round_name": str(info["round_name"]),
+			"played": played, "home_goals": int(info["home_goals"]), "away_goals": int(info["away_goals"]),
+			"result": ("%d-%d" % [int(info["home_goals"]), int(info["away_goals"])]) if played else "", "ref": str(info["ref"])})
+	for k: int in range(-4, 9):
+		var a2: int = aw + k
+		var d2: Dictionary = SeasonCalendar.date_of(SeasonCalendar.year_of(base_year, a2), SeasonCalendar.week_of_year(a2), 1)
+		out.append({"date": "%04d-%02d-%02d" % [int(d2["year"]), int(d2["month"]), int(d2["day"])], "abs_week": a2, "day": 1,
+			"kind": "treino", "team_id": "", "comp_name": "Treino: %s" % str((TrainingPlan.FOCI.get(str(TrainingPlan.state(c)["focus"]), {}) as Dictionary).get("name", "")),
+			"played": a2 < aw or (a2 == aw and bool(c["week"].get("trained", false))), "result": ""})
+	var y0: int = CompetitionRunner.current_year(w)
+	for yy: int in [y0, y0 + 1]:
+		for win: Variant in TransferMarket.WINDOWS:
+			var a3: int = aw + (int((win as Array)[0]) - CompetitionRunner.current_week(w)) + (yy - y0) * SeasonCalendar.WEEKS_PER_YEAR
+			if a3 < aw - weeks_back or a3 > aw + weeks_ahead:
+				continue
+			var d3: Dictionary = SeasonCalendar.date_of(yy, int((win as Array)[0]), 0)
+			out.append({"date": "%04d-%02d-%02d" % [int(d3["year"]), int(d3["month"]), int(d3["day"])], "abs_week": a3, "day": 0,
+				"kind": "transferencia", "team_id": "", "comp_name": "Abre a janela de transferências", "played": a3 <= aw, "result": ""})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a["abs_week"]) * 10 + int(a["day"]) < int(b["abs_week"]) * 10 + int(b["day"]))
+	return out
 
 
 # ============================================================================================ salvar / carregar / migrar

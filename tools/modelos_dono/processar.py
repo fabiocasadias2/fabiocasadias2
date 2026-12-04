@@ -33,7 +33,7 @@ sys.path.insert(0, AQUI)
 
 VERSAO = 1
 EXT = (".glb", ".gltf", ".obj")
-ALVOS = (26000, 7000, 2000)
+ALVOS = (30000, 7000, 2000)   # LOD0 no máximo 30 mil (decisão do dono)
 
 
 def log(*a):
@@ -177,6 +177,10 @@ def processar(n, fonte, pasta, js, forcar=False):
         ax = rig["arms"][1 if s == "R" else -1]["axis"]
         q[((v - J[E.IDX["Hand" + s]]) @ ax) > -0.02] = 4.0
     q[v[:, 1] < 0.075 * rig["H"]] = 2.5
+    # articulações (ombro, cotovelo, quadril, joelho): mais anéis de aresta para dobrar sem amassar
+    for b in ("UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR"):
+        perto = np.linalg.norm(v - J[E.IDX[b]], axis=1) < 0.07
+        q[perto] = np.maximum(q[perto], 2.0)
     alvo0 = int(js.get("triangulos_lod0", ALVOS[0]))
     t1 = time.time()
     v0, f0 = malha.decimar(v, f, alvo0, q)

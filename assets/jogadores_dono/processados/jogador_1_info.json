@@ -137,16 +137,16 @@
   }
  },
  "triangulos_lod": [
-  26000,
+  30000,
   7000,
   2000
  ],
  "vertices_lod": [
-  17154,
-  6053,
-  2224
+  18862,
+  5853,
+  2149
  ],
  "textura": 2048,
- "cobertura_uv": 0.543,
- "segundos": 34.8
+ "cobertura_uv": 0.519,
+ "segundos": 36.1
 }

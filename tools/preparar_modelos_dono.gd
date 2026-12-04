@@ -60,6 +60,13 @@ func _prepare_dir(dir: String, json_dir: String) -> int:
 				"compress/high_quality": false}
 			if is_normal:
 				p["compress/normal_map"] = 1
+			if low.contains("mascara") or low.contains("mask"):
+				# a máscara usa o ALFA como canal (chuteira): o "fix_alpha_border" do Godot reescreveria o RGB dos
+				# texels com alfa 0 (camisa/calção/meião) com a cor dos vizinhos → listras do uniforme
+				p["process/fix_alpha_border"] = false
+				# sem mipmaps: num atlas de UV os níveis pequenos misturam cartas vizinhas de outras peças (camisa
+				# perto da pele) e a cor do time "desbota" em listras quando o jogador fica longe
+				p["mipmaps/generate"] = false
 			if _patch(dir + f, p):
 				changed += 1
 	return changed

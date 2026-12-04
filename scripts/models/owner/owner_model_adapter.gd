@@ -410,7 +410,9 @@ static func adapt(root: Node, opts: Dictionary = {}) -> OwnerModelData:
 		imesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, mat, str(so["name"]), CUSTOM_FLAGS)
 		d.surfaces.append({"name": so["name"], "material": so["material_name"], "slot": int(so["slot"]),
 			"slot_name": SLOT_NAMES[int(so["slot"])], "tris": (so["idx"] as PackedInt32Array).size() / 3})
-	_build_lods(d, imesh)
+	# com LODs prontos, o LOD0 fica SEM os LODs automáticos do Godot (o simplificador solda vértices nas costuras
+	# de UV e cria triângulos que atravessam o atlas: listras na máscara/cor quando a câmera se afasta)
+	_build_lods(d, imesh, lod_surfs.is_empty())
 	if not lod_surfs.is_empty():
 		_use_premade_lods(d, lod_surfs, surf_out, js)
 	_collect_textures(d, surf_out, mask)
@@ -741,11 +743,18 @@ static func _make_material(src: Material, slot: int, mask: Texture2D, vertex_col
 
 ## LOD1/LOD2: ImporterMesh.generate_lods (meshoptimizer) e, por superfície, o nível com triângulos mais perto da
 ## meta proporcional (LOD_TARGETS); cada LOD vira uma ArrayMesh própria com os vértices compactados.
-static func _build_lods(d: OwnerModelData, imesh: ImporterMesh) -> void:
+static func _build_lods(d: OwnerModelData, imesh: ImporterMesh, auto: bool = true) -> void:
 	var total: int = 0
 	for s: int in imesh.get_surface_count():
 		total += (imesh.get_surface_arrays(s)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	var lods_ok: bool = true
+	if not auto:
+		# LOD1/LOD2 virão prontos do arquivo (_use_premade_lods); até lá, o próprio LOD0
+		var m0: ArrayMesh = imesh.get_mesh()
+		d.meshes = [m0, m0, m0]
+		d.lod_tris = [total, total, total]
+		d.lod_verts = [_verts(m0), _verts(m0), _verts(m0)]
+		return
 	if total > 600:
 		imesh.generate_lods(25.0, 60.0, [])
 	var lod0: ArrayMesh = imesh.get_mesh()

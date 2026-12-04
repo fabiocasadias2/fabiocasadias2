@@ -29,6 +29,7 @@ func _ready() -> void:
 	cam.current = true
 	var force: int = int(args.get("lod", -1))
 	set_meta("close", args.has("close"))
+	set_meta("terceira", args.has("terceira"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var styles: Array = AvatarCatalog.ids("hair_styles")
@@ -88,7 +89,14 @@ func _process(delta: float) -> void:
 		if want != av.lod:
 			av.set_lod(want)
 		(anims[i] as PlayerAnimator).set_detail_for_distance(d)
-	if bool(get_meta("close", false)):
+	if bool(get_meta("terceira", false)):
+		# 3ª pessoa: atrás do jogador 3, na direção em que ele corre
+		var p3: Node3D = players[3]
+		var dir: Vector3 = (p3.get_meta("v") as Vector3).normalized()
+		var want_pos: Vector3 = p3.global_position - dir * 3.6 + Vector3(0, 2.0, 0)
+		cam.global_position = cam.global_position.lerp(want_pos, clampf(delta * 6.0, 0.0, 1.0)) if _t > 0.3 else want_pos
+		cam.look_at(p3.global_position + Vector3(0, 1.25, 0) + dir * 2.5)
+	elif bool(get_meta("close", false)):
 		var tgt: Vector3 = (players[3] as Node3D).global_position
 		cam.global_position = tgt + Vector3(2.6, 1.7, 4.2)
 		cam.look_at(tgt + Vector3(0, 1.0, 0))

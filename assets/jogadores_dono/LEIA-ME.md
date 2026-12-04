@@ -213,6 +213,12 @@ Precisa de Python 3 com `numpy scipy trimesh pymeshlab xatlas libigl numba pillo
 | `regioes` | força a altura (metros, já com 1,80 m) de uma borda: `chuteira_y`, `meiao_y`, `calcao_y`, `camisa_y`, `manga_u`; ou `"cabelo": false` |
 | `triangulos_lod0` | outra meta para o LOD0 (padrão 30000; não passe disso no celular) |
 | `auto_rig` | `false` para o processador ignorar o arquivo |
+| `cor_olhos` | cor da íris `[r, g, b]` de 0 a 1 (padrão castanho) |
+| `cor_cabelo` | cor do cabelo `[r, g, b]` de 0 a 1 |
+| `barba` | sombra de barba de 0 (nenhuma) a 0.3 (padrão 0.06) |
+| `rosto`, `globos_oculares` | `false` desliga o rosto pintado / os olhos de verdade |
+| `curvar_dedos` | graus da mão relaxada (padrão 38; 0 = mão como no arquivo) |
+| `aducao_bracos` | graus que os braços ficam mais junto do corpo (padrão 9) |
 
 ---
 

@@ -1595,6 +1595,28 @@ para exibição.
 - O teste "gols acontecem" (test_match, partidas IA×IA) é estocástico e falhou 1 vez em 3 execuções aqui; não tem
   relação com os modelos.
 
+
+### Rodada 2 (pedido do dono: "está sem rosto")
+- **Rosto procedural** (`tools/modelos_dono/rosto.py`, só quando o arquivo não tem textura): mapa de profundidade do
+  rosto → nariz, olhos (órbitas) e linha da boca; **globos oculares de verdade** (esferas de 12 mm nas órbitas,
+  2 × 1280 tri na original e 2 × 320 no LOD0, peso 100 % no Head); albedo pintado com esclera, íris com fibras
+  (`"cor_olhos": [r, g, b]` no JSON), pupila, limbo, sombra da pálpebra, reflexo, cílios, dobra da pálpebra,
+  sobrancelhas com fios, lábios com cor e linha da boca, bochechas/nariz/orelhas rosados e barba rala (`"barba"`).
+  Rugosidade baixa nos olhos e nos lábios (ORM agora 1024). A cabeça ocupa 2,2× mais área no atlas.
+- **Cabelo**: fios e mechas no albedo, mais fosco; degradê do raspado em pontinhos e sem a linha dura da têmpora;
+  casca do topete (lados) vira cabelo pelo teste do raio para dentro.
+- **Corrida/3ª pessoa**: modelos auto-rigados recebem `aducao_bracos` = 9° (braços mais junto do corpo que a pose A
+  do contrato; ajustável no JSON) e os dedos da pose T são curvados 38° (`"curvar_dedos"`), mão relaxada.
+- **Gola/bainhas**: decimação 4× mais densa a até 8 mm das bordas entre peças e rótulo do bake só de faces externas
+  (a pele do pescoço escondida por baixo da gola não "vaza" mais) → gola redonda, sem o entalhe.
+- **Meshy COM textura**: `malha.carregar` lê UV + baseColor; o bake usa a cor do arquivo em pele/cabelo/olhos e a
+  luminância (cinza) no uniforme, e pula o rosto procedural e os globos.
+- Capturas novas: `rosto_v2.png`, `corrida_costas_lado_frente.png`, `partida_3a_pessoa.png` (perf_players
+  `--modelo=1 --terceira`), `comparar.png`/`tres.png`/`rosto.png`/`poses.png` atualizados. Processamento ~65 s.
+- Pendências: uma "aba" do topete na têmpora esquerda continua com cor de pele; o friso da gola ainda pega um pouco
+  de brilho do normal map; o rosto é pintado (sem textura real do Meshy) — com a textura do Meshy o resultado deve
+  ser mais fiel.
+
 ### Sugestões
 - Exportar do Meshy **com textura** e projetar a cor dela no albedo (mantendo a máscara para o tint do time).
 - Máscara em 1024 economiza 3 MB de VRAM por modelo se o orçamento apertar (a borda fica mais "pixelada").

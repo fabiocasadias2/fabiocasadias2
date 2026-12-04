@@ -30,3 +30,15 @@ posições, painéis, fontes; não reproduzir anúncios nem marcas):
 6. Editor do HUD por aba (ataque/defesa): modo do joystick (livre/fixo), opacidade, tamanho, posição; restaurar padrão.
 7. Tutoriais ilustrados dos controles (ataque, defesa, bolas paradas).
 8. Testar toda a interface dentro do jogo (testes automatizados + capturas + MatchBot usando o HUD de toque).
+
+## Referências atualizadas pelo dono (estados exatos do HUD) — `referencias/hud/`
+| Arquivo | Modo | Situação | Botões |
+|---|---|---|---|
+| `treinador_bola_na_defesa.jpg` | Treinador | com a bola no próprio campo | TOCAR, PASSE FUNDO, DESPEJE, CORRER & HABILIDADES |
+| `treinador_bola_no_ataque.jpg` | Treinador | com a bola no campo adversário | TOCAR, PASSE FUNDO, CHUTAR, CORRER & HABILIDADES |
+| `treinador_bola_com_adversario.jpg` | Treinador | adversário com a bola | **SUBSTITUIR (troca de jogador)**, PRESSIONAR, CARRINHO, CORRER |
+| `jogador_bola_na_defesa.jpg` | Jogador | com a bola no próprio campo | TOCAR, PASSE FUNDO, DESPEJE, CORRER & HABILIDADES |
+| `jogador_bola_no_ataque.jpg` | Jogador | com a bola no campo adversário | TOCAR, PASSE FUNDO, CHUTAR, CORRER & HABILIDADES |
+| `jogador_sem_bola.jpg` | Jogador | sem a bola | PRESSIONAR, CARRINHO, CORRER (**sem** botão de troca — o jogador controla só ele) |
+Também: nome do jogador controlado com marcador acima da cabeça e círculo no chão com seta de direção; joystick
+flutuante à esquerda. Seguir esses ESTADOS e FUNÇÕES com design próprio (não copiar círculos/cores/ícones).

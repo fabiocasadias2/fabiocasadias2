@@ -184,7 +184,7 @@ def processar(n, fonte, pasta, js, forcar=False):
     for b in ("UpperArmL", "UpperArmR", "ForearmL", "ForearmR", "ThighL", "ThighR", "ShinL", "ShinR"):
         perto = np.linalg.norm(v - J[E.IDX[b]], axis=1) < 0.07
         q[perto] = np.maximum(q[perto], 2.0)
-    alvo0 = int(js.get("triangulos_lod0", ALVOS[0]))
+    alvo0 = min(int(js.get("triangulos_lod0", ALVOS[0])), ALVOS[0])   # teto de 30 mil (celular)
     t1 = time.time()
     v0, f0 = malha.decimar(v, f, alvo0, q)
     log("  LOD0: %d tri, %d vértices (%.1f s)" % (len(f0), len(v0), time.time() - t1))

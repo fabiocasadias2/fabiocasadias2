@@ -1524,3 +1524,78 @@ para exibição.
 - O ledger detalhado só existe para o clube do técnico. Os clubes da IA têm saldo e totais da temporada.
 - A virada anual (semana 27) é o pico de tempo e é candidata a rodar numa thread.
 - `world_news` traz as manchetes resumidas do `CompetitionRunner`, que são fatos do mundo e não do técnico.
+
+## [3F] Agente 3F — Integração de personagem (auto-rig de modelos sem esqueleto) — 2026-12-04
+### Entregue
+- **jogador_1 = `assets/jogadores_dono/export_Meshy_AI_2026-12-03_94242a.glb`** (Meshy AI: 352 038 tri, 175 989
+  vértices, só POSITION/NORMAL, sem esqueleto/UV/material). O original fica **intacto** na pasta como fonte
+  (`.import` com `importer="skip"`: o Godot não importa nem empacota). `jogador_1.json` liga o arquivo ao número
+  (`"arquivo"`).
+- **Pipeline offline reprodutível** `tools/modelos_dono/` (Python; `processar.py` é a entrada):
+  - `malha.py`: carrega, **normaliza** (frente achada pelos pés: o Meshy olha para +Z → 180°; 1,903 m → 1,80 m;
+    pés em y = 0; x centrado nas pernas, z no quadril), decimação quádrica ponderada (pymeshlab) e decimação que
+    respeita as costuras de UV.
+  - `esqueleto.py`: **19 juntas do contrato** por cortes da malha (pescoço = fatia mais estreita; tornozelo/punho =
+    seção mais fina; joelho/cotovelo por proporção; axila; clavícula na direção do contrato). Coluna/pescoço seguem
+    os offsets de z do contrato para o adaptador não "endireitar" a postura (correções 0–6°, braços 69° T→A).
+  - `pesos.py`: **difusão de calor** (Pinocchio) com visibilidade por raio (embree): ≤ 4 influências, < 1 % zerado,
+    soma 1; transferência baricêntrica para os LODs.
+  - `regioes.py`: **pele, cabelo, camisa, calção, meião, chuteira, solado** por perfis de vinco/raio, degrau da
+    silhueta por setor (`borda_degrau`: bainhas, mangas, topo do meião relativo ao corte mínimo do setor) e corte
+    mínimo (max-flow) na gola, cabelo, meião e chuteira; `_sem_espinhos` limpa as bordas.
+  - `bake.py`: UV (xatlas), tangentes, **normal map tangent-space e AO** assados da malha de 352k no LOD0, albedo
+    por região × AO (degradê do cabelo raspado), **máscara RGBA** (R camisa, G calção, B meião, A chuteira) e ORM.
+    Rótulo pelo ponto mais próximo; normal/AO por raio; texels vazios preenchidos pelo vizinho válido.
+  - `glb.py`: grava o GLB com os **nomes de osso do contrato** (o adaptador 3E reconhece como convenção
+    "contrato"), skin, material "Uniforme" (metallic 0) e nós `jogador_N`, `jogador_N_LOD1`, `jogador_N_LOD2`.
+  - Cache por hash (arquivo + JSON + código): `tools/check.sh` roda o processador antes do import e só refaz o que
+    mudou (~38 s por modelo). Sem as libs Python, usa o que está no git.
+- **Importador (só acréscimos)**: `ModelosDono.owner_file` prefere `processados/jogador_N.glb`; a máscara é procurada
+  ao lado do modelo; JSON de ajustes do original (escala/rotação/ossos) não é reaplicado no processado;
+  `OwnerModelData.lods_premade` e `auto_rig_source`. `OwnerModelAdapter`: nós `_LOD1/_LOD2` viram os LODs prontos
+  (`premade_lod_level`, `_use_premade_lods`) e, com eles, o LOD0 **não** recebe LODs automáticos do Godot.
+  `preparar_modelos_dono.gd` também configura `processados/` (ETC2/ASTC + mipmaps; máscara **sem mipmaps e sem
+  fix_alpha_border**).
+- **Resultado** (`processados/jogador_1_info.json`): LOD **30 000 / 7 000 / 2 000** tri (18 862 / 5 853 / 2 149
+  vértices), altura 1,81 m, bordas: chuteira 0,107 m, meião 0,52, calção 0,63, camisa 0,919, mangas 0,18 m do
+  ombro, pescoço 1,596. Adaptação no jogo ~130 ms (uma vez).
+- **Custo** (relatório `docs/capturas/modelos_dono/relatorio.md`): malhas 1,9 MB + texturas 15,1 MB (albedo e normal
+  2048 com mipmaps, máscara 2048 sem mipmaps, ORM 512; compartilhadas) + 0,28 MB por jogador → **23,3 MB** com 23
+  jogadores; **13,3 MB** no build Android. `perf_players` (lavapipe, CPU — só vale a comparação), 22 jogadores +
+  árbitro: placeholder 69–70 ms/quadro, 70–80 draw calls → jogador_1 **66 ms**, 38 draw calls (1 superfície);
+  câmera perto: 103–107 → **83–84 ms**. VRAM de texturas +12 MB (43,6 → 55,7 MB). `--modelo=N` nova opção.
+- **Capturas** `docs/capturas/modelos_dono/jogador_1/`: `tres.png` (frente/perfil/costas), `rosto.png`,
+  `comparar.png` (original cinza × no jogo em T e em A), `poses.png` + `poses_perto_1/2.png` (corrida, chute, passe,
+  cabeceio, mergulho, 2 comemorações), `lods.png`, `uniformes.png`, `escolha_seu_jogador.png`,
+  `partida_transmissao.png` e `partida_perto.png` (22 jogadores do modelo com uniformes de 2 times + goleiros).
+  Mais `docs/capturas/modelos_dono/jogador_1.png`/`_costas.png` do `check_modelos_dono.sh`.
+  Cena de conferência: `scenes/dev/jogador_dono_lookdev.tscn` (`--view=tres|frente|perfil|costas|34|rosto|lods|
+  uniformes|comparar|poses`, `--anims=`, `--kit=`, depuração `--sem-normal --sem-albedo --slot=N --wire`).
+- **Testes** (`tests/test_modelos_dono.gd::_test_auto_rig`): original sem skin, processado usado, convenção contrato e
+  19 ossos, altura, LODs prontos nas faixas, LOD0 sem LODs do Godot, pesos somando 1 em todos os LODs, 6 regiões
+  com > 1000 vértices em ordem de altura, máscara com os 4 canais, malha acompanha mão/pé/cabeça em 3 ações, set_lod.
+
+### Como processar os próximos modelos
+1. Copie o arquivo do Meshy (qualquer nome) para `assets/jogadores_dono/` e crie `jogador_N.json` com
+   `{"arquivo": "<nome>.glb", "nome": "...", "apelido": "..."}`.
+2. `tools/check_modelos_dono.sh` (processa, importa, gera relatório e fotos). Olhe `jogador_N.png`/`_costas.png`; para
+   o detalhe use `tools/screenshot.sh res://scenes/dev/jogador_dono_lookdev.tscn /tmp/x.png 6 1600x900 --modelo=N
+   --view=comparar` (e `rosto`, `poses`).
+3. Se uma borda de peça ou junta sair errada, ajuste `regioes`/`juntas` no JSON (LEIA-ME seção 9) e rode de novo.
+4. Commite `jogador_N.json`, o original (+ `.import` skip) e `processados/` (o build usa só o processado).
+
+### Limitações conhecidas
+- Cores vêm das **peças detectadas**, não de textura (o Meshy veio sem cor). Escudo, número e costuras aparecem pelo
+  normal map (relevo), não pintados. Pele/cabelo usam um tom fixo (`bake.CORES`).
+- A gola tem um friso claro (é o relevo da ribana pegando luz) e a borda fica levemente serrilhada no LOD0.
+- Pose do arquivo em T: ombro/axila usam LBS puro; em poses extremas (braços cruzados no peito) o volume do ombro
+  infla um pouco e os antebraços podem atravessar o peito (é a animação feita para o placeholder, mais magro).
+- Detecção pensada para jogador de futebol de uniforme (camisa de manga curta, calção, meião alto, chuteira). Manga
+  comprida, calça ou cabelo longo pedem ajustes no JSON.
+- O teste "gols acontecem" (test_match, partidas IA×IA) é estocástico e falhou 1 vez em 3 execuções aqui; não tem
+  relação com os modelos.
+
+### Sugestões
+- Exportar do Meshy **com textura** e projetar a cor dela no albedo (mantendo a máscara para o tint do time).
+- Máscara em 1024 economiza 3 MB de VRAM por modelo se o orçamento apertar (a borda fica mais "pixelada").
+- Rig de dedos (hoje a mão é um osso só) e osso de torção do antebraço para punhos mais limpos.

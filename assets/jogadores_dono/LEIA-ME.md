@@ -17,6 +17,9 @@ Enquanto um arquivo não estiver aqui, o jogo continua usando o boneco provisór
 | `jogador_N_mascara.png` | opcional: máscara das cores do uniforme (veja a seção 5) |
 | `jogador_N_*.png` / `.jpg` | texturas do modelo, se não estiverem dentro do `.glb` |
 
+- **Arquivo com outro nome** (ex.: `export_Meshy_AI_2026-12-03_94242a.glb`): também serve. Para dizer qual número
+  ele é, crie `jogador_N.json` com `"arquivo": "nome-do-arquivo.glb"`. Sem isso, o processador dá o próximo número
+  livre pela ordem alfabética e anota em `processados/manifesto.json`. Veja a seção 9.
 - **Formato preferido: GLB** (glTF binário). No Blender: *Arquivo → Exportar → glTF 2.0 → formato "glTF Binário (.glb)"*.
 - `.gltf` também funciona. **FBX** é aceito (o Godot converte), mas, se der problema, exporte em GLB.
 - Não precisa exportar animações. O jogo tem as dele (corrida, chute, passe, cabeceio, defesa do goleiro,
@@ -168,8 +171,53 @@ Texto simples, ao lado do modelo. Todos os campos são opcionais. Exemplo:
 | `textura_max` | tamanho máximo das texturas (256 a 4096) |
 | `usar_cor_de_vertice` | `false` se o modelo tem cor de vértice que não deve aparecer |
 
+## 9. Modelo SEM esqueleto (Meshy AI, escaneado, escultura)
+
+Arquivos gerados por IA (Meshy e parecidos) costumam vir só com a malha: sem ossos, sem pesos, sem UV e sem
+materiais. O jogo aceita assim mesmo. Um programa faz o **auto-rig** fora do jogo:
+
+```
+python3 tools/modelos_dono/processar.py          # processa só o que mudou (o tools/check.sh já chama sozinho)
+python3 tools/modelos_dono/processar.py --forcar # refaz tudo
+```
+
+O que ele faz, sem redesenhar nada:
+
+1. põe o modelo em pé com **1,80 m**, pés no chão e frente para −Z (descobre a frente pelos pés);
+2. acha as **19 juntas** do jogo (quadril, coluna, pescoço, ombros, cotovelos, punhos, joelhos, tornozelos) pelos
+   cortes da malha e calcula **pesos suaves** (até 4 ossos por vértice, sem rasgos nas dobras);
+3. separa as **peças**: pele, cabelo, camisa, calção, meião e chuteira, para a cor do uniforme trocar por time;
+4. reduz para **LOD0 com até 30 mil triângulos** (mais detalhe no rosto, mãos, pés e articulações), **LOD1 ~7 mil**
+   e **LOD2 ~2 mil**. Os detalhes finos do original (costuras, escudo, número em relevo, rosto) vão para um
+   **normal map** e para a sombra de contato (AO) assados da malha original;
+5. grava tudo em `processados/jogador_N.glb` + texturas. **O seu arquivo original fica intacto** e o Godot não o
+   importa (ele só serve de fonte para reprocessar).
+
+Precisa de Python 3 com `numpy scipy trimesh pymeshlab xatlas libigl numba pillow embreex`
+(`pip install ...`). Sem eles, o jogo usa o que já está em `processados/`.
+
+**Dicas para gerar no Meshy:**
+- peça o corpo inteiro em **pose T ou A**, braços longe do corpo e pernas um pouco abertas (dedos separados ajudam);
+- uniforme **liso e claro**, chuteira e meião bem separados da pele (a separação das peças usa os degraus da roupa);
+- cabelo curto/colado funciona melhor; cabelo longo solto pode precisar de `"regioes": {"cabelo": false}`;
+- se puder, **exporte com textura** (cor): hoje as cores vêm das peças detectadas, mas a textura do Meshy ajuda a
+  conferir e é o próximo passo de fidelidade;
+- 100 mil a 500 mil triângulos é o ideal; abaixo de 5 mil o processador recusa.
+
+**Ajustes no `jogador_N.json`** (só se a foto do `tools/check_modelos_dono.sh` mostrar algo errado):
+
+| Campo | Para que serve |
+|---|---|
+| `arquivo` | qual arquivo da pasta é este jogador |
+| `juntas` | move juntas detectadas, em metros: `{"ForearmL": [0, 0.02, 0]}` |
+| `regioes` | força a altura (metros, já com 1,80 m) de uma borda: `chuteira_y`, `meiao_y`, `calcao_y`, `camisa_y`, `manga_u`; ou `"cabelo": false` |
+| `triangulos_lod0` | outra meta para o LOD0 (padrão 30000; não passe disso no celular) |
+| `auto_rig` | `false` para o processador ignorar o arquivo |
+
 ---
 
 **Resumo rápido:** exporte em GLB, com 1,80 m, os pés no chão, em pose T ou A, de preferência com esqueleto do
 Mixamo. Chame os materiais de Camisa, Calcao, Meiao e Chuteira, pinte o uniforme de branco e salve como
 `jogador_1.glb` … `jogador_5.glb` nesta pasta. Depois rode `tools/check_modelos_dono.sh` e veja as fotos.
+Modelo do Meshy sem esqueleto? Coloque o arquivo aqui com qualquer nome, crie `jogador_N.json` com `"arquivo"` e
+rode o mesmo script: o auto-rig é automático (seção 9).

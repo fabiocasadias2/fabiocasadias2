@@ -40,6 +40,8 @@ func run(host: Node) -> Array[String]:
 	ModelosDono.search_dir = old_dir
 	ModelosDono.clear_cache()
 	_test_default_folder()
+	_test_premade_lod_names()
+	_test_auto_rig(root)
 	await host.get_tree().process_frame
 	root.queue_free()
 	await host.get_tree().process_frame
@@ -470,3 +472,100 @@ func _test_default_folder() -> void:
 			var av: PlayerAvatar = ModelosDono.build(id, {}, 2)
 			check(av.owner_model == null, "modelo %d sem arquivo → placeholder" % id)
 			av.free()
+
+
+# ------------------------------------------------------------------------------------------ auto-rig (Agente 3F)
+
+func _test_premade_lod_names() -> void:
+	check(OwnerModelAdapter.premade_lod_level("jogador_1_LOD1") == 1, "LOD pronto: _LOD1 → 1")
+	check(OwnerModelAdapter.premade_lod_level("Corpo_lod2") == 2, "LOD pronto: _lod2 → 2")
+	check(OwnerModelAdapter.premade_lod_level("jogador_1") == 0, "sem sufixo → LOD0")
+
+
+## Modelo SEM esqueleto (Meshy AI, só POSITION/NORMAL) processado por tools/modelos_dono/processar.py em
+## assets/jogadores_dono/processados/: o jogo usa o processado (auto-rig de 19 ossos, pesos normalizados com até 4
+## influências, regiões do uniforme na máscara, LODs prontos 30k/7k/2k).
+func _test_auto_rig(root: Node3D) -> void:
+	var info_path: String = ModelosDono.DIR + "processados/jogador_1_info.json"
+	if not FileAccess.file_exists(info_path):
+		print("  (auto-rig: sem assets/jogadores_dono/processados/jogador_1 — teste pulado)")
+		return
+	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(info_path))
+	var src: String = ModelosDono.DIR + str(info.get("fonte", ""))
+	check(FileAccess.file_exists(src), "auto-rig: original intacto na pasta (%s)" % src.get_file())
+	check(ModelosDono.owner_file(1).ends_with("processados/jogador_1.glb"), "auto-rig: o jogo usa processados/jogador_1.glb")
+	# o original não tem esqueleto (por isso o auto-rig) — confere no JSON do glTF
+	var raw := FileAccess.get_file_as_bytes(src)
+	var jlen: int = raw.decode_u32(12)
+	var gj: Variant = JSON.parse_string(raw.slice(20, 20 + jlen).get_string_from_utf8())
+	check(gj is Dictionary and not (gj as Dictionary).has("skins"), "auto-rig: original sem esqueleto/skin")
+	var d: OwnerModelData = ModelosDono.owner_data(1)
+	check(d != null and d.ok, "auto-rig: modelo adaptado (%s)" % str(d.errors if d else "null"))
+	if d == null or not d.ok:
+		return
+	check(d.auto_rig_source == str(info.get("fonte", "")), "auto-rig: origem registrada (%s)" % d.auto_rig_source)
+	check(d.convention == "contrato", "auto-rig: ossos com os nomes do contrato (%s)" % d.convention)
+	var all_named: bool = true
+	for b: String in PlayerAvatar.BONES:
+		all_named = all_named and str(d.mapping_how.get(b, "")) == "nome"
+	check(all_named and PlayerAvatar.BONES.size() == 19, "auto-rig: 19 ossos do contrato mapeados")
+	check(absf(d.height - 1.80) < 0.03, "auto-rig: altura ~1,80 m (%.3f)" % d.height)
+	check(d.lods_premade, "auto-rig: LODs prontos do arquivo")
+	check(d.lod_tris[0] <= 30000 and d.lod_tris[0] >= 20000, "auto-rig: LOD0 20–30 mil tri (%d)" % d.lod_tris[0])
+	check(d.lod_tris[1] >= 6000 and d.lod_tris[1] <= 8000, "auto-rig: LOD1 6–8 mil tri (%d)" % d.lod_tris[1])
+	check(d.lod_tris[2] >= 1500 and d.lod_tris[2] <= 2500, "auto-rig: LOD2 ~2 mil tri (%d)" % d.lod_tris[2])
+	check(d.meshes[0].get_surface_count() == 1 and (RenderingServer.mesh_get_surface(d.meshes[0].get_rid(), 0).get("lods", []) as Array).is_empty(),
+		"auto-rig: LOD0 com 1 superfície e sem LODs automáticos do Godot (costuras de UV intactas)")
+	# pesos: até 4 influências por vértice, soma 1, ossos válidos — em todos os LODs
+	for l: int in 3:
+		var bad: int = 0
+		var n: int = 0
+		for s: int in d.meshes[l].get_surface_count():
+			var arr: Array = d.meshes[l].surface_get_arrays(s)
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var bi: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			check(w.size() == (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() * 4, "auto-rig LOD%d: 4 pesos por vértice" % l)
+			for i: int in range(0, w.size(), 4):
+				var sum: float = w[i] + w[i + 1] + w[i + 2] + w[i + 3]
+				n += 1
+				if absf(sum - 1.0) > 0.01 or bi[i] < 0 or bi[i] >= 19:
+					bad += 1
+		check(n > 0 and bad == 0, "auto-rig LOD%d: pesos normalizados (%d de %d fora)" % [l, bad, n])
+	# regiões: todas as peças achadas, em alturas plausíveis; a máscara tem os 4 canais
+	var reg: Dictionary = info.get("regioes", {})
+	var cnt: Dictionary = reg.get("vertices_por_regiao", {})
+	for k: String in ["pele", "cabelo", "camisa", "calcao", "meiao", "chuteira"]:
+		check(int(cnt.get(k, 0)) > 1000, "auto-rig: região %s detectada (%d vértices)" % [k, int(cnt.get(k, 0))])
+	var pl: Dictionary = reg.get("pernaR", {})
+	var cy: float = float(pl.get("chuteira_y", 0))
+	var my: float = float(pl.get("meiao_y", 0))
+	var sy: float = float(pl.get("calcao_y", 0))
+	var hy: float = float(reg.get("camisa_y", 0))
+	check(cy > 0.05 and cy < my and my < sy and sy < hy and hy < float(reg.get("pescoco_y", 0)),
+		"auto-rig: chuteira < meião < calção < camisa < pescoço (%.2f %.2f %.2f %.2f)" % [cy, my, sy, hy])
+	var mask_img: Image = Image.load_from_file(ProjectSettings.globalize_path(ModelosDono.DIR + "processados/jogador_1_mascara.png"))
+	if mask_img != null:
+		var small: Image = mask_img.duplicate()
+		small.resize(128, 128, Image.INTERPOLATE_NEAREST)
+		var seen := [false, false, false, false]
+		for yy: int in 128:
+			for xx: int in 128:
+				var c: Color = small.get_pixel(xx, yy)
+				for ch: int in 4:
+					if [c.r, c.g, c.b, c.a][ch] > 0.5:
+						seen[ch] = true
+		check(seen == [true, true, true, true], "auto-rig: máscara com camisa/calção/meião/chuteira (%s)" % str(seen))
+	# avatar: anima, troca LOD e a malha acompanha o esqueleto
+	var av: PlayerAvatar = ModelosDono.build(1, {"primary": "#00ff00"}, 0)
+	root.add_child(av)
+	check(av.owner_model == d and av.skeleton.get_bone_count() == 19, "auto-rig: avatar com o modelo e 19 ossos")
+	for act: Array in [["run", 0.3], ["celebrate_salto_soco", 0.42], ["gk_dive_left", 0.5]]:
+		_pose(av, str(act[0]), float(act[1]))
+		for bn: String in ["HandR", "FootL", "Head"]:
+			var c: Vector3 = _skinned_center(av, bn)
+			var j: Vector3 = av.get_bone_global_transform(bn).origin
+			check(c != Vector3.INF and c.distance_to(j) < 0.16, "auto-rig %s: malha de %s acompanha o osso (%.3f m)" % [
+				act[0], bn, c.distance_to(j) if c != Vector3.INF else -1.0])
+	av.set_lod(2)
+	check(av.body.mesh == d.meshes[2], "auto-rig: set_lod(2) usa o LOD2 pronto")
+	av.free()

@@ -31,7 +31,9 @@ mkdir -p "$OUT"
 LOG="$ROOT/.godot/check_logs"; mkdir -p "$LOG"
 
 echo "== (0) Auto-rig dos modelos sem esqueleto (tools/modelos_dono/processar.py → processados/)"
-if python3 -c "import numpy, scipy, trimesh, pymeshlab, xatlas, igl, numba, PIL" >/dev/null 2>&1; then
+if [ "$DIR" != "res://assets/jogadores_dono/" ]; then
+  echo "  (só na pasta oficial; os fixtures de teste não são processados)"
+elif python3 -c "import numpy, scipy, trimesh, pymeshlab, xatlas, igl, numba, PIL" >/dev/null 2>&1; then
   python3 "$ROOT/tools/modelos_dono/processar.py" --dir "$ROOT/${DIR#res://}" 2>&1 | grep -E "^==|OK em|ERRO|^PROCESSAR" | sed 's/^/  /'
 else
   echo "  libs Python ausentes (pip install numpy scipy trimesh pymeshlab xatlas libigl numba pillow embreex):"

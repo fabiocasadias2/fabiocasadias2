@@ -149,6 +149,9 @@ def processar(n, fonte, pasta, js, forcar=False):
     v, f, info_in = malha.carregar(fonte)
     log("  original: %d vértices, %d triângulos%s%s" % (info_in["vertices"], info_in["triangulos"],
         ", cor por vértice" if info_in["tem_cor"] else "", ", UV" if info_in["tem_uv"] else ""))
+    if info_in["triangulos"] < 5000:
+        raise ValueError("só %d triângulos — não parece o corpo inteiro de um jogador (esperado: malha do Meshy/"
+                         "escaneada com dezenas de milhares de triângulos)" % info_in["triangulos"])
     altura = float(js.get("altura_m", 1.80))
     v, ninfo = malha.normalizar(v, altura, js.get("rotacao_y"))
     log("  normalizado: frente no arquivo %s, escala ×%.4f (altura original %.3f)" % (
@@ -302,14 +305,17 @@ def main():
             log("jogador_%d ← %s (%s)" % (n, os.path.basename(fonte),
                 "em dia" if man["hashes"].get(str(n)) == h and os.path.exists(saida) else "precisa processar"))
             continue
-        if _skip_import(fonte):
-            log("  %s marcado para o Godot NÃO importar (o jogo usa o processado)" % os.path.basename(fonte))
+        if js.get("auto_rig") is False:
+            log("jogador_%d: \"auto_rig\": false no JSON — ignorado" % n)
+            continue
         if not a.forcar and man["hashes"].get(str(n)) == h and os.path.exists(saida):
             log("jogador_%d em dia (%s)" % (n, os.path.basename(fonte)))
             continue
         try:
             processar(n, fonte, pasta, js)
             man["hashes"][str(n)] = h
+            if _skip_import(fonte):
+                log("  %s marcado para o Godot NÃO importar (o jogo usa o processado)" % os.path.basename(fonte))
             feitos += 1
         except Exception as e:      # um modelo ruim não pode travar os outros
             import traceback
